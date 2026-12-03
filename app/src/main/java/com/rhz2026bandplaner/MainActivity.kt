@@ -1,16 +1,24 @@
 package com.rhz2026bandplaner
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -24,6 +32,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -34,41 +43,73 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.rhz2026bandplaner.data.rockharz2026Bands
-import com.rhz2026bandplaner.logic.cancelNotification
-import com.rhz2026bandplaner.logic.scheduleNotification
+import com.rhz2026bandplaner.logic.checkExactAlarmPermission
+import com.rhz2026bandplaner.logic.checkNotificationPermission
+import com.rhz2026bandplaner.logic.reconcileAlarms
 import com.rhz2026bandplaner.ui.FavoritesScreen
 import com.rhz2026bandplaner.ui.InfoDialog
 import com.rhz2026bandplaner.ui.RunningOrderScreen
 import com.rhz2026bandplaner.ui.theme.RockharzPlanerTheme
 import kotlinx.coroutines.launch
 
+enum class ReminderStatus {
+    OFF,
+    NOTIFICATIONS_BLOCKED,
+    EXACT_ALARM_RESTRICTED,
+    ACTIVE_EXACT,
+}
+
+fun openNotificationSettings(context: Context) {
+    try {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+}
+
+fun openExactAlarmSettings(context: Context) {
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                data = Uri.parse("package:${context.packageName}")
+            }
+            context.startActivity(intent)
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+}
+
 class MainActivity : ComponentActivity() {
 
-    private var notificationPermissionGranted by mutableStateOf(value = false)
+    private var notificationPermissionGranted by mutableStateOf(false)
+    private var exactAlarmPermissionGranted by mutableStateOf(false)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
         notificationPermissionGranted = isGranted
+        reconcileAlarms(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sharedPreferences = getSharedPreferences("rockharz_prefs", MODE_PRIVATE)
 
-        notificationPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-
+        updatePermissionStates()
+        reconcileAlarms(this)
         checkAndRequestNotificationPermission(sharedPreferences)
 
         setContent {
@@ -84,14 +125,29 @@ class MainActivity : ComponentActivity() {
                         isDarkMode = !isDarkMode
                         sharedPreferences.edit(commit = true) { putBoolean("is_dark_mode", isDarkMode) }
                     },
-                    hasPermission = { notificationPermissionGranted },
-                ) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
+                    hasNotificationPermission = { notificationPermissionGranted },
+                    hasExactAlarmPermission = { exactAlarmPermissionGranted },
+                    onRequestNotificationPermission = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            openNotificationSettings(this)
+                        }
+                    },
+                )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updatePermissionStates()
+        reconcileAlarms(this)
+    }
+
+    private fun updatePermissionStates() {
+        notificationPermissionGranted = checkNotificationPermission(this)
+        exactAlarmPermissionGranted = checkExactAlarmPermission(this)
     }
 
     private fun checkAndRequestNotificationPermission(sharedPreferences: SharedPreferences) {
@@ -119,18 +175,17 @@ fun RockharzApp(
     sharedPreferences: SharedPreferences,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
-    hasPermission: () -> Boolean,
-    onRequestPermission: () -> Unit,
+    hasNotificationPermission: () -> Boolean,
+    hasExactAlarmPermission: () -> Boolean,
+    onRequestNotificationPermission: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
     var reminderMinutes by remember {
-        mutableIntStateOf(
-            if (!hasPermission()) -1 else sharedPreferences.getInt("reminder_minutes", 5),
-        )
+        mutableIntStateOf(sharedPreferences.getInt("reminder_minutes", 5))
     }
-    var showTimeMenu by remember { mutableStateOf(value = false) }
+    var showTimeMenu by remember { mutableStateOf(false) }
     var showSignings by remember {
         mutableStateOf(sharedPreferences.getBoolean("show_signings", true))
     }
@@ -146,33 +201,31 @@ fun RockharzApp(
         )
     }
 
-    LaunchedEffect(hasPermission()) {
-        reminderMinutes = if (hasPermission()) sharedPreferences.getInt("reminder_minutes", 5) else -1
+    val notifPermitted = hasNotificationPermission()
+    val exactPermitted = hasExactAlarmPermission()
+
+    val currentStatus = remember(reminderMinutes, notifPermitted, exactPermitted) {
+        when {
+            reminderMinutes == -1 -> ReminderStatus.OFF
+            !notifPermitted -> ReminderStatus.NOTIFICATIONS_BLOCKED
+            !exactPermitted -> ReminderStatus.EXACT_ALARM_RESTRICTED
+            else -> ReminderStatus.ACTIVE_EXACT
+        }
     }
 
-    val updateAllActiveAlarms: (Int) -> Unit = { newMinutes ->
-        bandsState.forEach { band ->
-            if (band.isFavorite) {
-                cancelNotification(context, band)
-                if (newMinutes != -1) scheduleNotification(context, band, newMinutes)
-            }
-        }
+    LaunchedEffect(notifPermitted, exactPermitted) {
+        reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
+        reconcileAlarms(context)
     }
 
     val handleTimeSelection: (Int) -> Unit = { minutes ->
-        if (!hasPermission()) {
-            android.widget.Toast.makeText(
-                context,
-                "Bitte erlaube Benachrichtigungen, damit der Wecker gestellt werden kann!",
-                android.widget.Toast.LENGTH_LONG,
-            ).show()
-            onRequestPermission()
-        } else {
-            reminderMinutes = minutes
-            sharedPreferences.edit(commit = true) { putInt("reminder_minutes", minutes) }
-            updateAllActiveAlarms(minutes)
-            showTimeMenu = false
+        reminderMinutes = minutes
+        sharedPreferences.edit(commit = true) { putInt("reminder_minutes", minutes) }
+        if (minutes != -1 && !notifPermitted) {
+            onRequestNotificationPermission()
         }
+        reconcileAlarms(context)
+        showTimeMenu = false
     }
 
     val tabs = listOf("Running Order", "Meine Favoriten")
@@ -197,26 +250,72 @@ fun RockharzApp(
                 actions = {
                     Box {
                         IconButton(onClick = { showTimeMenu = true }) {
-                            Text(text = if(reminderMinutes == -1) "🔇" else "⏱️", fontSize = 20.sp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                when (currentStatus) {
+                                    ReminderStatus.OFF -> {
+                                        Text(text = "🔇", fontSize = 20.sp)
+                                    }
+                                    ReminderStatus.NOTIFICATIONS_BLOCKED -> {
+                                        Text(text = "🔔", fontSize = 18.sp)
+                                        Text(text = "🚫", fontSize = 14.sp)
+                                    }
+                                    ReminderStatus.EXACT_ALARM_RESTRICTED -> {
+                                        Text(text = "⏱️", fontSize = 18.sp)
+                                        Text(text = "⚠️", fontSize = 14.sp)
+                                    }
+                                    ReminderStatus.ACTIVE_EXACT -> {
+                                        Text(text = "⏱️", fontSize = 20.sp)
+                                    }
+                                }
+                            }
                         }
                         DropdownMenu(
                             expanded = showTimeMenu,
                             onDismissRequest = { showTimeMenu = false },
                         ) {
+                            val statusHeader = when (currentStatus) {
+                                ReminderStatus.OFF -> "Status: Wecker deaktiviert ❌"
+                                ReminderStatus.NOTIFICATIONS_BLOCKED -> "Status: Benachrichtigungen gesperrt 🚫"
+                                ReminderStatus.EXACT_ALARM_RESTRICTED -> "Status: Ungenauer Wecker (kann verzögert werden) ⚠️"
+                                ReminderStatus.ACTIVE_EXACT -> "Status: Exakte Erinnerungen aktiv ⏱️"
+                            }
                             DropdownMenuItem(
-                                text = { Text("Wecker deaktivieren ❌ ${if(reminderMinutes == -1) "✓" else ""}") },
-                                onClick = {
-                                    reminderMinutes = -1
-                                    sharedPreferences.edit { putInt("reminder_minutes", -1) }
-                                    updateAllActiveAlarms(-1)
-                                    showTimeMenu = false
-                                }
+                                text = { Text(statusHeader, fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                onClick = {},
+                                enabled = false,
+                            )
+
+                            if (currentStatus == ReminderStatus.NOTIFICATIONS_BLOCKED) {
+                                DropdownMenuItem(
+                                    text = { Text("Benachrichtigungen im System freigeben ⚙️") },
+                                    onClick = {
+                                        showTimeMenu = false
+                                        openNotificationSettings(context)
+                                    },
+                                )
+                            }
+                            if (currentStatus == ReminderStatus.EXACT_ALARM_RESTRICTED) {
+                                DropdownMenuItem(
+                                    text = { Text("Exakte Alarme in Einstellungen freigeben ⚙️") },
+                                    onClick = {
+                                        showTimeMenu = false
+                                        openExactAlarmSettings(context)
+                                    },
+                                )
+                            }
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("Wecker deaktivieren ❌ ${if (reminderMinutes == -1) "✓" else ""}") },
+                                onClick = { handleTimeSelection(-1) },
                             )
                             HorizontalDivider()
                             listOf(5, 10, 15, 30).forEach { mins ->
                                 DropdownMenuItem(
-                                    text = { Text("Erinnerung: $mins Min vorher ${if(reminderMinutes == mins) "✓" else ""}") },
-                                    onClick = { handleTimeSelection(mins) }
+                                    text = { Text("Erinnerung: $mins Min vorher ${if (reminderMinutes == mins) "✓" else ""}") },
+                                    onClick = { handleTimeSelection(mins) },
                                 )
                             }
                         }
@@ -225,24 +324,69 @@ fun RockharzApp(
                         showSignings = !showSignings
                         sharedPreferences.edit { putBoolean("show_signings", showSignings) }
                     }) {
-                        Text(
-                            text = if (showSignings) "✍️" else "🚫✍️",
-                            fontSize = 20.sp,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (showSignings) {
+                                Text(text = "✍️", fontSize = 20.sp)
+                            } else {
+                                Text(text = "🚫", fontSize = 14.sp)
+                                Text(text = "✍️", fontSize = 18.sp)
+                            }
+                        }
                     }
                     IconButton(onClick = { showInfoDialog = true }) { Text(text = "ℹ️", fontSize = 20.sp) }
                     IconButton(onClick = onToggleTheme) { Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 20.sp) }
-                }
+                },
             )
-        }
+        },
     ) { paddingValues ->
         val filteredBands = remember(bandsState, showSignings) {
             if (showSignings) bandsState else bandsState.filter { it.type == com.rhz2026bandplaner.data.EventType.BAND }
         }
 
         Column(modifier = Modifier.padding(paddingValues)) {
+            if (reminderMinutes != -1) {
+                if (!notifPermitted) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.errorContainer)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "⚠️ Benachrichtigungen gesperrt",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        TextButton(onClick = { openNotificationSettings(context) }) {
+                            Text("Freigeben", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                } else if (!exactPermitted) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "⚠️ Ungenauer Wecker (Kann verzögert werden)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                        TextButton(onClick = { openExactAlarmSettings(context) }) {
+                            Text("Exakt freigeben", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
             PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
@@ -252,14 +396,14 @@ fun RockharzApp(
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(index)
                             }
-                        }
+                        },
                     )
                 }
             }
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
             ) { page ->
                 when (page) {
                     0 -> RunningOrderScreen(
@@ -268,17 +412,7 @@ fun RockharzApp(
                     ) { bandId ->
                         val updatedBands = bandsState.map { band ->
                             if (band.id == bandId) {
-                                val newFavoriteState = !band.isFavorite
-                                try {
-                                    if (newFavoriteState) {
-                                        if (reminderMinutes != -1) scheduleNotification(context, band, reminderMinutes)
-                                    } else {
-                                        cancelNotification(context, band)
-                                    }
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                }
-                                band.copy(isFavorite = newFavoriteState)
+                                band.copy(isFavorite = !band.isFavorite)
                             } else {
                                 band
                             }
@@ -289,15 +423,20 @@ fun RockharzApp(
                             .map { it.id }
                             .toSet()
 
-                        // 1. Zuerst SharedPreferences synchron mit commit() schreiben
                         sharedPreferences.edit(commit = true) {
                             putStringSet("favorite_bands", favoriteIds)
                         }
+                        reconcileAlarms(context)
                     }
 
                     1 -> FavoritesScreen(
                         bands = filteredBands,
-                        sharedPreferences = sharedPreferences
+                        allBands = bandsState,
+                        sharedPreferences = sharedPreferences,
+                        onEnableSignings = {
+                            showSignings = true
+                            sharedPreferences.edit(commit = true) { putBoolean("show_signings", true) }
+                        },
                     )
                 }
             }

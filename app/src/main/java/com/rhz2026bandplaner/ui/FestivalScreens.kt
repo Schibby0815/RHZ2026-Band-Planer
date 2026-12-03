@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -21,9 +22,9 @@ import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FavoriteTimelineItem
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.logic.buildFavoriteTimeline
-import java.util.*
 import java.time.Duration
 import java.time.LocalDateTime
+import java.util.*
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -69,7 +70,7 @@ fun RunningOrderScreen(
             stickyHeader {
                 val headerTextColor = MaterialTheme.colorScheme.onSecondaryContainer
                 val headerBgColor = MaterialTheme.colorScheme.secondaryContainer
-                
+
                 val favoriteBandsCount = bandsInDay.count { it.isFavorite && it.type == EventType.BAND }
                 val favoriteSigningsCount = bandsInDay.count { it.isFavorite && it.type == EventType.SIGNING }
 
@@ -97,14 +98,14 @@ fun RunningOrderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(text = displayDate, fontWeight = FontWeight.Bold, color = headerTextColor)
-                        
+
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (favoriteBandsCount > 0) {
                                 Text(
                                     text = "🎸 $favoriteBandsCount",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = headerTextColor,
-                                    modifier = Modifier.padding(end = 8.dp)
+                                    modifier = Modifier.padding(end = 8.dp),
                                 )
                             }
                             if (favoriteSigningsCount > 0) {
@@ -112,7 +113,7 @@ fun RunningOrderScreen(
                                     text = "✍️ $favoriteSigningsCount",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = headerTextColor,
-                                    modifier = Modifier.padding(end = 8.dp)
+                                    modifier = Modifier.padding(end = 8.dp),
                                 )
                             }
                             Text(text = if (isCollapsed) "▶" else "▼", color = headerTextColor, fontWeight = FontWeight.Bold)
@@ -124,9 +125,9 @@ fun RunningOrderScreen(
             if (!isCollapsed) {
                 items(bandsInDay) { band ->
                     BandRow(
-                        band = band, 
+                        band = band,
                         onToggleFavorite = onToggleFavorite,
-                        onCardClick = { selectedBandForDetail = band }
+                        onCardClick = { selectedBandForDetail = band },
                     )
                 }
             }
@@ -138,9 +139,15 @@ fun RunningOrderScreen(
 @Composable
 fun FavoritesScreen(
     bands: List<FestivalBand>,
+    allBands: List<FestivalBand> = bands,
     sharedPreferences: SharedPreferences,
+    onEnableSignings: () -> Unit = {},
 ) {
-    val favorites = bands.filter { it.isFavorite }
+    val visibleFavorites = remember(bands) { bands.filter { it.isFavorite } }
+    val allFavorites = remember(allBands) { allBands.filter { it.isFavorite } }
+    val hiddenSigningFavoritesCount = remember(allFavorites, visibleFavorites) {
+        allFavorites.count { it.type == EventType.SIGNING } - visibleFavorites.count { it.type == EventType.SIGNING }
+    }
 
     // State für den Detail-Dialog
     var selectedBandForDetail by remember { mutableStateOf<FestivalBand?>(null) }
@@ -151,18 +158,37 @@ fun FavoritesScreen(
         }
     }
 
-    if (favorites.isEmpty()) {
+    if (allFavorites.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = "Noch keine Favoriten markiert.\nTippe auf das Herz bei deinen Bands!",
                 color = Color.Gray,
                 fontSize = 16.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
             )
         }
+    } else if (visibleFavorites.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier.padding(24.dp),
+            ) {
+                Text(
+                    text = "Deine favorisierten Autogrammstunden sind ausgeblendet.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 16.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(onClick = onEnableSignings) {
+                    Text("Autogrammstunden anzeigen")
+                }
+            }
+        }
     } else {
-        val sortedDays = remember(favorites) {
-            favorites.groupBy { band ->
+        val sortedDays = remember(visibleFavorites) {
+            visibleFavorites.groupBy { band ->
                 if (band.startTime.hour < 5) band.startTime.toLocalDate().minusDays(1) else band.startTime.toLocalDate()
             }.keys.sorted()
         }
@@ -180,11 +206,39 @@ fun FavoritesScreen(
         val pauseText = Color.White
 
         LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
+            if (hiddenSigningFavoritesCount > 0) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "✍️ $hiddenSigningFavoritesCount Autogrammstunden-Favorit(en) ausgeblendet",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                            TextButton(onClick = onEnableSignings) {
+                                Text("Anzeigen", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+
             sortedDays.forEach { localDate ->
                 val dateKey = localDate.toString()
                 val isCollapsed = dateKey in collapsedFavoritesList
-                
-                val bandsInDay = favorites.filter { band ->
+
+                val bandsInDay = visibleFavorites.filter { band ->
                     val festivalDay = if (band.startTime.hour < 5) band.startTime.toLocalDate().minusDays(1) else band.startTime.toLocalDate()
                     festivalDay == localDate
                 }
@@ -192,7 +246,7 @@ fun FavoritesScreen(
                 stickyHeader {
                     val headerTextColor = MaterialTheme.colorScheme.onSecondaryContainer
                     val headerBgColor = MaterialTheme.colorScheme.secondaryContainer
-                    
+
                     val favoriteBandsCount = bandsInDay.count { it.type == EventType.BAND }
                     val favoriteSigningsCount = bandsInDay.count { it.type == EventType.SIGNING }
 
@@ -221,14 +275,14 @@ fun FavoritesScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(text = displayDate, fontWeight = FontWeight.Bold, color = headerTextColor)
-                            
+
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (favoriteBandsCount > 0) {
                                     Text(
                                         text = "🎸 $favoriteBandsCount",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = headerTextColor,
-                                        modifier = Modifier.padding(end = 8.dp)
+                                        modifier = Modifier.padding(end = 8.dp),
                                     )
                                 }
                                 if (favoriteSigningsCount > 0) {
@@ -236,7 +290,7 @@ fun FavoritesScreen(
                                         text = "✍️ $favoriteSigningsCount",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = headerTextColor,
-                                        modifier = Modifier.padding(end = 8.dp)
+                                        modifier = Modifier.padding(end = 8.dp),
                                     )
                                 }
                                 Text(text = if (isCollapsed) "▶" else "▼", color = headerTextColor, fontWeight = FontWeight.Bold)
@@ -252,10 +306,10 @@ fun FavoritesScreen(
                         when (item) {
                             is FavoriteTimelineItem.BandItem -> {
                                 CompactBandCard(
-                                    band = item.band, 
-                                    modifier = Modifier.fillMaxWidth(), 
+                                    band = item.band,
+                                    modifier = Modifier.fillMaxWidth(),
                                     isConflict = false,
-                                    onClick = { selectedBandForDetail = item.band }
+                                    onClick = { selectedBandForDetail = item.band },
                                 )
                             }
                             is FavoriteTimelineItem.ConflictItem -> {
@@ -267,7 +321,7 @@ fun FavoritesScreen(
                                     val sEnd = item.signings.maxOf { it.endTime }
                                     if (bEnd.isAfter(sEnd)) bEnd else sEnd
                                 }
-                                
+
                                 val totalDuration = Duration.between(blockStart, blockEnd).toMinutes()
                                 val blockHeight = (totalDuration * 3).toInt().dp
 
@@ -275,19 +329,19 @@ fun FavoritesScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(blockHeight)
-                                        .padding(vertical = 4.dp)
+                                        .padding(vertical = 4.dp),
                                 ) {
                                     TimelineColumn(
-                                        items = item.bands, 
-                                        blockStart = blockStart, 
+                                        items = item.bands,
+                                        blockStart = blockStart,
                                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        onBandClick = { selectedBandForDetail = it }
+                                        onBandClick = { selectedBandForDetail = it },
                                     )
                                     TimelineColumn(
-                                        items = item.signings, 
-                                        blockStart = blockStart, 
+                                        items = item.signings,
+                                        blockStart = blockStart,
                                         modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        onBandClick = { selectedBandForDetail = it }
+                                        onBandClick = { selectedBandForDetail = it },
                                     )
                                 }
                             }
@@ -324,25 +378,25 @@ fun TimelineColumn(
     items: List<FestivalBand>,
     blockStart: LocalDateTime,
     modifier: Modifier,
-    onBandClick: (FestivalBand) -> Unit
+    onBandClick: (FestivalBand) -> Unit,
 ) {
     Column(modifier = modifier) {
         var currentTime = blockStart
-        
+
         items.forEach { band ->
             val gapMinutes = Duration.between(currentTime, band.startTime).toMinutes()
             if (gapMinutes > 0) {
                 Spacer(modifier = Modifier.height((gapMinutes * 3).toInt().dp))
             }
-            
+
             val durationMinutes = Duration.between(band.startTime, band.endTime).toMinutes().coerceAtLeast(1L)
             CompactBandCard(
-                band = band, 
+                band = band,
                 modifier = Modifier.height((durationMinutes * 3).toInt().dp).fillMaxWidth(),
                 isConflict = true,
-                onClick = { onBandClick(band) }
+                onClick = { onBandClick(band) },
             )
-            
+
             currentTime = band.endTime
         }
     }
