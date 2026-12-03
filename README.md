@@ -1,40 +1,90 @@
-
 # Rockharz 2026 - Band Planer
 
-Inoffizieller Planer für das Rockharz 2026. Running Order, Wecker und Favoriten
+Inoffizieller Planer für das Rockharz 2026. Running Order, Wecker und Favoriten.
 
-<img width="300" height="300" alt="Unbenannt_für_git" src="https://github.com/user-attachments/assets/f6886d3e-e20c-4c1c-b2c0-f067e5beea47" />
+<img width="300" height="300" alt="App Icon" src="https://github.com/user-attachments/assets/f6886d3e-e20c-4c1c-b2c0-f067e5beea47" />
 
 Kostenlos, werbefrei & Open-Source!
 
-Der Rockharz 2026 Band Planer ist ein inoffizielles, privates Fan-Projekt zur stressfreien Organisation deiner Konzertbesuche direkt auf dem Festivalgelände. Die App steht in keinerlei Verbindung zum Rockharz Festival oder den offiziellen Veranstaltern. Sie verzichtet auf unnötigen Ballast und läuft komplett offline.
+Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zur stressfreien Organisation deiner Konzert- und Autogrammstunden-Besuche auf dem Festivalgelände. Die App steht in keiner Verbindung zum Rockharz Festival oder den offiziellen Veranstaltern. Sie verzichtet auf unnötigen Ballast und läuft komplett offline.
 
-Berechtigungen: Die App benötigt beim ersten Start die Berechtigung für Mitteilungen, um dir Push-Nachrichten für den Band-Wecker zu senden. Die Berechtigung kann abgelehnt werden – die App läuft dann normal, nur ohne Benachrichtigungen.
+---
 
-## 📋 DAS KANN DIE APP (FEATURES)
+## 📋 Features
 
-Running Order: Kompakte Übersicht von Mittwoch bis Samstag, komfortabel ein- und ausklappbar.
+- **Running Order:** Kompakte Übersicht von Mittwoch bis Samstag, komfortabel pro Tag ein- und ausklappbar.
+- **Konzert- & Autogrammstunden-Favoriten:** Markiere Bands und Autogrammstunden separat per Herz-Symbol als Favoriten.
+- **Flexibler Anzeigefilter:** Über das Stift-Icon (`✍️` / `🚫✍️`) lassen sich Autogrammstunden ein- und ausblenden.
+- **Intelligenter Favoritenbereich:** Bei ausgeblendeten Autogrammstunden informiert die App transparent über verborgene Favoriten und bietet einen Direktbutton zum Einblenden an.
+- **Pausen-Rechner:** Automatische Berechnung und Anzeige von Freizeit-Pausen zwischen deinen Favoriten.
+- **Zentrale Alarmplanung & Band-Wecker:** Lokale Push-Benachrichtigung 5, 10, 15 oder 30 Minuten vor dem Auftritt. Der Wert `-1` deaktiviert die Erinnerungen explizit.
+- **Automatische Wiederherstellung:** Nach einem Geräteneustart (`BOOT_COMPLETED`) oder nach Berechtigungsänderungen werden alle Wecker automatisch neu eingeplant.
+- **Feste Zeitzone (`Europe/Berlin`):** Auslösezeiten werden strikt in der Festival-Zeitzone berechnet. Die eingestellte Gerätezeitzone verändert die tatsächlichen Alarmzeitpunkte nicht.
+- **Reinhör-Feature:** Tippe auf den Kopfhörer neben einer Band, um zur Spotify-Suche zu gelangen (Netzwerkverbindung erforderlich).
+- **Design:** Augenschonender Dunkelmodus für nachts & heller Natur-Grün-Look für die Sonne.
 
-Favoriten: Markiere Bands per Herz-Symbol als Favoriten.
+---
 
-Pausen-Rechner: Automatische Anzeige von Freizeit-Pausen zwischen deinen Favoriten.
+## 🔐 Berechtigungen & Verhalten bei fehlender Freigabe
 
-Band-Wecker: Lokale Push-Benachrichtigung 5,10,15 oder 30 Minuten vor dem Auftritt deiner Favoriten.
+1. **Benachrichtigungsberechtigung (`POST_NOTIFICATIONS` ab API 33):**
+   - Die vom Nutzer gewählte Vorlaufzeit wird dauerhaft in den SharedPreferences gespeichert – auch wenn die Systemberechtigung noch fehlt.
+   - Bei gesperrten Benachrichtigungen weist die App in der Statusleiste (`🔔🚫`) und über eine Warnleiste darauf hin.
+   - Nach nachträglicher Freigabe werden alle gespeicherten Favoriten automatisch mit der gewünschten Vorlaufzeit eingeplant, ohne dass Favoriten erneut angetippt werden müssen.
+2. **Exakte Alarme (`SCHEDULE_EXACT_ALARM` ab API 31):**
+   - Fehlt die Sonderfreigabe für exakte Alarme, verwendet die App automatisch den ungenauen Systemersatz (`setAndAllowWhileIdle`).
+   - Die Oberfläche zeigt ehrlich an: *"Ungenauer Wecker (kann verzögert werden) ⚠️"* und bietet eine Aktion zur Freigabe über die Android-Systemeinstellungen (`ACTION_REQUEST_SCHEDULE_EXACT_ALARM`) an.
+3. **Resilienz:**
+   - Sämtliche Zugriffe auf den `AlarmManager` und den `NotificationManager` sind gegen `SecurityException` geschützt. Bei nachträglichem Entzug von Rechten stürzt die App nicht ab, sondern gleicht ihren Zustand beim nächsten Aufruf ab.
 
-Design: Augenschonender Dunkelmodus für nachts & heller Natur-Grün-Look für die Sonne.
+---
 
-Reinhör-Feature: Tippe auf den Kopfhörer neben der Band um direkt zu einem bekannten Musik-Streaming Anbieter weitergeleitet zu werden. (Online-Verbindung erforderlich)
+## 🛠️ Lokaler Debug-Build & Entwicklerhinweise
 
+### Voraussetzungen
+- **JDK:** Java 17+ (Quellcode-Kompatibilität auf Java 11 konfiguriert)
+- **Android SDK:** `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
+- **Gradle:** Gradle Wrapper Version `9.6.0` (AGP `9.5.3`, Kotlin `2.2.10`)
 
+### Build- & Test-Befehle
 
-## ⚠️ DAS KANN DIE APP NICHT
+- **Unit-Tests ausführen:**
+  ```bash
+  ./gradlew testDebugUnitTest
+  ```
+- **Debug-APK bauen:**
+  ```bash
+  ./gradlew assembleDebug
+  ```
+- **Frisches APK auf verbundenes Gerät/Emulator installieren:**
+  ```bash
+  ./gradlew clean app:installDebug
+  ```
 
-Keine Live-Updates: Keine automatische Synchronisation bei kurzfristigen Zeitverschiebungen oder Programmänderungen vor Ort. 
+---
 
-Kein Schnickschnack: Keine Geländepläne, News-Feeds, Ticket-Shops oder Wetter-Anzeigen.
+## 🧪 Testen von Erinnerungen mit vergangenen Festivalterminen
 
-KI-Projekt: Von einem Fan ohne Programmierkenntnisse mittels KI entwickelt. Falls Fehler auftreten oder euch Features einfallen gerne über die angegebene Email-Adresse melden.
+Da die echten Festivaltermine im Projekt im Juli 2026 liegen und aus Sicht eines aktuellen Systemdatums in der Vergangenheit liegen, ist der Testablauf wie folgt aufgebaut:
 
-Rechtlicher Hinweis: Als Fan-Projekt steht die App in keiner offiziellen Verbindung mir dem Rockharz oder deren Veranstaltern.
-Alle Angaben ohne Gewähr! 
-Prüft eventuelle Programmänderungen vor Ort.
+1. **Automatisierte Unit-Tests (`AlarmSchedulerTest`):**
+   - Der `AlarmScheduler` verwendet eine injizierbare `java.time.Clock`. In den Unit-Tests wird eine feste `Clock` in der Zukunft (z. B. 01. Juli 2026, 10:00 Uhr Berlin-Zeit) vorgegeben, sodass alle Berechnungen, Filterungen, Zeitzonenwechsel und Freigabeabläufe vollständig deterministisch automatisiert getestet werden.
+2. **Manuelle Zustelltests auf Geräten/Emulatoren:**
+   - Für echte Benachrichtigungstests auf einem Testgerät können isolierte Test-Events mit einer zukünftigen Startzeit genutzt werden, ohne die mitgelieferten Festivaldaten zu verändern.
+
+---
+
+## ℹ️ Technische Versionsangaben & Repository-Stand
+
+- **`versionName` (in `app/build.gradle.kts`):** `1.1.2`
+- **`versionCode`:** `12`
+- **`compileSdk` / `targetSdk`:** `37`
+- **`minSdk`:** `26`
+
+> **Hinweis zur Versionierung:** Im Git-Repository existiert bereits ein historischer Tag `v1.2.1`, während in der Datei `app/build.gradle.kts` weiterhin `versionName = "1.1.2"` (VersionCode 12) hinterlegt ist. Gemäß Vorgabe wurden historische Tags nicht überschrieben und die Version im Build-Skript beibehalten.
+
+---
+
+## ⚖️ Rechtlicher Hinweis
+
+Als rechtes Fan-Projekt steht die App in keiner offiziellen Verbindung zum Rockharz Festival oder dessen Veranstaltern. Alle Angaben ohne Gewähr!

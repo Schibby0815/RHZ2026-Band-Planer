@@ -1,16 +1,163 @@
 package com.rhz2026bandplaner.logic
 
+import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import com.rhz2026bandplaner.NotificationReceiver
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FavoriteTimelineItem
 import com.rhz2026bandplaner.data.FestivalBand
+import com.rhz2026bandplaner.data.rockharz2026Bands
+import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
+
+val FESTIVAL_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
+
+interface AlarmDelegate {
+    fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean = true)
+    fun cancel(band: FestivalBand)
+}
+
+class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
+    override fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, NotificationReceiver::class.java).apply {
+            putExtra("BAND_NAME", band.name)
+            putExtra("STAGE", if (band.type == EventType.SIGNING) "Autogrammstunde" else band.stage)
+            putExtra("MINUTES_BEFORE", minutesBefore)
+            putExtra("NOTIFICATION_ID", band.id.hashCode())
+            putExtra("IS_SIGNING", band.type == EventType.SIGNING)
+        }
+
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            band.id.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (isExact && alarmManager.canScheduleExactAlarms()) {
+                    val info = AlarmManager.AlarmClockInfo(triggerTimeEpochMilli, pendingIntent)
+                    alarmManager.setAlarmClock(info, pendingIntent)
+                } else {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeEpochMilli, pendingIntent)
+                }
+            } else {
+                val info = AlarmManager.AlarmClockInfo(triggerTimeEpochMilli, pendingIntent)
+                alarmManager.setAlarmClock(info, pendingIntent)
+            }
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    override fun cancel(band: FestivalBand) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, NotificationReceiver::class.java)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            band.id.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        try {
+            if (pendingIntent != null) {
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+}
+
+class AlarmScheduler(
+    private val delegate: AlarmDelegate,
+    private val clock: Clock = Clock.system(FESTIVAL_ZONE),
+) {
+    fun reconcile(
+        allBands: List<FestivalBand>,
+        favoriteBandIds: Set<String>,
+        reminderMinutes: Int,
+        isNotificationPermitted: Boolean = true,
+        isExactAlarmPermitted: Boolean = true,
+    ) {
+        val nowMilli = clock.millis()
+
+        for (band in allBands) {
+            val isFavorite = favoriteBandIds.contains(band.id)
+            if (reminderMinutes != -1 && isNotificationPermitted && isFavorite) {
+                val triggerTimeEpochMilli = band.startTime
+                    .atZone(FESTIVAL_ZONE)
+                    .toInstant()
+                    .toEpochMilli() - (reminderMinutes * 60 * 1000L)
+
+                if (triggerTimeEpochMilli > nowMilli) {
+                    delegate.schedule(band, triggerTimeEpochMilli, reminderMinutes, isExactAlarmPermitted)
+                } else {
+                    delegate.cancel(band)
+                }
+            } else {
+                delegate.cancel(band)
+            }
+        }
+    }
+}
+
+fun checkNotificationPermission(context: Context): Boolean {
+    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            && (notificationManager?.areNotificationsEnabled() != false)
+    } else {
+        notificationManager?.areNotificationsEnabled() != false
+    }
+}
+
+fun checkExactAlarmPermission(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        alarmManager?.canScheduleExactAlarms() ?: true
+    } else {
+        true
+    }
+}
+
+fun reconcileAlarms(
+    context: Context,
+    clock: Clock = Clock.system(FESTIVAL_ZONE),
+    allBands: List<FestivalBand> = rockharz2026Bands,
+) {
+    val sharedPreferences = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
+    val favoriteIds = sharedPreferences.getStringSet("favorite_bands", emptySet()) ?: emptySet()
+    val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
+
+    val isNotifPermitted = checkNotificationPermission(context)
+    val isExactPermitted = checkExactAlarmPermission(context)
+
+    val delegate = AndroidAlarmDelegate(context)
+    val scheduler = AlarmScheduler(delegate, clock)
+    scheduler.reconcile(
+        allBands = allBands,
+        favoriteBandIds = favoriteIds,
+        reminderMinutes = reminderMinutes,
+        isNotificationPermitted = isNotifPermitted,
+        isExactAlarmPermitted = isExactPermitted,
+    )
+}
 
 fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimelineItem> {
     if (bandsInDay.isEmpty()) return emptyList()
@@ -28,7 +175,7 @@ fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimeline
         } else {
             val lastCluster = clusters.last()
             val clusterEnd = lastCluster.maxOf { it.endTime }
-            
+
             // Wenn das neue Event vor dem Ende des aktuellen Clusters startet -> hinzufügen
             if (band.startTime.isBefore(clusterEnd)) {
                 lastCluster.add(band)
@@ -87,56 +234,25 @@ private fun addGapIfNecessary(timeline: MutableList<FavoriteTimelineItem>, lastE
 }
 
 fun scheduleNotification(context: Context, band: FestivalBand, minutesBefore: Int) {
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    val intent = Intent(context, NotificationReceiver::class.java).apply {
-        putExtra("BAND_NAME", band.name)
-        putExtra("STAGE", if (band.type == EventType.SIGNING) "Autogrammstunde" else band.stage)
-        putExtra("MINUTES_BEFORE", minutesBefore)
-        putExtra("NOTIFICATION_ID", band.id.hashCode())
-        putExtra("IS_SIGNING", band.type == EventType.SIGNING)
+    if (minutesBefore == -1) {
+        cancelNotification(context, band)
+        return
     }
-
-    val pendingIntent = PendingIntent.getBroadcast(
-        context,
-        band.id.hashCode(),
-        intent,
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-
     val triggerTime = band.startTime
-        .atZone(ZoneId.systemDefault())
+        .atZone(FESTIVAL_ZONE)
         .toInstant()
-        .toEpochMilli() - (minutesBefore * 60 * 1000)
+        .toEpochMilli() - (minutesBefore * 60 * 1000L)
 
     if (triggerTime > System.currentTimeMillis()) {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (alarmManager.canScheduleExactAlarms()) {
-                    val info = AlarmManager.AlarmClockInfo(triggerTime, pendingIntent)
-                    alarmManager.setAlarmClock(info, pendingIntent)
-                } else {
-                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
-                }
-            } else {
-                val info = AlarmManager.AlarmClockInfo(triggerTime, pendingIntent)
-                alarmManager.setAlarmClock(info, pendingIntent)
-            }
-        } catch (e: SecurityException) {
-            e.printStackTrace()
-        }
+        AndroidAlarmDelegate(context).schedule(
+            band = band,
+            triggerTimeEpochMilli = triggerTime,
+            minutesBefore = minutesBefore,
+            isExact = checkExactAlarmPermission(context),
+        )
     }
 }
 
 fun cancelNotification(context: Context, band: FestivalBand) {
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    val intent = Intent(context, NotificationReceiver::class.java)
-    val pendingIntent = PendingIntent.getBroadcast(
-        context,
-        band.id.hashCode(),
-        intent,
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
-    if (pendingIntent != null) {
-        alarmManager.cancel(pendingIntent)
-    }
+    AndroidAlarmDelegate(context).cancel(band)
 }
