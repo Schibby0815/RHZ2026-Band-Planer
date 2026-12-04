@@ -2,13 +2,16 @@ package com.rhz2026bandplaner.logic
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.rhz2026bandplaner.MainActivity
 import com.rhz2026bandplaner.NotificationReceiver
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FavoriteTimelineItem
@@ -19,6 +22,68 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 val FESTIVAL_ZONE: ZoneId = ZoneId.of("Europe/Berlin")
+const val NOTIFICATION_CHANNEL_ID = "rockharz_alerts"
+
+fun ensureNotificationChannelExists(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return
+        val existingChannel = notificationManager.getNotificationChannel(NOTIFICATION_CHANNEL_ID)
+        if (existingChannel == null) {
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Festival Wecker",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Benachrichtigungen für Band-Starts"
+                enableLights(true)
+                enableVibration(true)
+                lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+            }
+            notificationManager.createNotificationChannel(channel)
+        }
+    }
+}
+
+fun isNotificationChannelBlocked(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return false
+        ensureNotificationChannelExists(context)
+        val channel = notificationManager.getNotificationChannel(NOTIFICATION_CHANNEL_ID)
+        return channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE
+    }
+    return false
+}
+
+fun checkNotificationPermission(context: Context): Boolean {
+    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        ?: return false
+
+    val appNotificationsEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            && notificationManager.areNotificationsEnabled()
+    } else {
+        notificationManager.areNotificationsEnabled()
+    }
+
+    if (!appNotificationsEnabled) return false
+
+    if (isNotificationChannelBlocked(context)) {
+        return false
+    }
+
+    return true
+}
+
+fun checkExactAlarmPermission(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        alarmManager?.canScheduleExactAlarms() ?: true
+    } else {
+        true
+    }
+}
 
 interface AlarmDelegate {
     fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean = true)
@@ -28,12 +93,25 @@ interface AlarmDelegate {
 class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
     override fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+
+        val startEpochMilli = band.startTime
+            .atZone(FESTIVAL_ZONE)
+            .toInstant()
+            .toEpochMilli()
+
+        val endEpochMilli = band.endTime
+            .atZone(FESTIVAL_ZONE)
+            .toInstant()
+            .toEpochMilli()
+
         val intent = Intent(context, NotificationReceiver::class.java).apply {
             putExtra("BAND_NAME", band.name)
             putExtra("STAGE", if (band.type == EventType.SIGNING) "Autogrammstunde" else band.stage)
             putExtra("MINUTES_BEFORE", minutesBefore)
             putExtra("NOTIFICATION_ID", band.id.hashCode())
             putExtra("IS_SIGNING", band.type == EventType.SIGNING)
+            putExtra("START_TIME_EPOCH", startEpochMilli)
+            putExtra("END_TIME_EPOCH", endEpochMilli)
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
@@ -43,16 +121,27 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        // showIntent für AlarmClockInfo: Öffnet MainActivity beim Klick auf die Systemuhr/Sperrbildschirm-Anzeige
+        val showIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val showPendingIntent = PendingIntent.getActivity(
+            context,
+            band.id.hashCode(),
+            showIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (isExact && alarmManager.canScheduleExactAlarms()) {
-                    val info = AlarmManager.AlarmClockInfo(triggerTimeEpochMilli, pendingIntent)
+                    val info = AlarmManager.AlarmClockInfo(triggerTimeEpochMilli, showPendingIntent)
                     alarmManager.setAlarmClock(info, pendingIntent)
                 } else {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTimeEpochMilli, pendingIntent)
                 }
             } else {
-                val info = AlarmManager.AlarmClockInfo(triggerTimeEpochMilli, pendingIntent)
+                val info = AlarmManager.AlarmClockInfo(triggerTimeEpochMilli, showPendingIntent)
                 alarmManager.setAlarmClock(info, pendingIntent)
             }
         } catch (e: SecurityException) {
@@ -114,25 +203,6 @@ class AlarmScheduler(
                 delegate.cancel(band)
             }
         }
-    }
-}
-
-fun checkNotificationPermission(context: Context): Boolean {
-    val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            && (notificationManager?.areNotificationsEnabled() != false)
-    } else {
-        notificationManager?.areNotificationsEnabled() != false
-    }
-}
-
-fun checkExactAlarmPermission(context: Context): Boolean {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
-        alarmManager?.canScheduleExactAlarms() ?: true
-    } else {
-        true
     }
 }
 

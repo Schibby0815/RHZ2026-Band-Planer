@@ -6,6 +6,7 @@ import com.rhz2026bandplaner.logic.AlarmDelegate
 import com.rhz2026bandplaner.logic.AlarmScheduler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -246,7 +247,6 @@ class AlarmSchedulerTest {
         val delegate = FakeAlarmDelegate()
         val scheduler = AlarmScheduler(delegate, futureFixedClock)
 
-        // Wiederholte Rückkehr in die App (onResume)
         repeat(10) {
             scheduler.reconcile(testBands, setOf("test_1"), 15)
         }
@@ -284,5 +284,72 @@ class AlarmSchedulerTest {
         } finally {
             TimeZone.setDefault(originalTz)
         }
+    }
+
+    @Test
+    fun formatNotificationText_beforeStart_returnsStartTimeText() {
+        // Event 15:00 bis 16:00 Berlin Zeit (Start = 13:00 UTC, Ende = 14:00 UTC)
+        val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
+        val endEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
+
+        // Pünktliche/Vorab-Zustellung um 14:45 Berlin (12:45 UTC)
+        val nowEpoch = Instant.parse("2026-07-01T12:45:00Z").toEpochMilli()
+
+        val result = formatNotificationText(
+            bandName = "Alpha Band",
+            stage = "Dark Stage",
+            isSigning = false,
+            startTimeEpochMilli = startEpoch,
+            endTimeEpochMilli = endEpoch,
+            nowEpochMilli = nowEpoch,
+            zoneId = festivalZone,
+        )
+
+        assertNotNull(result)
+        assertEquals("Festival Wecker 🎸", result!!.first)
+        assertTrue(result.second.contains("spielt um 15:30 Uhr") || result.second.contains("Alpha Band spielt um 15:00 Uhr auf der Dark Stage!"))
+    }
+
+    @Test
+    fun formatNotificationText_duringEvent_returnsAlreadyStartedText() {
+        val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
+        val endEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
+
+        // Verspätete Zustellung um 15:15 Berlin (13:15 UTC) -> Während des Auftritts
+        val nowEpoch = Instant.parse("2026-07-01T13:15:00Z").toEpochMilli()
+
+        val result = formatNotificationText(
+            bandName = "Alpha Band",
+            stage = "Dark Stage",
+            isSigning = false,
+            startTimeEpochMilli = startEpoch,
+            endTimeEpochMilli = endEpoch,
+            nowEpochMilli = nowEpoch,
+            zoneId = festivalZone,
+        )
+
+        assertNotNull(result)
+        assertTrue(result!!.second.contains("spielt bereits seit 15:00 Uhr auf der Dark Stage!"))
+    }
+
+    @Test
+    fun formatNotificationText_afterEventEnd_returnsNullToSuppressNotification() {
+        val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
+        val endEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
+
+        // Stark verspätete Zustellung um 16:05 Berlin (14:05 UTC) -> Nach Event-Ende
+        val nowEpoch = Instant.parse("2026-07-01T14:05:00Z").toEpochMilli()
+
+        val result = formatNotificationText(
+            bandName = "Alpha Band",
+            stage = "Dark Stage",
+            isSigning = false,
+            startTimeEpochMilli = startEpoch,
+            endTimeEpochMilli = endEpoch,
+            nowEpochMilli = nowEpoch,
+            zoneId = festivalZone,
+        )
+
+        assertNull(result)
     }
 }
