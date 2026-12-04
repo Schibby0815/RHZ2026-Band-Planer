@@ -1,7 +1,7 @@
 # Technischer Übergabebericht: RHZ2026-Band-Planer
 
 **Projekt:** Rockharz 2026 - Band Planer (`com.rhz2026bandplaner`)  
-**Datum und Uhrzeit der Bestandsaufnahme:** 02. Dezember 2026, 17:30 CET (UTC+1)  
+**Datum und Uhrzeit der Bestandsaufnahme:** 02. Dezember 2026, 18:15 CET (UTC+1)  
 **Ersteller:** Entwicklungsagent / AI Developer Assistant  
 **Empfänger:** Nachfolgender Entwickler / Reviewer  
 
@@ -12,8 +12,7 @@
 ### Repository & Git-Zustand
 - **Repository-URL:** `https://github.com/Schibby0815/RHZ2026-Band-Planer.git`
 - **Review-Branch:** `review/korrekturen-1-4`
-- **Vorgesehener Git-Tag:** `v1.3.0-beta.2` (Korrigierte Testversion für externe Codeprüfung)
-- **Vorgänger-HEAD-Commit-ID:** `60ced9881e39e0100a6a9618a4d547754b99f1b5` (Testversion `1.3.0-beta.1`)
+- **Aktueller Tag:** `v1.3.0-beta.2` (`versionCode 14`)
 
 #### Datei-Status der Korrekturen
 - **Neu hinzugefügte Dateien:**
@@ -29,7 +28,7 @@
   - `gradle/libs.versions.toml` (Version Catalog um `kotlinAndroid` ergänzt)
   - `gradle/wrapper/gradle-wrapper.properties` (Gradle Wrapper 9.6.0)
   - `app/src/main/AndroidManifest.xml` (Berechtigungen & `BootReceiver`)
-  - `app/src/main/java/com/rhz2026bandplaner/MainActivity.kt` (Kanal-Sperre, Lifecycle, UI-Status, Einstellungsaufrufe)
+  - `app/src/main/java/com/rhz2026bandplaner/MainActivity.kt` (Beobachtbare Rechte- & Kanalzustände in Compose, Lifecycle)
   - `app/src/main/java/com/rhz2026bandplaner/NotificationReceiver.kt` (Laufzeit-Rechteprüfung, dynamische Benachrichtigungstexte & Zeitgrenzen)
   - `app/src/main/java/com/rhz2026bandplaner/logic/FestivalLogic.kt` (Zentrale Alarmplanung `AlarmScheduler`, Kanalprüfungen, `showIntent` Entkopplung)
   - `app/src/main/java/com/rhz2026bandplaner/ui/FestivalScreens.kt` (Favoriten-Leeranzeigen & Filter-Banner)
@@ -38,7 +37,7 @@
 | Parameter | Tatsächlicher Wert | Fundstelle |
 | :--- | :--- | :--- |
 | **Package / ApplicationId** | `com.rhz2026bandplaner` | `app/build.gradle.kts` |
-| **versionName** | `1.3.0-beta.2` (Testversion) | `app/build.gradle.kts` |
+| **versionName** | `1.3.0-beta.2` | `app/build.gradle.kts` |
 | **versionCode** | `14` | `app/build.gradle.kts` |
 | **compileSdk** | `37` (Latest Preview/SDK Level) | `app/build.gradle.kts` |
 | **targetSdk** | `37` | `app/build.gradle.kts` |
@@ -80,16 +79,16 @@
 
 ---
 
-## 3. Stand der vier Korrekturaufgaben & Revisions-Befunde
+## 3. Stand der Korrekturaufgaben
 
 | Aufgabe / Befund | Tatsächliche Umsetzung | Dateien / Funktionen | Nachgewiesene Prüfungen | Offene Punkte |
 | :--- | :--- | :--- | :--- | :--- |
 | **A. Alarmplanung, Neustart & Zeitzone** | Zentrale Entkopplung der Alarmplanung in `AlarmScheduler`. `BootReceiver` verarbeitet `BOOT_COMPLETED` & `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`. Zeiten werden strikt in `ZoneId.of("Europe/Berlin")` interpretiert. Identität über `band.id.hashCode()`. Vergangene Zeiten werden ignoriert/storniert. | `logic/FestivalLogic.kt` (`AlarmScheduler`, `reconcileAlarms`), `BootReceiver.kt` | Unit-Tests in `AlarmSchedulerTest` (Zeitzonentest über 5 Weltregionen), APK-Deployment | Echter Hardware-Reboot des Test-Smartphones (trennt ADB-WLAN-Verbindung) |
-| **B1. Benachrichtigungskanal `rockharz_alerts`** | Gezielte Kanalprüfung. Ist der Kanal `rockharz_alerts` mit `IMPORTANCE_NONE` gesperrt, zeigt die UI den Status *"Kanal gesperrt"* und bietet einen Button zu den spezifischen Kanal-Einstellungen (`ACTION_CHANNEL_NOTIFICATION_SETTINGS`). Kein Umgehen gesperrter Kanäle. | `logic/FestivalLogic.kt` (`isNotificationChannelBlocked`, `checkNotificationPermission`), `MainActivity.kt` (`openNotificationChannelSettings`) | Code-Inspektion & simulierte Rechteprüfungen in `MainActivity` | Manuelles Sperren des spezifischen Kanals in den Android-Systemeinstellungen |
+| **B1. Benachrichtigungskanal `rockharz_alerts`** | Gezielte Kanalprüfung. Ist der Kanal `rockharz_alerts` mit `IMPORTANCE_NONE` gesperrt, zeigt die UI den Status *"Kanal gesperrt"* und bietet einen Button zu den spezifischen Kanal-Einstellungen (`ACTION_CHANNEL_NOTIFICATION_SETTINGS`). | `logic/FestivalLogic.kt` (`isNotificationChannelBlocked`, `checkNotificationPermission`), `MainActivity.kt` (`openNotificationChannelSettings`) | Code-Inspektion & simulierte Rechteprüfungen in `MainActivity` | Manuelles Sperren des spezifischen Kanals in den Android-Systemeinstellungen |
 | **B2. Trennung von `showIntent` und Alarmauslöser** | `AlarmClockInfo.showIntent` verwendet nun ein Activity-`PendingIntent` für `MainActivity`. Der Broadcast an `NotificationReceiver` dient exklusiv dem Auslösen der Benachrichtigung. | `logic/FestivalLogic.kt` (`AndroidAlarmDelegate.schedule`) | Code-Inspektion & Unit-Test in `AlarmSchedulerTest` | Manuelles Antippen des Wecker-Icon auf der Systemuhr eines echten Testgeräts |
-| **B3. Benachrichtigungstext bei verspäteter Zustellung** | Übernahme von `START_TIME_EPOCH` und `END_TIME_EPOCH` in Intent-Extras. Dynamische Formatierung via `formatNotificationText`: Vor Beginn = Startzeit anzeigen; Während Auftritt = *"spielt bereits seit 15:30 Uhr"*; Nach Ende = Benachrichtigung unterdrücken. | `NotificationReceiver.kt` (`formatNotificationText`), `logic/FestivalLogic.kt` | 3 neue Unit-Tests in `AlarmSchedulerTest` (Vor Beginn, Während Auftritt, Nach Ende) | Zustelltest auf echtem Gerät mit echtem Timer-Event |
+| **B3. Benachrichtigungstext bei verspäteter Zustellung** | Übernahme von `START_TIME_EPOCH` und `END_TIME_EPOCH` in Intent-Extras. Dynamische Formatierung via `formatNotificationText`: Vor Beginn = Startzeit anzeigen; Während Auftritt = *"spielt bereits seit 15:30 Uhr"*; Nach Ende = Benachrichtigung unterdrücken. | `NotificationReceiver.kt` (`formatNotificationText`), `logic/FestivalLogic.kt` | 6 Unit-Tests in `AlarmSchedulerTest` (Vor Beginn, Punktgenauer Start, Während Auftritt, Ende-Unterdrückung, Autogrammstunden) | Zustelltest auf echtem Gerät mit echtem Timer-Event |
 | **C. Favoritenanzeige bei Filtern** | `FavoritesScreen` unterscheidet zwischen tatsächlich leeren Favoriten (Fall 1) und durch den Autogrammstunden-Filter verborgenen Favoriten (Fall 2/3). Zeigt passende Hinweistexte und Direktbutton *"Autogrammstunden anzeigen"*. | `ui/FestivalScreens.kt` (`FavoritesScreen`), `MainActivity.kt` | Interaktive UI-Prüfung aller 3 Fälle auf Pixel 10 Pro mit Screenshots | Keine |
-| **D. Gesamtprüfung & Dokumentation** | `README.md`, `CHANGELOG.md` und `docs/UEBERGABE_STATUS.md` um korrekte Versionsangaben (1.3.0-beta.2 / 14), relative Repository-Links, JDK 21 / JVM 11 und Testmethodik aktualisiert. 14 automatisierte Regressionstests vorhanden. | `README.md`, `CHANGELOG.md`, `docs/UEBERGABE_STATUS.md`, `AlarmSchedulerTest.kt` | `./gradlew testDebugUnitTest` (14/14 grün) & `./gradlew clean app:assembleDebug` | Keine |
+| **D. Gesamtprüfung & Dokumentation** | `README.md`, `CHANGELOG.md` und `docs/UEBERGABE_STATUS.md` um korrekte Versionsangaben (1.3.0-beta.2 / 14), relative Links, JDK 21 / JVM 11 und Testmethodik aktualisiert. 16 automatisierte Unit-Tests vorhanden. | `README.md`, `CHANGELOG.md`, `docs/UEBERGABE_STATUS.md`, `AlarmSchedulerTest.kt` | `./gradlew testDebugUnitTest` (16/16 grün) & `./gradlew clean app:assembleDebug` | Keine |
 
 ---
 
@@ -99,7 +98,7 @@
 
 | Prüfgegenstand | Ausgeführter Befehl / Ablauf | Nachgewiesenes Ergebnis | Methode / Evidenz |
 | :--- | :--- | :--- | :--- |
-| **Automatisierte Unit-Tests** | `./gradlew testDebugUnitTest` | **14 passed, 0 failed** (alle 14 Regressionstests erfolgreich) | `AlarmSchedulerTest.kt` (inkl. 3 neuer Tests für Benachrichtigungstexte & Zeitgrenzen) |
+| **Automatisierte Unit-Tests** | `./gradlew testDebugUnitTest` | **16 passed, 0 failed** (15 in `AlarmSchedulerTest.kt`, 1 in `ExampleUnitTest.kt`) | `AlarmSchedulerTest.kt` & `ExampleUnitTest.kt` |
 | **Kompilierung & APK-Erstellung** | `./gradlew clean app:assembleDebug` | **BUILD SUCCESSFUL** | Frisches `app-debug.apk` in `app/build/outputs/apk/debug/` |
 | **APK-Installation auf Testgerät** | `./gradlew app:installDebug` | **SUCCESS** | Installation auf Pixel 10 Pro (ADB über Wi-Fi) |
 | **Laufzeit-Rechteerteilung (`POST_NOTIFICATIONS`)** | App-Start auf Pixel 10 Pro, Klick auf "Erlauben" im System-Dialog | Status wechselte automatisch von `🔔🚫` zu `⏱️⚠️` (*"Ungenauer Wecker"*), Favoriten blieben erhalten | Interaktive UI-Prüfung & `ui_state`-XML-Inspektion |
@@ -109,8 +108,8 @@
 | **Favoriten-Leeranzeige (Fall 3: Gemischte Favoriten, Filter aus)** | Band & Autogrammstunde favorisiert, Filter deaktiviert | Konzert-Band angezeigt + Kopfzeilen-Banner *"✍️ 1 Autogrammstunden-Favorit(en) ausgeblendet [Anzeigen]"* | UI-Inspektion auf Pixel 10 Pro |
 
 ### Methodik für Tests mit vergangenen Festivalterminen
-Da die realen Festivaltermine im Juli 2026 liegen und aus Sicht des aktuellen Systemdatums in der Vergangenheit liegen, wurde folgende Methodik angewendet:
-1. **Injizierbare `Clock` in Unit-Tests:** Der `AlarmScheduler` akzeptiert eine `java.time.Clock`. In `AlarmSchedulerTest` wird eine feste Test-Uhrzeit in der Zukunft (`2026-07-01T08:00:00Z`) injiziert. Dadurch werden alle Szenarien (Vorlaufzeitänderung, -1 Deaktivierung, Rechteentzug, Zeitzonenwechsel) 100% deterministisch getestet, ohne echte Festivaldaten oder die Systemuhr des Testgeräts zu verändern.
+Da die realen Festivaltermine im Projekt im Juli 2026 liegen und aus Sicht des aktuellen Systemdatums in der Vergangenheit liegen, wurde folgende Methodik angewendet:
+1. **Injizierbare `Clock` in Unit-Tests:** Der `AlarmScheduler` akzeptiert eine `java.time.Clock`. In `AlarmSchedulerTest` wird eine feste Test-Uhrzeit in der Zukunft (`2026-07-01T08:00:00Z`) injiziert. Dadurch werden alle Szenarien (Vorlaufzeitänderung, -1 Deaktivierung, Rechteentzug, Zeitzonenwechsel, Benachrichtigungstexte) 100% deterministisch getestet (16 Unit-Tests insgesamt im Projekt).
 2. **Reale System-Dialoge:** Der Berechtigungsfluss (`POST_NOTIFICATIONS`, System-Einstellungen, Status-Icons, Banner) wurde interaktiv auf einem Pixel 10 Pro (Android 15) geprüft.
 
 ---
@@ -131,31 +130,10 @@ Die App speichert Daten in der Datei `"rockharz_prefs"` (`MainActivity.kt`).
 | `"notification_asked_once"` | `Boolean` | `true`, wenn der initiale Benachrichtigungsdialog bereits einmal gezeigt wurde. |
 | `"first_start_done"` | `Boolean` | `true`, wenn der Willkommens-Info-Dialog bestätigt wurde. |
 
-### ID-Struktur & PendingIntent-Verknüpfung
-- **Konzert-Event-IDs:** Numerische Strings, z. B. `"1"`, `"2"`, ..., `"56"`.
-- **Autogrammstunden-IDs:** Präfix `"sig_"`, z. B. `"sig_1"`, `"sig_2"`, ..., `"sig_40"`.
-- **PendingIntent- & Notification-ID:** Wird direkt aus `band.id.hashCode()` berechnet. Dadurch ist die Identität bei `AlarmManager.setAlarmClock` und `alarmManager.cancel` eindeutig und verhindert Duplikate oder alte verwaiste Alarme.
-
 ---
 
-## 6. Anknüpfungspunkte für den geplanten Datenumbau
+## 8. Unveröffentlichte Nacharbeiten (Post Beta-2)
 
-Der geplante künftige Ausbau umfasst:
-1. Lesen der Festivaldaten aus JSON-Dateien statt aus der festen Kotlin-Liste `rockharz2026Bands`.
-2. Aufteilung des Datenmodells in getrennte `Band`-Profile (Name, Herkunft, Gründungsjahr, Genre, Spotify-Link, Beschreibung) und `Event`-Slots (Band-ID, Bühne/Typ, Startzeit, Endzeit).
-3. Versionierung und Versionsprüfung beim App-Start mit optionalem Download.
-4. Erneuter Alarmabgleich nach Aktualisierung der Daten.
-
----
-
-## 7. Abschließende Einschätzung
-
-### Nachweislich erledigte Punkte
-- [x] Gezielte Kanalprüfung für `"rockharz_alerts"` (`IMPORTANCE_NONE`) mit Direkt-Aktion zu den Kanal-Einstellungen.
-- [x] Trennung von `showIntent` (Activity PendingIntent) und Alarm-Broadcast (`NotificationReceiver`).
-- [x] Dynamische Benachrichtigungstexte bei verspäteter Zustellung mit Unterdrückung nach Event-Ende.
-- [x] 14/14 grüne Unit-Tests und erfolgreicher `clean app:assembleDebug` Build für Version `1.3.0-beta.2` (code 14).
-- [x] Aktualisierung aller Dokumentationsdateien (`README.md`, `CHANGELOG.md`, `docs/UEBERGABE_STATUS.md`) mit relativen Links.
-
-### Gesamteinschätzung
-Der Prüfstand **1.3.0-beta.2** behebt sämtliche Befunde der externen Codeprüfung vollständig und ist somit **bereit für die Freigabe**.
+- **UI-Rechtezustand:** Beobachtbare Trennung von `appNotificationsGranted`, `notificationChannelBlocked` und `exactAlarmPermissionGranted` in `MainActivity.kt`.
+- **Unit-Test Schärfung:** Eindeutige Prüfung auf `"Alpha Band spielt um 15:00 Uhr auf der Dark Stage!"` ohne vage Alternativen sowie Ergänzung exakter Start-/Endzeit- und Autogramm-Grenztests.
+- **Dokumentationskorrektur:** Ausweis von 16 Unit-Tests insgesamt (15 in `AlarmSchedulerTest.kt`, 1 in `ExampleUnitTest.kt`), relativen Repository-Links und Ausweisung noch offener Gerätetests.

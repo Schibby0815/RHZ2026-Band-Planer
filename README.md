@@ -18,7 +18,7 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 - **Intelligenter Favoritenbereich:** Bei ausgeblendeten Autogrammstunden informiert die App transparent über verborgene Favoriten und bietet einen Direktbutton zum Einblenden an.
 - **Pausen-Rechner:** Automatische Berechnung und Anzeige von Freizeit-Pausen zwischen deinen Favoriten.
 - **Zentrale Alarmplanung & Band-Wecker:** Lokale Push-Benachrichtigung 5, 10, 15 oder 30 Minuten vor dem Auftritt. Der Wert `-1` deaktiviert die Erinnerungen explizit.
-- **Entkoppeltes `showIntent`:** Das Antippen der Uhr-Anzeige im System öffnet die App (`MainActivity`), ohne Benachrichtigungen auszulösen.
+- **Entkoppeltes `showIntent`:** Das Antippen der Uhr-Anzeige im System öffnet die App ([MainActivity.kt](app/src/main/java/com/rhz2026bandplaner/MainActivity.kt)), ohne Benachrichtigungen auszulösen.
 - **Dynamische Benachrichtigungstexte:** Vor Beginn wird die Startzeit genannt; bei verspäteter Zustellung wird angezeigt, dass das Event bereits läuft. Nach Ende wird die Benachrichtigung unterdrückt.
 - **Gezielte Kanalprüfung (`rockharz_alerts`):** Erkennt gesperrte Benachrichtigungskanäle und bietet Direktlinks zu den spezifischen Kanal-Einstellungen.
 - **Automatische Wiederherstellung:** Nach einem Geräteneustart (`BOOT_COMPLETED`) oder nach Berechtigungsänderungen werden alle Wecker automatisch neu eingeplant.
@@ -47,7 +47,7 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 ### Voraussetzungen
 - **JDK (Gradle Daemon):** JDK 21 / JDK 17
 - **Bytecode-Ziel:** Java 11 / JVM 11 (`KotlinCompile.compilerOptions.jvmTarget = JVM_11`)
-- **Android SDK:** `compileSdk = 37` (Latest Preview/SDK Level Level), `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
+- **Android SDK:** `compileSdk = 37` (Latest Preview/SDK Level), `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
 - **Gradle:** Gradle Wrapper Version `9.6.0` (AGP `9.5.3`, Kotlin `2.2.10`)
 
 ### Build- & Test-Befehle
@@ -72,9 +72,9 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 Da die echten Festivaltermine im Projekt im Juli 2026 liegen und aus Sicht eines aktuellen Systemdatums in der Vergangenheit liegen, ist der Testablauf wie folgt aufgebaut:
 
 1. **Automatisierte Unit-Tests (`AlarmSchedulerTest`):**
-   - Der `AlarmScheduler` verwendet eine injizierbare `java.time.Clock`. In den Unit-Tests wird eine feste `Clock` in der Zukunft (z. B. 01. Juli 2026, 10:00 Uhr Berlin-Zeit) vorgegeben, sodass alle Berechnungen, Filterungen, Zeitzonenwechsel und Freigabeabläufe vollständig deterministisch automatisiert getestet werden.
+   - Der `AlarmScheduler` verwendet eine injizierbare `java.time.Clock`. In den Unit-Tests wird eine feste `Clock` in der Zukunft (z. B. 01. Juli 2026, 10:00 Uhr Berlin-Zeit) vorgegeben, sodass alle Berechnungen, Filterungen, Zeitzonenwechsel und Freigabeabläufe vollständig deterministisch automatisiert getestet werden (16 Unit-Tests insgesamt im Projekt).
 2. **Manuelle Zustelltests auf Geräten/Emulatoren:**
-   - Für echte Benachrichtigungstests auf einem Testgerät können isolierte Test-Events mit einer zukünftigen Startzeit genutzt werden, ohne die mitgelieferten Festivaldaten zu verändern.
+   - Für echte Benachrichtigungstests auf einem Testgerät können isolierte Test-Events mit einer zukünftigen Startzeit genutzt werden, ohne die mitgelieferten Festivaldaten zu verändern. Ein neustartbeständiger Debug-Testtermin ist für den nächsten Ausbauschritt vorgesehen.
 
 ---
 
