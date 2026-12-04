@@ -287,12 +287,12 @@ class AlarmSchedulerTest {
     }
 
     @Test
-    fun formatNotificationText_beforeStart_returnsStartTimeText() {
+    fun formatNotificationText_beforeStart_returnsExactStartTimeText() {
         // Event 15:00 bis 16:00 Berlin Zeit (Start = 13:00 UTC, Ende = 14:00 UTC)
         val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
         val endEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
 
-        // Pünktliche/Vorab-Zustellung um 14:45 Berlin (12:45 UTC)
+        // Vorab-Zustellung um 14:45 Berlin (12:45 UTC)
         val nowEpoch = Instant.parse("2026-07-01T12:45:00Z").toEpochMilli()
 
         val result = formatNotificationText(
@@ -307,7 +307,29 @@ class AlarmSchedulerTest {
 
         assertNotNull(result)
         assertEquals("Festival Wecker 🎸", result!!.first)
-        assertTrue(result.second.contains("spielt um 15:30 Uhr") || result.second.contains("Alpha Band spielt um 15:00 Uhr auf der Dark Stage!"))
+        assertEquals("Alpha Band spielt um 15:00 Uhr auf der Dark Stage!", result.second)
+    }
+
+    @Test
+    fun formatNotificationText_exactStartTimeBoundary_returnsAlreadyStartedText() {
+        val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
+        val endEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
+
+        // Punktgenaue Zustellung bei Startzeit 15:00 Berlin (13:00 UTC)
+        val nowEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
+
+        val result = formatNotificationText(
+            bandName = "Alpha Band",
+            stage = "Dark Stage",
+            isSigning = false,
+            startTimeEpochMilli = startEpoch,
+            endTimeEpochMilli = endEpoch,
+            nowEpochMilli = nowEpoch,
+            zoneId = festivalZone,
+        )
+
+        assertNotNull(result)
+        assertEquals("Alpha Band spielt bereits seit 15:00 Uhr auf der Dark Stage!", result!!.second)
     }
 
     @Test
@@ -329,16 +351,16 @@ class AlarmSchedulerTest {
         )
 
         assertNotNull(result)
-        assertTrue(result!!.second.contains("spielt bereits seit 15:00 Uhr auf der Dark Stage!"))
+        assertEquals("Alpha Band spielt bereits seit 15:00 Uhr auf der Dark Stage!", result!!.second)
     }
 
     @Test
-    fun formatNotificationText_afterEventEnd_returnsNullToSuppressNotification() {
+    fun formatNotificationText_exactEndTimeBoundary_returnsNullToSuppressNotification() {
         val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
         val endEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
 
-        // Stark verspätete Zustellung um 16:05 Berlin (14:05 UTC) -> Nach Event-Ende
-        val nowEpoch = Instant.parse("2026-07-01T14:05:00Z").toEpochMilli()
+        // Zustellung exakt zum Event-Ende um 16:00 Berlin (14:00 UTC) -> Unterdrücken
+        val nowEpoch = Instant.parse("2026-07-01T14:00:00Z").toEpochMilli()
 
         val result = formatNotificationText(
             bandName = "Alpha Band",
@@ -351,5 +373,40 @@ class AlarmSchedulerTest {
         )
 
         assertNull(result)
+    }
+
+    @Test
+    fun formatNotificationText_signingSession_formatsCorrectly() {
+        val startEpoch = Instant.parse("2026-07-01T13:00:00Z").toEpochMilli()
+        val endEpoch = Instant.parse("2026-07-01T13:30:00Z").toEpochMilli()
+
+        // Vorab-Erinnerung für Autogrammstunde um 14:45 Berlin (12:45 UTC)
+        val beforeResult = formatNotificationText(
+            bandName = "Alpha Band",
+            stage = "Signing Area",
+            isSigning = true,
+            startTimeEpochMilli = startEpoch,
+            endTimeEpochMilli = endEpoch,
+            nowEpochMilli = Instant.parse("2026-07-01T12:45:00Z").toEpochMilli(),
+            zoneId = festivalZone,
+        )
+
+        assertNotNull(beforeResult)
+        assertEquals("Autogrammstunde ✍️", beforeResult!!.first)
+        assertEquals("Die Autogrammstunde von Alpha Band beginnt um 15:00 Uhr (Signing Area)!", beforeResult.second)
+
+        // Während der Autogrammstunde um 15:10 Berlin (13:10 UTC)
+        val duringResult = formatNotificationText(
+            bandName = "Alpha Band",
+            stage = "Signing Area",
+            isSigning = true,
+            startTimeEpochMilli = startEpoch,
+            endTimeEpochMilli = endEpoch,
+            nowEpochMilli = Instant.parse("2026-07-01T13:10:00Z").toEpochMilli(),
+            zoneId = festivalZone,
+        )
+
+        assertNotNull(duringResult)
+        assertEquals("Die Autogrammstunde von Alpha Band läuft bereits (seit 15:00 Uhr)!", duringResult!!.second)
     }
 }

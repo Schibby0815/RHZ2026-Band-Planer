@@ -1,6 +1,7 @@
 package com.rhz2026bandplaner
 
 import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -54,7 +55,6 @@ import androidx.core.content.edit
 import com.rhz2026bandplaner.data.rockharz2026Bands
 import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
-import com.rhz2026bandplaner.logic.checkNotificationPermission
 import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
 import com.rhz2026bandplaner.logic.reconcileAlarms
 import com.rhz2026bandplaner.ui.FavoritesScreen
@@ -113,7 +113,8 @@ fun openExactAlarmSettings(context: Context) {
 
 class MainActivity : ComponentActivity() {
 
-    private var notificationPermissionGranted by mutableStateOf(false)
+    private var appNotificationsGranted by mutableStateOf(false)
+    private var notificationChannelBlocked by mutableStateOf(false)
     private var exactAlarmPermissionGranted by mutableStateOf(false)
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -144,7 +145,8 @@ class MainActivity : ComponentActivity() {
                         isDarkMode = !isDarkMode
                         sharedPreferences.edit(commit = true) { putBoolean("is_dark_mode", isDarkMode) }
                     },
-                    hasNotificationPermission = { notificationPermissionGranted },
+                    isAppNotificationGranted = { appNotificationsGranted },
+                    isChannelBlocked = { notificationChannelBlocked },
                     hasExactAlarmPermission = { exactAlarmPermissionGranted },
                     onRequestNotificationPermission = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -165,7 +167,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updatePermissionStates() {
-        notificationPermissionGranted = checkNotificationPermission(this)
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+
+        appNotificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                && (notificationManager?.areNotificationsEnabled() != false)
+        } else {
+            notificationManager?.areNotificationsEnabled() != false
+        }
+
+        notificationChannelBlocked = isNotificationChannelBlocked(this)
         exactAlarmPermissionGranted = checkExactAlarmPermission(this)
     }
 
@@ -194,7 +205,8 @@ fun RockharzApp(
     sharedPreferences: SharedPreferences,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
-    hasNotificationPermission: () -> Boolean,
+    isAppNotificationGranted: () -> Boolean,
+    isChannelBlocked: () -> Boolean,
     hasExactAlarmPermission: () -> Boolean,
     onRequestNotificationPermission: () -> Unit,
 ) {
@@ -220,21 +232,19 @@ fun RockharzApp(
         )
     }
 
-    val notifPermitted = hasNotificationPermission()
+    val appNotifGranted = isAppNotificationGranted()
+    val channelBlocked = isChannelBlocked()
     val exactPermitted = hasExactAlarmPermission()
-    val channelBlocked = remember(notifPermitted) { isNotificationChannelBlocked(context) }
 
-    val currentStatus = remember(reminderMinutes, notifPermitted, channelBlocked, exactPermitted) {
-        when {
-            reminderMinutes == -1 -> ReminderStatus.OFF
-            channelBlocked -> ReminderStatus.CHANNEL_BLOCKED
-            !notifPermitted -> ReminderStatus.NOTIFICATIONS_BLOCKED
-            !exactPermitted -> ReminderStatus.EXACT_ALARM_RESTRICTED
-            else -> ReminderStatus.ACTIVE_EXACT
-        }
+    val currentStatus = when {
+        reminderMinutes == -1 -> ReminderStatus.OFF
+        !appNotifGranted -> ReminderStatus.NOTIFICATIONS_BLOCKED
+        channelBlocked -> ReminderStatus.CHANNEL_BLOCKED
+        !exactPermitted -> ReminderStatus.EXACT_ALARM_RESTRICTED
+        else -> ReminderStatus.ACTIVE_EXACT
     }
 
-    LaunchedEffect(notifPermitted, exactPermitted, channelBlocked) {
+    LaunchedEffect(appNotifGranted, channelBlocked, exactPermitted) {
         reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
         reconcileAlarms(context)
     }
@@ -242,7 +252,7 @@ fun RockharzApp(
     val handleTimeSelection: (Int) -> Unit = { minutes ->
         reminderMinutes = minutes
         sharedPreferences.edit(commit = true) { putInt("reminder_minutes", minutes) }
-        if (minutes != -1 && !notifPermitted) {
+        if (minutes != -1 && !appNotifGranted) {
             onRequestNotificationPermission()
         }
         reconcileAlarms(context)
@@ -398,7 +408,7 @@ fun RockharzApp(
                             Text("Freigeben", style = MaterialTheme.typography.labelSmall)
                         }
                     }
-                } else if (!notifPermitted) {
+                } else if (!appNotifGranted) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
