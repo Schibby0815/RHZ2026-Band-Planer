@@ -18,6 +18,9 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 - **Intelligenter Favoritenbereich:** Bei ausgeblendeten Autogrammstunden informiert die App transparent über verborgene Favoriten und bietet einen Direktbutton zum Einblenden an.
 - **Pausen-Rechner:** Automatische Berechnung und Anzeige von Freizeit-Pausen zwischen deinen Favoriten.
 - **Zentrale Alarmplanung & Band-Wecker:** Lokale Push-Benachrichtigung 5, 10, 15 oder 30 Minuten vor dem Auftritt. Der Wert `-1` deaktiviert die Erinnerungen explizit.
+- **Entkoppeltes `showIntent`:** Das Antippen der Uhr-Anzeige im System öffnet die App (`MainActivity`), ohne Benachrichtigungen auszulösen.
+- **Dynamische Benachrichtigungstexte:** Vor Beginn wird die Startzeit genannt; bei verspäteter Zustellung wird angezeigt, dass das Event bereits läuft. Nach Ende wird die Benachrichtigung unterdrückt.
+- **Gezielte Kanalprüfung (`rockharz_alerts`):** Erkennt gesperrte Benachrichtigungskanäle und bietet Direktlinks zu den spezifischen Kanal-Einstellungen.
 - **Automatische Wiederherstellung:** Nach einem Geräteneustart (`BOOT_COMPLETED`) oder nach Berechtigungsänderungen werden alle Wecker automatisch neu eingeplant.
 - **Feste Zeitzone (`Europe/Berlin`):** Auslösezeiten werden strikt in der Festival-Zeitzone berechnet. Die eingestellte Gerätezeitzone verändert die tatsächlichen Alarmzeitpunkte nicht.
 - **Reinhör-Feature:** Tippe auf den Kopfhörer neben einer Band, um zur Spotify-Suche zu gelangen (Netzwerkverbindung erforderlich).
@@ -27,9 +30,9 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 
 ## 🔐 Berechtigungen & Verhalten bei fehlender Freigabe
 
-1. **Benachrichtigungsberechtigung (`POST_NOTIFICATIONS` ab API 33):**
+1. **Benachrichtigungsberechtigung (`POST_NOTIFICATIONS` ab API 33 & Kanal `rockharz_alerts`):**
    - Die vom Nutzer gewählte Vorlaufzeit wird dauerhaft in den SharedPreferences gespeichert – auch wenn die Systemberechtigung noch fehlt.
-   - Bei gesperrten Benachrichtigungen weist die App in der Statusleiste (`🔔🚫`) und über eine Warnleiste darauf hin.
+   - Bei gesperrten Benachrichtigungen oder gesperrtem Kanal weist die App in der Statusleiste (`🔔🚫`) und über eine Warnleiste darauf hin.
    - Nach nachträglicher Freigabe werden alle gespeicherten Favoriten automatisch mit der gewünschten Vorlaufzeit eingeplant, ohne dass Favoriten erneut angetippt werden müssen.
 2. **Exakte Alarme (`SCHEDULE_EXACT_ALARM` ab API 31):**
    - Fehlt die Sonderfreigabe für exakte Alarme, verwendet die App automatisch den ungenauen Systemersatz (`setAndAllowWhileIdle`).
@@ -42,8 +45,9 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 ## 🛠️ Lokaler Debug-Build & Entwicklerhinweise
 
 ### Voraussetzungen
-- **JDK:** Java 17+ (Quellcode-Kompatibilität auf Java 11 konfiguriert)
-- **Android SDK:** `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
+- **JDK (Gradle Daemon):** JDK 21 / JDK 17
+- **Bytecode-Ziel:** Java 11 / JVM 11 (`KotlinCompile.compilerOptions.jvmTarget = JVM_11`)
+- **Android SDK:** `compileSdk = 37` (Latest Preview/SDK Level Level), `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
 - **Gradle:** Gradle Wrapper Version `9.6.0` (AGP `9.5.3`, Kotlin `2.2.10`)
 
 ### Build- & Test-Befehle
@@ -76,12 +80,12 @@ Da die echten Festivaltermine im Projekt im Juli 2026 liegen und aus Sicht eines
 
 ## ℹ️ Technische Versionsangaben & Repository-Stand
 
-- **`versionName` (in `app/build.gradle.kts`):** `1.1.2`
-- **`versionCode`:** `12`
+- **`versionName` (in [app/build.gradle.kts](app/build.gradle.kts)):** `1.3.0-beta.2`
+- **`versionCode`:** `14`
 - **`compileSdk` / `targetSdk`:** `37`
 - **`minSdk`:** `26`
-
-> **Hinweis zur Versionierung:** Im Git-Repository existiert bereits ein historischer Tag `v1.2.1`, während in der Datei `app/build.gradle.kts` weiterhin `versionName = "1.1.2"` (VersionCode 12) hinterlegt ist. Gemäß Vorgabe wurden historische Tags nicht überschrieben und die Version im Build-Skript beibehalten.
+- **Review-Branch:** `review/korrekturen-1-4`
+- **Prüfstand Git-Tag:** `v1.3.0-beta.2`
 
 ---
 

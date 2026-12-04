@@ -52,8 +52,10 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.rhz2026bandplaner.data.rockharz2026Bands
+import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
 import com.rhz2026bandplaner.logic.checkNotificationPermission
+import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
 import com.rhz2026bandplaner.logic.reconcileAlarms
 import com.rhz2026bandplaner.ui.FavoritesScreen
 import com.rhz2026bandplaner.ui.InfoDialog
@@ -64,6 +66,7 @@ import kotlinx.coroutines.launch
 enum class ReminderStatus {
     OFF,
     NOTIFICATIONS_BLOCKED,
+    CHANNEL_BLOCKED,
     EXACT_ALARM_RESTRICTED,
     ACTIVE_EXACT,
 }
@@ -76,6 +79,22 @@ fun openNotificationSettings(context: Context) {
         context.startActivity(intent)
     } catch (e: Exception) {
         e.printStackTrace()
+    }
+}
+
+fun openNotificationChannelSettings(context: Context) {
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                putExtra(Settings.EXTRA_CHANNEL_ID, NOTIFICATION_CHANNEL_ID)
+            }
+            context.startActivity(intent)
+        } else {
+            openNotificationSettings(context)
+        }
+    } catch (e: Exception) {
+        openNotificationSettings(context)
     }
 }
 
@@ -99,8 +118,8 @@ class MainActivity : ComponentActivity() {
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { isGranted ->
-        notificationPermissionGranted = isGranted
+    ) { _ ->
+        updatePermissionStates()
         reconcileAlarms(this)
     }
 
@@ -203,17 +222,19 @@ fun RockharzApp(
 
     val notifPermitted = hasNotificationPermission()
     val exactPermitted = hasExactAlarmPermission()
+    val channelBlocked = remember(notifPermitted) { isNotificationChannelBlocked(context) }
 
-    val currentStatus = remember(reminderMinutes, notifPermitted, exactPermitted) {
+    val currentStatus = remember(reminderMinutes, notifPermitted, channelBlocked, exactPermitted) {
         when {
             reminderMinutes == -1 -> ReminderStatus.OFF
+            channelBlocked -> ReminderStatus.CHANNEL_BLOCKED
             !notifPermitted -> ReminderStatus.NOTIFICATIONS_BLOCKED
             !exactPermitted -> ReminderStatus.EXACT_ALARM_RESTRICTED
             else -> ReminderStatus.ACTIVE_EXACT
         }
     }
 
-    LaunchedEffect(notifPermitted, exactPermitted) {
+    LaunchedEffect(notifPermitted, exactPermitted, channelBlocked) {
         reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
         reconcileAlarms(context)
     }
@@ -258,6 +279,7 @@ fun RockharzApp(
                                     ReminderStatus.OFF -> {
                                         Text(text = "🔇", fontSize = 20.sp)
                                     }
+                                    ReminderStatus.CHANNEL_BLOCKED,
                                     ReminderStatus.NOTIFICATIONS_BLOCKED -> {
                                         Text(text = "🔔", fontSize = 18.sp)
                                         Text(text = "🚫", fontSize = 14.sp)
@@ -278,6 +300,7 @@ fun RockharzApp(
                         ) {
                             val statusHeader = when (currentStatus) {
                                 ReminderStatus.OFF -> "Status: Wecker deaktiviert ❌"
+                                ReminderStatus.CHANNEL_BLOCKED -> "Status: Benachrichtigungskanal 'Festival Wecker' gesperrt 🚫"
                                 ReminderStatus.NOTIFICATIONS_BLOCKED -> "Status: Benachrichtigungen gesperrt 🚫"
                                 ReminderStatus.EXACT_ALARM_RESTRICTED -> "Status: Ungenauer Wecker (kann verzögert werden) ⚠️"
                                 ReminderStatus.ACTIVE_EXACT -> "Status: Exakte Erinnerungen aktiv ⏱️"
@@ -288,6 +311,15 @@ fun RockharzApp(
                                 enabled = false,
                             )
 
+                            if (currentStatus == ReminderStatus.CHANNEL_BLOCKED) {
+                                DropdownMenuItem(
+                                    text = { Text("Kanal 'Festival Wecker' in Einstellungen freigeben ⚙️") },
+                                    onClick = {
+                                        showTimeMenu = false
+                                        openNotificationChannelSettings(context)
+                                    },
+                                )
+                            }
                             if (currentStatus == ReminderStatus.NOTIFICATIONS_BLOCKED) {
                                 DropdownMenuItem(
                                     text = { Text("Benachrichtigungen im System freigeben ⚙️") },
@@ -348,7 +380,25 @@ fun RockharzApp(
 
         Column(modifier = Modifier.padding(paddingValues)) {
             if (reminderMinutes != -1) {
-                if (!notifPermitted) {
+                if (currentStatus == ReminderStatus.CHANNEL_BLOCKED) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.errorContainer)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "⚠️ Benachrichtigungskanal 'Festival Wecker' gesperrt",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        TextButton(onClick = { openNotificationChannelSettings(context) }) {
+                            Text("Freigeben", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                } else if (!notifPermitted) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
