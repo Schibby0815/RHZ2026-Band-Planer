@@ -6,7 +6,7 @@ import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FestivalBand
 import java.time.Instant
 
-object DebugTestHelper {
+object DebugTestHelper : TestEventProvider {
     private const val PREFS_NAME = "rockharz_debug_prefs"
     private const val KEY_TEST_EVENT_ID = "debug_test_event_id"
     private const val KEY_TEST_EVENT_NAME = "debug_test_event_name"
@@ -19,18 +19,14 @@ object DebugTestHelper {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
 
-    /**
-     * Erstellt ein dauerhaftes Debug-Testereignis mit absolut festgelegten Timestamps,
-     * das auch nach App- und Geräteneustarts stabil bestehen bleibt.
-     */
-    fun createDurableTestEvent(
+    override fun createDurableTestEvent(
         context: Context,
-        id: String = "debug_test_1",
-        name: String = "Debug Test Band",
-        stage: String = "Rock Stage",
+        id: String,
+        name: String,
+        stage: String,
         startTimeEpochMilli: Long,
-        durationMinutes: Long = 30,
-        type: EventType = EventType.BAND,
+        durationMinutes: Long,
+        type: EventType,
     ): FestivalBand {
         val endTimeEpochMilli = startTimeEpochMilli + (durationMinutes * 60 * 1000L)
 
@@ -47,7 +43,7 @@ object DebugTestHelper {
         return getDurableTestEvent(context)!!
     }
 
-    fun getDurableTestEvent(context: Context): FestivalBand? {
+    override fun getDurableTestEvent(context: Context): FestivalBand? {
         val prefs = getDebugPrefs(context)
         val id = prefs.getString(KEY_TEST_EVENT_ID, null) ?: return null
         val name = prefs.getString(KEY_TEST_EVENT_NAME, "Debug Test Band") ?: "Debug Test Band"
@@ -60,7 +56,7 @@ object DebugTestHelper {
 
         val startLdt = Instant.ofEpochMilli(startMilli).atZone(FESTIVAL_ZONE).toLocalDateTime()
         val endLdt = Instant.ofEpochMilli(endMilli).atZone(FESTIVAL_ZONE).toLocalDateTime()
-        val type = try { EventType.valueOf(typeName) } catch (e: Exception) { EventType.BAND }
+        val type = try { EventType.valueOf(typeName) } catch (_: Exception) { EventType.BAND }
 
         return FestivalBand(
             id = id,
@@ -73,11 +69,19 @@ object DebugTestHelper {
         )
     }
 
-    fun clearDurableTestEvents(context: Context) {
+    override fun clearDurableTestEvents(context: Context) {
+        // Zuerst ggf. aktive Alarme für das Test-Event abbrechen
+        val existing = getDurableTestEvent(context)
+        if (existing != null) {
+            try {
+                AndroidAlarmDelegate(context).cancel(existing)
+            } catch (_: Exception) {
+            }
+        }
         getDebugPrefs(context).edit().clear().apply()
     }
 
-    fun getMergedBandsWithDebugEvents(context: Context, baseBands: List<FestivalBand>): List<FestivalBand> {
+    override fun getMergedBandsWithDebugEvents(context: Context, baseBands: List<FestivalBand>): List<FestivalBand> {
         val testEvent = getDurableTestEvent(context) ?: return baseBands
         return baseBands.filterNot { it.id == testEvent.id } + testEvent
     }
