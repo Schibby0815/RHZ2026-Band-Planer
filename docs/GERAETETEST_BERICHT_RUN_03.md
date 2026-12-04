@@ -13,14 +13,15 @@
 
 ## 1. Testergebnisse für Test B (Vorlaufzeit)
 
-**Test-Event:** `debug_test_run_03` (`RHZ TEST B RUN-20261204-03`), Startzeit = `1796378947454`  
+**Test-Event:** `debug_test_run_03` (`RHZ TEST B RUN-20261204-03`)  
+- **Ereignisbeginn:** `1796378947454` = `04.12.2026, 11:09:07.454 Uhr Europe/Berlin`  
 
 | Tatsächlich ausgeführter Schritt | Gewählte Vorlaufzeit | Erwarteter Alarmzeitpunkt (`origWhen`) | Aus Android ausgelesener Alarmzeitpunkt (`origWhen`) | Ergebnis |
 | :--- | :--- | :--- | :--- | :--- |
-| 1. Initialeinstellung 5 Min Vorlauf | 5 Minuten | `1796378647454` | `1796378647454` | **BESTANDEN** |
-| 2. Umschalten auf 10 Min Vorlauf | 10 Minuten | `1796378347454` | `1796378347454` (Exakt 300.000 ms früher; vorheriger Alarm ersetzt) | **BESTANDEN** |
-| 3. Rückwechsel auf 5 Min Vorlauf | 5 Minuten | `1796378647454` | `1796378647454` (Entspricht exakt dem ersten Wert) | **BESTANDEN** |
-| 4. App-Neustart nach 5 Min Vorlauf | 5 Minuten | `1796378647454` | `1796378647454` (Persistenz und Alarmwiederherstellung nach Neustart) | **BESTANDEN** |
+| 1. Initialeinstellung 5 Min Vorlauf | 5 Min (`11:04:07.454 Uhr`) | `1796378647454` | `1796378647454` | **BESTANDEN** |
+| 2. Umschalten auf 10 Min Vorlauf | 10 Min (`10:59:07.454 Uhr`) | `1796378347454` | `1796378347454` (Exakt 300.000 ms früher; vorheriger Alarm ersetzt) | **BESTANDEN** |
+| 3. Rückwechsel auf 5 Min Vorlauf | 5 Min (`11:04:07.454 Uhr`) | `1796378647454` | `1796378647454` (Entspricht exakt dem ersten Wert) | **BESTANDEN** |
+| 4. App-Neustart nach 5 Min Vorlauf | 5 Min (`11:04:07.454 Uhr`) | `1796378647454` | `1796378647454` (Persistenz und Alarmwiederherstellung nach Neustart) | **BESTANDEN** |
 
 ---
 
@@ -32,5 +33,5 @@
 ---
 
 ## 3. Bereinigung & Wiederherstellung
-- Test-Events, Test-Favoriten und temporäre Test-Preferences wurden vollständig vom Gerät entfernt.
+- Test-Events, Test-Favoriten und temporäre Test-Preferences wurden vollständig vom Gerät entfernt (verifiziert: keine verbliebenen Testalarme im AlarmManager).
 - Ursprüngliche Benutzereinstellungen (`reminder_minutes = -1`) und der ursprüngliche Berechtigungszustand (`POST_NOTIFICATIONS` widerrufen wie vor Test A) wurden erfolgreich wiederhergestellt und verifiziert.
