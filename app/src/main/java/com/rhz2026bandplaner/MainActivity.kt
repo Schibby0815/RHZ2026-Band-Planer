@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.rhz2026bandplaner.data.rockharz2026Bands
+import com.rhz2026bandplaner.logic.DebugTestHelper
 import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
 import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
@@ -225,7 +226,8 @@ fun RockharzApp(
         mutableStateOf(
             run {
                 val savedFavoriteIds = sharedPreferences.getStringSet("favorite_bands", emptySet()) ?: emptySet()
-                rockharz2026Bands.map { band ->
+                val mergedBands = DebugTestHelper.getMergedBandsWithDebugEvents(context, rockharz2026Bands)
+                mergedBands.map { band ->
                     band.copy(isFavorite = savedFavoriteIds.contains(band.id))
                 }
             },

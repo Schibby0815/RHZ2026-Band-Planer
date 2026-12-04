@@ -209,7 +209,7 @@ class AlarmScheduler(
 fun reconcileAlarms(
     context: Context,
     clock: Clock = Clock.system(FESTIVAL_ZONE),
-    allBands: List<FestivalBand> = rockharz2026Bands,
+    allBands: List<FestivalBand> = DebugTestHelper.getMergedBandsWithDebugEvents(context, rockharz2026Bands),
 ) {
     val sharedPreferences = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
     val favoriteIds = sharedPreferences.getStringSet("favorite_bands", emptySet()) ?: emptySet()
