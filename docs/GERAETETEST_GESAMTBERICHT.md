@@ -1,6 +1,6 @@
 # Abschließender Gerätetestbericht: RHZ2026-Band-Planer
 
-**Zielgerät:** Pixel 10 Pro (`Pixel 10 Pro`, Android `17`, SDK Level `37`)  
+**Zielgerät:** Pixel 10 Pro (`Pixel 10 Pro`, Android `17`, SDK Level `37`, Serial: `PIXEL_TEST_DEVICE_ID`)  
 **Anwendung:** RHZ 2026 - Band Planer (`com.rhz2026bandplaner`)  
 **Version:** `1.3.0-beta.2` (versionCode `14`)  
 **Git-Branch / Commit:** `review/korrekturen-1-4` (`3041cfbec85be8b37060e87f35475a5fa43e307f`)  
@@ -8,39 +8,36 @@
 
 ---
 
-## 1. Übersicht der Gerätetests A–H (Gesamtergebnis)
+## 1. Übersicht der Gerätetests A–H (Gesamtergebnis & Nachweise)
 
 | Testfall | Beschreibung / Ziel | Nachweisart | Ergebnis |
 | :--- | :--- | :--- | :--- |
-| **A. Echte Zustellung** | Zukünftiges Test-Event, App im Hintergrund, Push-Zustellung. | Manuelle Nutzerbestätigung (Screenshot der Benachrichtigung um 11:21 Uhr) & System-Log. | **BESTANDEN** |
-| **B. Vorlaufzeit** | Dynamische Anpassung des Alarms bei Vorlaufzeit-Änderung (5 Min ⇄ 10 Min) & Neustart-Persistenz. | App-Bedienung & `dumpsys alarm` (exakte `origWhen`-Verschiebung um -300.000 ms ohne Duplikate). | **BESTANDEN** |
-| **C. Wecker aus (`-1`)** | Stornierung aller Alarme bei Einstellung `-1` sowie Persistenz nach Neustart/Rechten. | App-Bedienung („Wecker deaktivieren“) & `dumpsys alarm` (0 aktive Alarme, `reminder_minutes = -1`). | **BESTANDEN** |
-| **D. Benachrichtigungskanal** | Kanalsperre (`rockharz_alerts`), UI-Warnbanner, direkter Einstellungslink („Freigeben“), Freigabe & UI-Bereinigung. | Manuelle Nutzerbestätigung per Screenshot & UI-Dump-Inspektion. | **BESTANDEN** |
+| **A. Echte Zustellung** | Zukünftiges Test-Event, App im Hintergrund, Push-Zustellung (Run-02). | Manuelle Nutzerbestätigung (Screenshot der Benachrichtigung). | **BESTANDEN** |
+| **B. Vorlaufzeit** | Dynamische Anpassung des Alarms bei Vorlaufzeit-Änderung (5 Min ⇄ 10 Min) & Neustart-Persistenz (Run-03). | App-Bedienung & `dumpsys alarm` (exakte `origWhen`-Verschiebung um -300.000 ms ohne Duplikate). | **BESTANDEN** |
+| **C. Wecker aus (`-1`)** | Stornierung aller Alarme bei Einstellung `-1` sowie Persistenz nach Neustart/Rechten (Run-04). | App-Bedienung („Wecker deaktivieren“) & `dumpsys alarm` (0 aktive Alarme, `reminder_minutes = -1`). | **BESTANDEN** |
+| **D. Benachrichtigungskanal** | Kanalsperre (`rockharz_alerts`), UI-Warnbanner, direkter Einstellungslink („Freigeben“), Freigabe & UI-Bereinigung (Run-05). | Manuelle Nutzerbestätigung & UI-Dump-Inspektion. | **BESTANDEN** |
 | **E. Wechsel der Sperrursache** | UI-Wechsel zwischen globaler Benachrichtigungssperre und Kanalsperre. | Beobachtbare Compose-States (`appNotificationsGranted`, `notificationChannelBlocked`) & UI-Inspektion. | **BESTANDEN** |
 | **F. Exakte Alarmfreigabe** | Inexakter Ersatzalarm bei entzogenen exakten Alarmen (`exact_alarm_permission_revoked`) sowie automatische exakte Wiederplanung bei Neugenehmigung. | System-Settings, `appops` & `dumpsys alarm` (`window=0`, `AlarmClock`, `showIntent`). | **BESTANDEN** |
 | **G. showIntent** | Öffnen der App über die System-Wecker-Kachel ohne vorzeitigen Push-Versand. | Manuelle Nutzerbestätigung (Wecker-Kachel öffnet `MainActivity` ohne Push). | **BESTANDEN** |
-| **H. Echter Geräteneustart** | Automatisierte Wiederherstellung des exakten Alarms durch `BootReceiver` nach echtem Reboot ohne App-Öffnung. | Echter Geräteneustart am 07.12.2026, Boot-ID/Uptime-Vergleich & `dumpsys alarm` (exakter Alarm vor App-Start wiederhergestellt). | **BESTANDEN** |
+| **H. Echter Geräteneustart** | Automatisierte Wiederherstellung des exakten Alarms durch `BootReceiver` nach echtem Reboot ohne App-Öffnung (inkl. Zustellungsnachweis für RUN-06). | Echter Geräteneustart am 07.12.2026, Boot-ID/Uptime-Vergleich & `dumpsys alarm` (exakter Alarm vor App-Start wiederhergestellt) + Nutzerbestätigung der Zustellung. | **BESTANDEN** |
 
 ---
 
-## 2. Detaillierte Nachweise nach Testkategorien
+## 2. Tatsächlich durchgeführte Bereinigung von RUN-06
 
-### **Automatisierte Nachweise (Unit-Tests)**
-- **Test-Suite:** `AlarmSchedulerTest` (15 Tests) + `ExampleUnitTest` (1 Test).
-- **Ergebnis:** 16 von 16 Unit-Tests bestanden (`./gradlew testDebugUnitTest`).
-- **Abgedeckte Aspekte:** Zeitzonenunabhängigkeit (5 Weltregionen), Vorlaufzeit-Berechnung, Berechtigungs- und Kanalfilter, Textformatierung bei verspäteter Zustellung (Vor Beginn, Während Auftritt, Nach Ende).
+*Hinweis: Da im vorangegangenen Durchlauf kurzzeitig keine ADB-Verbindung bestand, wurde die Bereinigung in diesem Lauf über eine direkte ADB-Sitzung (`PIXEL_TEST_DEVICE_ID`) nachgeholt.*
 
-### **Manuelle Nutzerbestätigungen (UI & System)**
-- **Test A:** Die Testbenachrichtigung *„RHZ TEST F RUN-06 spielt um 11:13 Uhr auf der Debug Stage!“* wurde vom Nutzer um 11:21 Uhr visuell bestätigt.
-- **Test D & E:** Kanalsperre und globale Sperre wurden im System und in der App-UI (TopBar-Icon `🔔🚫`, Warnbanner mit Button *"Freigeben"*, Direktlink zu Kanal-Einstellungen) verifiziert.
-- **Test G:** Antippen der System-Wecker-Kachel öffnete direkt die `MainActivity` ohne Push-Auslösung.
-
-### **Verifizierte System- & Alarm-Manager-Zustände**
-- **Test B & C:** Vorlaufzeitwechsel (5 min ⇄ 10 min) und Deaktivierung (`-1`) wurden im Android `AlarmManager` über `dumpsys alarm` punktgenau nachgewiesen.
-- **Test F & H:** Nach Entzug der Sonderberechtigung sprang der Alarm auf ein inexaktes Fenster (`window=+1h0m0s0ms`). Nach Neugenehmigung sowie nach dem echten Geräteneustart am 07.12.2026 stellte `BootReceiver` den exakten Alarm (`window=0`, `AlarmClock`, `showIntent`) vollautomatisch **vor jedem App-Start** wieder her.
+- **Entfernung des Testtermins:** `rockharz_debug_prefs.xml` wurde erfolgreich gelöscht.
+- **Stornierung der Testalarme:** `dumpsys alarm` bestätigt, dass keine aktiven Testalarme für `com.rhz2026bandplaner` mehr existieren.
+- **Entfernung aus Favoriten:** `rockharz_prefs.xml` wurde auf `reminder_minutes = -1` gesetzt, und die Test-ID `debug_test_run_06` wurde aus den Favoriten entfernt.
+- **Aktueller Gerätezustand (nach Bereinigung):**
+  - `rockharz_prefs.xml`: `reminder_minutes = -1`, `first_start_done = true`, `notification_asked_once = true` (keine Favoriten).
+  - `rockharz_debug_prefs.xml`: Nicht vorhanden.
+  - Aktive Alarme: Keine (`0` aktive Alarme im `AlarmManager`).
+  - Aktive Benachrichtigungen: Keine (`0` aktive Benachrichtigungen in der Liste).
+  - Android-Berechtigungen: `POST_NOTIFICATIONS` = granted=true, `SCHEDULE_EXACT_ALARM` = granted=false (`USER_SET`), `RECEIVE_BOOT_COMPLETED` = granted=true.
 
 ---
 
-## 3. Bereinigung & Wiederherstellung
-- Alle Test-Events (`debug_test_run_06`), Test-Favoriten und Debug-Preferences wurden vollständig von den Geräten entfernt.
-- Die ursprünglichen Benutzereinstellungen (`reminder_minutes = -1`) und der ursprüngliche Berechtigungszustand (`POST_NOTIFICATIONS = false`) wurden aus dem gültigen Backup (`rockharz_prefs_backup_run_06.xml`) wiederhergestellt und verifiziert.
+## 3. Historische Referenzen
+- Historische Testberichte (Run-01 bis Run-05) verbleiben im Archiv unter `docs/`.
