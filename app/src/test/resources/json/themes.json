@@ -1,0 +1,48 @@
+[
+  {
+    "themeId": "theme_rockharz_2026",
+    "name": "ROCKHARZ 2026 Classic",
+    "festivalYearRef": 2026,
+    "lightColors": {
+      "background": "#F4F6F4",
+      "surface": "#FFFFFF",
+      "primaryText": "#1A241A",
+      "secondaryText": "#4A5D4A",
+      "accent": "#2E7D32",
+      "warning": "#ED6C02",
+      "error": "#D32F2F"
+    },
+    "darkColors": {
+      "background": "#121812",
+      "surface": "#1E261E",
+      "primaryText": "#E8F0E8",
+      "secondaryText": "#A0B2A0",
+      "accent": "#4CAF50",
+      "warning": "#FFA726",
+      "error": "#F44336"
+    }
+  },
+  {
+    "themeId": "theme_rockharz_2027",
+    "name": "ROCKHARZ 2027 Inferno",
+    "festivalYearRef": 2027,
+    "lightColors": {
+      "background": "#FDF8F5",
+      "surface": "#FFFFFF",
+      "primaryText": "#2B1B17",
+      "secondaryText": "#5E433C",
+      "accent": "#D84315",
+      "warning": "#F57C00",
+      "error": "#C62828"
+    },
+    "darkColors": {
+      "background": "#1A100C",
+      "surface": "#261914",
+      "primaryText": "#FBE9E7",
+      "secondaryText": "#BCAAA4",
+      "accent": "#FF7043",
+      "warning": "#FFB74D",
+      "error": "#EF5350"
+    }
+  }
+]

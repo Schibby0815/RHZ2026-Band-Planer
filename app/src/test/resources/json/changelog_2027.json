@@ -1,0 +1,17 @@
+[
+  {
+    "changeId": "chg_2027_001",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2026-12-07T12:00:00Z",
+    "type": "REPLACEMENT_BAND",
+    "bandId": "band_replacement",
+    "eventId": "evt_rhz_2027_band_replacement_live_1",
+    "oldValue": "evt_rhz_2027_band_cancelled_live_1",
+    "newValue": "evt_rhz_2027_band_replacement_live_1",
+    "source": {
+      "sourceId": "src_web",
+      "sourceName": "ROCKHARZ Announcement"
+    }
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "festivalId": "rhz-2027",
+  "year": 2027,
+  "name": "ROCKHARZ 2027",
+  "startDate": "2027-07-07",
+  "endDate": "2027-07-10",
+  "timeZone": "Europe/Berlin",
+  "programStatus": "PARTIALLY_SCHEDULED",
+  "bandIds": [
+    "band_heavysaurus",
+    "band_soulbound",
+    "band_announced_only",
+    "band_noday",
+    "band_cancelled",
+    "band_replacement"
+  ],
+  "eventIds": [
+    "evt_rhz_2027_band_heavysaurus_live_1",
+    "evt_rhz_2027_band_heavysaurus_sig_1",
+    "evt_rhz_2027_band_soulbound_live_1",
+    "evt_rhz_2027_band_soulbound_live_2",
+    "evt_rhz_2027_band_announced_only_live_1",
+    "evt_rhz_2027_band_noday_live_1",
+    "evt_rhz_2027_band_cancelled_live_1",
+    "evt_rhz_2027_band_replacement_live_1",
+    "evt_rhz_2027_band_soulbound_midnight_1"
+  ],
+  "themePresetId": "theme_rockharz_2027",
+  "dataVersion": 2,
+  "publishedAt": "2026-12-07T12:00:00Z",
+  "events": [
+    {
+      "eventId": "evt_rhz_2027_band_heavysaurus_live_1",
+      "bandId": "band_heavysaurus",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-07",
+      "startTime": "2027-07-07T15:30:00",
+      "endTime": "2027-07-07T16:15:00",
+      "stage": "Dark Stage",
+      "status": "SCHEDULED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_heavysaurus_sig_1",
+      "bandId": "band_heavysaurus",
+      "festivalId": "rhz-2027",
+      "type": "SIGNING",
+      "dayDate": "2027-07-07",
+      "startTime": "2027-07-07T17:00:00",
+      "endTime": "2027-07-07T17:30:00",
+      "stage": "Signing Area",
+      "status": "SCHEDULED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_soulbound_live_1",
+      "bandId": "band_soulbound",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-07",
+      "startTime": "2027-07-07T16:20:00",
+      "endTime": "2027-07-07T17:05:00",
+      "stage": "Rock Stage",
+      "status": "SCHEDULED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_soulbound_live_2",
+      "bandId": "band_soulbound",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-08",
+      "startTime": "2027-07-08T18:00:00",
+      "endTime": "2027-07-08T18:45:00",
+      "stage": "Rock Stage",
+      "status": "SCHEDULED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_announced_only_live_1",
+      "bandId": "band_announced_only",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-08",
+      "startTime": null,
+      "endTime": null,
+      "stage": null,
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_noday_live_1",
+      "bandId": "band_noday",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": null,
+      "startTime": null,
+      "endTime": null,
+      "stage": null,
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_cancelled_live_1",
+      "bandId": "band_cancelled",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-09",
+      "startTime": "2027-07-09T20:00:00",
+      "endTime": "2027-07-09T21:00:00",
+      "stage": "Dark Stage",
+      "status": "CANCELLED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_replacement_live_1",
+      "bandId": "band_replacement",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-09",
+      "startTime": "2027-07-09T20:00:00",
+      "endTime": "2027-07-09T21:00:00",
+      "stage": "Dark Stage",
+      "status": "SCHEDULED",
+      "replacedEventId": "evt_rhz_2027_band_cancelled_live_1"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_soulbound_midnight_1",
+      "bandId": "band_soulbound",
+      "festivalId": "rhz-2027",
+      "type": "BAND",
+      "dayDate": "2027-07-08",
+      "startTime": "2027-07-08T23:45:00",
+      "endTime": "2027-07-09T00:30:00",
+      "stage": "Dark Stage",
+      "status": "SCHEDULED"
+    }
+  ]
+}

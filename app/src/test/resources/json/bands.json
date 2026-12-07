@@ -1,0 +1,91 @@
+[
+  {
+    "bandId": "band_heavysaurus",
+    "name": "Heavysaurus",
+    "country": "Finnland",
+    "countryCode": "FI",
+    "foundedYear": 2009,
+    "genre": "Dino Metal",
+    "subgenres": ["Power Metal", "Kids Rock"],
+    "description": "Finnische Dino-Metal-Band für Kinder und Familien.",
+    "trivia": "Erste Dino-Metal-Band der Welt.",
+    "spotifyUrl": "https://open.spotify.com/artist/heavysaurus",
+    "spotifyId": "spotify_heavysaurus",
+    "musicBrainzId": "mb_heavysaurus",
+    "wikidataId": "wd_heavysaurus",
+    "logoUrl": "https://example.com/heavysaurus_logo.png",
+    "images": [
+      {
+        "imageId": "img_heavysaurus_photo_1",
+        "imageType": "PHOTO",
+        "url": "https://example.com/heavysaurus_photo.jpg",
+        "caption": "Heavysaurus live on stage",
+        "author": "Fest-Photographer",
+        "sourceUrl": "https://example.com/photo1",
+        "license": {
+          "licenseName": "CC BY-SA 4.0",
+          "spdxId": "CC-BY-SA-4.0",
+          "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+          "attributionText": "Foto: Fest-Photographer (CC BY-SA 4.0)"
+        },
+        "checksum": "abc123sha256"
+      }
+    ],
+    "sources": [
+      {
+        "sourceId": "src_official_web",
+        "sourceName": "ROCKHARZ Official Website",
+        "url": "https://rockharz.com/bands/heavysaurus",
+        "fetchedAt": "2026-12-07T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "bandId": "band_soulbound",
+    "name": "Soulbound",
+    "country": "Deutschland",
+    "countryCode": "DE",
+    "foundedYear": 2009,
+    "genre": "Gothic Metal",
+    "subgenres": ["Industrial Metal"],
+    "description": "Moderne Gothic-Industrial Metal-Band aus Deutschland.",
+    "spotifyUrl": "https://open.spotify.com/artist/soulbound",
+    "spotifyId": "spotify_soulbound",
+    "sources": [
+      {
+        "sourceId": "src_official_web",
+        "sourceName": "ROCKHARZ Official Website",
+        "url": "https://rockharz.com/bands/soulbound",
+        "fetchedAt": "2026-12-07T12:00:00Z"
+      }
+    ]
+  },
+  {
+    "bandId": "band_announced_only",
+    "name": "Announced Band",
+    "country": "Schweden",
+    "countryCode": "SE",
+    "genre": "Melodic Death Metal"
+  },
+  {
+    "bandId": "band_noday",
+    "name": "Band Without Day",
+    "country": "Norwegen",
+    "countryCode": "NO",
+    "genre": "Black Metal"
+  },
+  {
+    "bandId": "band_cancelled",
+    "name": "Cancelled Band",
+    "country": "USA",
+    "countryCode": "US",
+    "genre": "Thrash Metal"
+  },
+  {
+    "bandId": "band_replacement",
+    "name": "Replacement Band",
+    "country": "Kanada",
+    "countryCode": "CA",
+    "genre": "Heavy Metal"
+  }
+]

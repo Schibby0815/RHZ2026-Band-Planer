@@ -1,5 +1,7 @@
 package com.rhz2026bandplaner.data
 
+import com.rhz2026bandplaner.logic.FESTIVAL_ZONE
+import java.time.Clock
 import java.time.LocalDateTime
 
 enum class ImageType {
@@ -75,7 +77,17 @@ data class FestivalEvent(
     val sources: List<DataSourceRef> = emptyList(),
 ) {
     val isAlarmEligible: Boolean
-        get() = status != EventStatus.CANCELLED && startTime != null && endTime != null
+        get() = status != EventStatus.CANCELLED && startTime != null && endTime != null && endTime.isAfter(startTime)
+
+    fun isAlarmSchedulableNow(
+        reminderMinutes: Int,
+        clock: Clock = Clock.system(FESTIVAL_ZONE),
+        isArchivedYear: Boolean = false,
+    ): Boolean {
+        if (isArchivedYear || reminderMinutes == -1 || !isAlarmEligible || startTime == null) return false
+        val triggerTimeEpochMilli = startTime.atZone(FESTIVAL_ZONE).toInstant().toEpochMilli() - (reminderMinutes * 60 * 1000L)
+        return triggerTimeEpochMilli > clock.millis()
+    }
 }
 
 enum class ProgramStatus {
@@ -153,4 +165,18 @@ data class ChangeLogEntry(
     val oldValue: String? = null,
     val newValue: String? = null,
     val source: DataSourceRef? = null,
+)
+
+data class ManifestFestivalYear(
+    val festivalId: String,
+    val year: Int,
+    val dataVersion: Int,
+    val dataUrl: String,
+    val checksumSha256: String? = null,
+)
+
+data class FestivalManifest(
+    val schemaVersion: Int = 1,
+    val latestYear: Int = 2027,
+    val years: List<ManifestFestivalYear> = emptyList(),
 )

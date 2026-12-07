@@ -1,0 +1,18 @@
+{
+  "festivalId": "rhz-2026",
+  "year": 2026,
+  "name": "ROCKHARZ 2026",
+  "startDate": "2026-07-01",
+  "endDate": "2026-07-04",
+  "timeZone": "Europe/Berlin",
+  "programStatus": "ARCHIVED",
+  "bandIds": ["band_heavysaurus", "band_soulbound"],
+  "eventIds": [
+    "evt_rhz_2026_band_heavysaurus_live_1",
+    "evt_rhz_2026_band_soulbound_live_1"
+  ],
+  "themePresetId": "theme_rockharz_2026",
+  "dataVersion": 1,
+  "publishedAt": "2026-07-05T00:00:00Z",
+  "sources": []
+}
