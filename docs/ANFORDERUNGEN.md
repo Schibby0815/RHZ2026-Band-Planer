@@ -20,14 +20,14 @@ Dieses Dokument definiert die verbindlichen funktionalen und technischen Anforde
 - **Frühe Bandanzeige:** Bands können bereits vor Veröffentlichung der finalen Running Order (Tages- und Uhrzeitzuweisung) angezeigt werden.
 - **Alphabetische Sortierung:** Innerhalb bekannter Festivaltage werden Bands chronologisch nach Startzeit oder alphabetisch sortiert.
 - **Bereich für unvollständige Daten:** Bands ohne bekannte Tages- oder Uhrzeitzuweisung werden in einem eigenen Bereich (z. B. *"Bands ohne Tageszuordnung"*) übersichtlich dargestellt.
-- **Chronologische Einsortierung:** Sobald konkrete Auftrittszeiten veröffentlicht werden, ordnet die App die Bands automatisch in die jeweilige Tages-Timeline ein.
+- **Chronologische Einsortierung:** Sobald konkrete Auftrittszeiten verföffentlicht werden, ordnet die App die Bands automatisch in die jeweilige Tages-Timeline ein.
 - **Keine erfundenen Zeiten:** Fehlen Startzeit oder Bühne im Datenbestand, werden diese in der UI als unbestimmt ausgewiesen und nicht geschätzt oder erfunden.
 - **Getrennte Behandlung von Autogrammstunden:** Autogrammstunden behalten ihre eigene Kategorisierung (`EventType.SIGNING`) und können per UI-Filter ein- und ausgeblendet werden.
 - **Feature-Parität:** Alle bisherigen Filter-, Favoriten-, Pausenrechner- und Überschneidungsfunktionen bleiben uneingeschränkt erhalten.
 
 ---
 
-## 3. Erweitere Bandprofile & Medien
+## 3. Erweiterte Bandprofile & Medien
 
 - **Detailansicht:** Antippen einer Band öffnet die erweiterte Bandansicht.
 - **Landesflaggen:** Herkunftsland inklusive Flaggen-Emoji/Symbol bleibt erhalten.
@@ -35,7 +35,7 @@ Dieses Dokument definiert die verbindlichen funktionalen und technischen Anforde
 - **Spotify-Integration:** Direktlink zum Spotify-Künstlerprofil (falls vorhanden) mit automatischer Suche als Rückfalloption.
 - **Bildmaterial:** Einbindung von Bandlogo und Bandfoto.
 - **Bildbetrachter & Zoom:** Antippen des Bandfotos öffnet eine Vollbildansicht mit Zwei-Finger-Zoom (Pinch-to-Zoom) und Wischgesten.
-- **Offline-Caching:** Einmal geladene Bandfotos werden lokal im App-Cache gespeichert und stehen offline zur Verfügung.
+- **Offline-Caching & Bild-Cache:** Einmal geladene Bandfotos werden innerhalb eines begrenzten, verwaltbaren Bild-Caches lokal gespeichert und stehen offline zur Verfügung.
 - **Fallback-Platzhalter:** Bei fehlenden oder nicht ladbaren Bildern wird ein ansprechendes Platzhalter-Icon angezeigt.
 - **Urheberrecht & Fakten:** Strikte Beachtung von Quellenangaben und Lizenzrechten. Keine KI-generierten oder erfundenen Bandfakten.
 
@@ -44,13 +44,14 @@ Dieses Dokument definiert die verbindlichen funktionalen und technischen Anforde
 ## 4. Dynamische Datenversorgung & Online-Checker
 
 - **Versionierte JSON-Daten:** Die App bezieht Festivaldaten aus versionierten JSON-Dateien statt aus fest gecodeten Kotlin-Listen.
-- **Automatischer Checker:** Stündlicher Prüfdienst (via GitHub Actions & GitHub Pages) überwacht die offiziellen ROCKHARZ-Quellen auf Änderungen.
-- **Kostenloser Betrieb:** Vollständiger Betrieb der Dateninfrastruktur ohne Serverkosten über GitHub Pages und Actions.
-- **Verifizierte Datenanreicherung:** Bandinformationen (Herstellung, Genre, Spotify) werden nur aus geprüften Quellen ergänzt.
-- **Manuelle Korrekturmöglichkeit:** Daten-Engine erlaubt serverseitige oder lokale Overrides für Manuelle Korrekturen.
+  - *Unterscheidung:* App-Version (`versionName`/`versionCode`), Schema-Version (`schemaVersion`) und Daten-Version (`dataVersion`).
+- **Automatischer Datenchecker:** Ein angestrebt stündlicher Prüfdienst (via GitHub Actions & GitHub Pages) überwacht die offiziellen ROCKHARZ-Quellen auf Änderungen (ohne Garantie eines sekundengenauen Zeitplans).
+- **Kostenloser Betrieb:** Angestrebter kostenloser Betrieb der Dateninfrastruktur über GitHub Pages und Actions.
+- **Verifizierte Datenanreicherung:** Bandinformationen werden nur aus geprüften Quellen ergänzt.
+- **Manuelle Korrekturmöglichkeit:** Daten-Engine erlaubt serverseitige oder lokale Overrides für manuelle Korrekturen.
 - **Datenvalidierung:** Vor jeder Veröffentlichung im JSON-Feed prüft ein Validator die Schemakonformität und ID-Stabilität.
 - **Start- & Update-Check:** Die App prüft beim Start und per manuellem Button in den Einstellungen auf neue Datenversionen.
-- **Nutzerbestätigung bei Updates:** Vor der Übernahme wesentlicher Datenänderungen wird dem Nutzer eine Zusammenfassung angezeigt.
+- **Nutzerbestätigung bei Updates:** Vor der Übernahme neuer Festivaldaten wird dem Nutzer eine Zusammenfassung angezeigt.
 - **Transparenz:** Anzeige von Datum und Uhrzeit der letzten erfolgreichen Prüfung und Aktualisierung.
 - **Offline-Garantie:** Der zuletzt erfolgreich geladene Datenstand bleibt lokal gespeichert und offline voll nutzbar.
 
@@ -68,7 +69,7 @@ Dieses Dokument definiert die verbindlichen funktionalen und technischen Anforde
   - Betroffene Favoriten zeigen Warn-Banners bei Zeitverschiebungen.
   - Favoriten abgesagter Bands werden **nicht** automatisch auf Ersatzbands übertragen.
   - Bei zeitlichen Verschiebungen bleiben Favoritenzuordnungen erhalten, und Alarme werden neu berechnet.
-- **Absage-Resilienz:** Das Fehlen einer Band in einer einzelnen unvollständigen Webseitenabfrage wird nicht sofort als Absage interpretiert.
+- **Absage-Resilienz:** Das Fehlen einer Band in einer einzelnen unvollständigen Webseitenabfrage führt **nicht** automatisch zum Markieren einer Absage.
 
 ---
 
@@ -76,7 +77,7 @@ Dieses Dokument definiert die verbindlichen funktionalen und technischen Anforde
 
 - **Schnell-Umschaltung:** Kurzes Tippen auf das Sonne/Mond-Icon schaltet zwischen Hell- und Dunkelmodus um.
 - **Theme-Editor:** Langes Drücken auf das Theme-Icon öffnet den visuellen Theme-Editor.
-- **Jahres-Presets:** Das Standard-Design orientiert sich am visuellen Erscheinungsbild der ROCKHARZ-Webseite des jeweiligen Festivaljahres (z. B. 2026 vs. 2027).
+- **Jahres-Presets:** Das Standard-Design orientiert sich am visuellen Erscheinungsbild der ROCKHARZ-Webseite des jeweiligen Festivaljahres.
 - **Automatisches Wechseln:** Bei aktiver Jahres-Automatik passt sich das Farb-Theme beim Wechsel des Festivaljahres an.
 - **Farb-Presets & Custom-Color:** Mehrere vorgefertigte Alternativ-Themes sowie freie Farbwahl mit Live-Vorschau.
 - **Manuelle Theme-Präferenz:** Eine manuell gewählte Farbe gilt global und bleibt auch beim Wechsel des Festivaljahres erhalten, bis der Nutzer zur Automatik zurückkehrt.
@@ -103,5 +104,5 @@ Dieses Dokument definiert die verbindlichen funktionalen und technischen Anforde
 - **Eindeutige Event-IDs:** Auftritte und Autogrammstunden besitzen getrennte, eindeutige Event-IDs.
 - **Expliziter Jahresbezug:** Jedes Event ist eindeutig einem Festivaljahr zugeordnet.
 - **Sichere Migration:** Bestehende Favoriten aus SharedPreferences werden verlustfrei in das neue Schema migriert.
-- **Validierungs-Schutz:** Fehlerhafte oder unvollständige JSON-Payloads werden vom Updater abgelehnt.
+- **Validierungs-Schutz:** Fehlerhafte oder unvollständige JSON-Payloads werden vom Validator abgelehnt.
 - **Debug-Trennwand:** Debug-Testdaten und Test-Helper bleiben strikt auf Debug-Builds beschränkt und sind in Release-Builds stubs ohne Funktion.

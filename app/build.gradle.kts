@@ -14,8 +14,8 @@ android {
         applicationId = "com.rhz2026bandplaner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "1.4.0-alpha.1"
+        versionCode = 16
+        versionName = "1.4.0-alpha.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

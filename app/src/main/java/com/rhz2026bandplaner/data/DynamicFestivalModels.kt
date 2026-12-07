@@ -1,0 +1,156 @@
+package com.rhz2026bandplaner.data
+
+import java.time.LocalDateTime
+
+enum class ImageType {
+    LOGO,
+    PHOTO,
+    BANNER
+}
+
+data class LicenseInfo(
+    val licenseName: String,
+    val spdxId: String? = null,
+    val url: String? = null,
+    val attributionText: String? = null,
+)
+
+data class BandImage(
+    val imageId: String,
+    val imageType: ImageType = ImageType.PHOTO,
+    val url: String,
+    val caption: String? = null,
+    val author: String? = null,
+    val sourceUrl: String? = null,
+    val license: LicenseInfo? = null,
+    val checksum: String? = null,
+)
+
+data class DataSourceRef(
+    val sourceId: String,
+    val sourceName: String,
+    val url: String? = null,
+    val fetchedAt: String? = null,
+    val license: LicenseInfo? = null,
+)
+
+data class Band(
+    val bandId: String,
+    val name: String,
+    val alternativeNames: List<String> = emptyList(),
+    val country: String? = null,
+    val countryCode: String? = null,
+    val foundedYear: Int? = null,
+    val genre: String? = null,
+    val subgenres: List<String> = emptyList(),
+    val description: String? = null,
+    val trivia: String? = null,
+    val spotifyUrl: String? = null,
+    val spotifyId: String? = null,
+    val musicBrainzId: String? = null,
+    val wikidataId: String? = null,
+    val logoUrl: String? = null,
+    val images: List<BandImage> = emptyList(),
+    val sources: List<DataSourceRef> = emptyList(),
+)
+
+enum class EventStatus {
+    ANNOUNCED,
+    SCHEDULED,
+    SHIFTED,
+    CANCELLED
+}
+
+data class FestivalEvent(
+    val eventId: String,
+    val bandId: String,
+    val festivalId: String,
+    val type: EventType = EventType.BAND,
+    val dayDate: String? = null,
+    val startTime: LocalDateTime? = null,
+    val endTime: LocalDateTime? = null,
+    val stage: String? = null,
+    val status: EventStatus = EventStatus.SCHEDULED,
+    val replacedEventId: String? = null,
+    val sources: List<DataSourceRef> = emptyList(),
+) {
+    val isAlarmEligible: Boolean
+        get() = status != EventStatus.CANCELLED && startTime != null && endTime != null
+}
+
+enum class ProgramStatus {
+    ANNOUNCED,
+    PARTIALLY_SCHEDULED,
+    FULL_RUNNING_ORDER,
+    ARCHIVED
+}
+
+data class FestivalYearData(
+    val festivalId: String,
+    val year: Int,
+    val name: String,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val timeZone: String = "Europe/Berlin",
+    val programStatus: ProgramStatus = ProgramStatus.ANNOUNCED,
+    val bandIds: List<String> = emptyList(),
+    val eventIds: List<String> = emptyList(),
+    val themePresetId: String? = null,
+    val dataVersion: Int = 1,
+    val publishedAt: String? = null,
+    val sources: List<DataSourceRef> = emptyList(),
+)
+
+data class ColorSet(
+    val background: String,
+    val surface: String,
+    val primaryText: String,
+    val secondaryText: String,
+    val accent: String,
+    val warning: String,
+    val error: String,
+)
+
+data class ThemePreset(
+    val themeId: String,
+    val name: String,
+    val festivalYearRef: Int? = null,
+    val lightColors: ColorSet,
+    val darkColors: ColorSet,
+)
+
+enum class DarkThemeMode {
+    SYSTEM,
+    DARK,
+    LIGHT
+}
+
+data class UserThemeSettings(
+    val autoYearThemeEnabled: Boolean = true,
+    val customThemeId: String? = null,
+    val darkThemeMode: DarkThemeMode = DarkThemeMode.SYSTEM,
+)
+
+enum class ChangeType {
+    NEW_BAND,
+    BAND_CANCELLED,
+    REPLACEMENT_BAND,
+    DAY_SHIFT,
+    TIME_SHIFT,
+    STAGE_SHIFT,
+    NEW_SIGNING,
+    CANCELLED_SIGNING
+}
+
+data class ChangeLogEntry(
+    val changeId: String,
+    val festivalId: String,
+    val dataVersion: Int,
+    val timestamp: String,
+    val type: ChangeType,
+    val bandId: String? = null,
+    val eventId: String? = null,
+    val oldValue: String? = null,
+    val newValue: String? = null,
+    val source: DataSourceRef? = null,
+)

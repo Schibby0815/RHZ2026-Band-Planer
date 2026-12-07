@@ -7,9 +7,13 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 ## 1. Testbereiche & Abdeckung
 
 ### A. Datenmodell & Migration (Phase 01 & 02)
-- **Schema-Validierung:** JSON-Dateien müssen alle Pflichtfelder enthalten und korrekt parsen.
-- **Favoriten-Migration:** Bestandspositionen in `SharedPreferences` (z. B. `"1"`, `"sig_1"`) müssen beim Erststart auf die neuen Event-IDs migriert werden.
-- **ID-Stabilität:** Band-IDs bleiben bei Daten-Updates unverändert.
+- [x] **Eindeutige Band- & Event-IDs:** `StableIdGenerator` erzeugt stabile Slugs und kollisionssichere 31-Bit CRC32 Notification-IDs.
+- [x] **Schema-Validierung:** `FestivalDataValidator` erkennt doppelte IDs, fehlerhafte Band-Referenzen, ungültige Zeitfenster und fehlende Ersatzbands.
+- [x] **Disambiguierung:** Gleichnamige Bands erhalten Suffixe (z. B. `band_custom_uk`).
+- [x] **Mitternacht-Auftritte:** Start vor Mitternacht und Ende nach Mitternacht werden korrekt verarbeitet.
+- [x] **Inkomplette Events:** Ankündigungen ohne Zeiten sind zugelassen, aber als `isAlarmEligible = false` gekennzeichnet.
+- [x] **Absagen & Ersatzbands:** Abgesagte Events sind nicht alarmfähig; Ersatzbands erhalten eigene IDs.
+- [x] **Favoriten-Migration:** `FavoritesMigrationHelper` bildet Alt-IDs (`"1".."56"`, `"sig_1".."sig_40"`) auf neue Event-IDs ab.
 
 ### B. Multi-Year & Archiv (Phase 03 & 04)
 - **Jahres-Wechsel:** Umschalten zwischen 2026 und 2027 passt UI und Liste sofort an.
@@ -40,5 +44,6 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 ---
 
 ## 2. Test-Durchführung
-- **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`).
-- **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten Testgeräten (z. B. Pixel 10 Pro).
+- **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`). **30 Unit-Tests in Phase 01 grün.**
+- **Build-Varianten-Tests:** `./gradlew clean app:assembleDebug app:assembleRelease`.
+- **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten Testgeräten.
