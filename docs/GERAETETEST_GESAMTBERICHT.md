@@ -3,7 +3,7 @@
 **Zielgerät:** Pixel 10 Pro (`Pixel 10 Pro`, Android `17`, SDK Level `37`, Serial: `PIXEL_TEST_DEVICE_ID`)  
 **Anwendung:** RHZ 2026 - Band Planer (`com.rhz2026bandplaner`)  
 **Version:** `1.3.0-beta.2` (versionCode `14`)  
-**Git-Branch / Commit:** `review/korrekturen-1-4` (`3041cfbec85be8b37060e87f35475a5fa43e307f`)  
+**Git-Branch / Commit:** `review/korrekturen-1-4` (`b779d4626f5890a6028b2edd01a99874ac0af913`)  
 **Testzeitraum:** Dezember 2026  
 
 ---
@@ -12,7 +12,7 @@
 
 | Testfall | Beschreibung / Ziel | Nachweisart | Ergebnis |
 | :--- | :--- | :--- | :--- |
-| **A. Echte Zustellung** | Zukünftiges Test-Event, App im Hintergrund, Push-Zustellung (Run-02). | Manuelle Nutzerbestätigung (Screenshot der Benachrichtigung). | **BESTANDEN** |
+| **A. Echte Zustellung** | Zukünftiges Test-Event, App im Hintergrund, Push-Zustellung (Run-02). | Manuelle Nutzerbestätigung (Screenshot der Benachrichtigung um 11:21 Uhr). | **BESTANDEN** |
 | **B. Vorlaufzeit** | Dynamische Anpassung des Alarms bei Vorlaufzeit-Änderung (5 Min ⇄ 10 Min) & Neustart-Persistenz (Run-03). | App-Bedienung & `dumpsys alarm` (exakte `origWhen`-Verschiebung um -300.000 ms ohne Duplikate). | **BESTANDEN** |
 | **C. Wecker aus (`-1`)** | Stornierung aller Alarme bei Einstellung `-1` sowie Persistenz nach Neustart/Rechten (Run-04). | App-Bedienung („Wecker deaktivieren“) & `dumpsys alarm` (0 aktive Alarme, `reminder_minutes = -1`). | **BESTANDEN** |
 | **D. Benachrichtigungskanal** | Kanalsperre (`rockharz_alerts`), UI-Warnbanner, direkter Einstellungslink („Freigeben“), Freigabe & UI-Bereinigung (Run-05). | Manuelle Nutzerbestätigung & UI-Dump-Inspektion. | **BESTANDEN** |
@@ -23,19 +23,18 @@
 
 ---
 
-## 2. Tatsächlich durchgeführte Bereinigung von RUN-06
+## 2. Tatsächlich durchgeführte Bereinigung von RUN-06 & Nachbereitung
 
-*Hinweis: Da im vorangegangenen Durchlauf kurzzeitig keine ADB-Verbindung bestand, wurde die Bereinigung in diesem Lauf über eine direkte ADB-Sitzung (`PIXEL_TEST_DEVICE_ID`) nachgeholt.*
-
-- **Entfernung des Testtermins:** `rockharz_debug_prefs.xml` wurde erfolgreich gelöscht.
-- **Stornierung der Testalarme:** `dumpsys alarm` bestätigt, dass keine aktiven Testalarme für `com.rhz2026bandplaner` mehr existieren.
-- **Entfernung aus Favoriten:** `rockharz_prefs.xml` wurde auf `reminder_minutes = -1` gesetzt, und die Test-ID `debug_test_run_06` wurde aus den Favoriten entfernt.
-- **Aktueller Gerätezustand (nach Bereinigung):**
-  - `rockharz_prefs.xml`: `reminder_minutes = -1`, `first_start_done = true`, `notification_asked_once = true` (keine Favoriten).
+- **Bereinigung der Testdaten:** Die Bereinigung entfernte die Testdaten (`rockharz_debug_prefs.xml` gelöscht, Testfavorit `debug_test_run_06` entfernt).
+- **Hintergrundbefehl `cmd notification cancel`:** Schlug mit *„Unknown command: cancel“* fehl, wurde jedoch durch den produktiven App-Zustand sowie das Fehlen aktiver Benachrichtigungen im Notification-Manager kompensiert.
+- **Notification-Dump:** Der nachfolgende Notification-Dump zeigte keine aktive Testbenachrichtigung; lediglich ein historischer Eintrag verblieb im `mArchive`.
+- **Wiederherstellung von `reminder_minutes`:** Im letzten Bereinigungslauf war der Wert fälschlicherweise auf `-1` gesetzt worden. Der ursprüngliche Wert `5` wurde nun erfolgreich wiederhergestellt und verifiziert.
+- **Aktueller Gerätezustand (nach Korrektur):**
+  - `rockharz_prefs.xml`: `reminder_minutes = 5`, `first_start_done = true`, `notification_asked_once = true` (keine Testfavoriten).
   - `rockharz_debug_prefs.xml`: Nicht vorhanden.
   - Aktive Alarme: Keine (`0` aktive Alarme im `AlarmManager`).
   - Aktive Benachrichtigungen: Keine (`0` aktive Benachrichtigungen in der Liste).
-  - Android-Berechtigungen: `POST_NOTIFICATIONS` = granted=true, `SCHEDULE_EXACT_ALARM` = granted=false (`USER_SET`), `RECEIVE_BOOT_COMPLETED` = granted=true.
+  - Android-Berechtigungen (lesend geprüft): `POST_NOTIFICATIONS` = granted=true, `SCHEDULE_EXACT_ALARM` = granted=false (`USER_SET`), `RECEIVE_BOOT_COMPLETED` = granted=true.
 
 ---
 
