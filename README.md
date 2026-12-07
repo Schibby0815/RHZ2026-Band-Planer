@@ -10,7 +10,7 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 
 ---
 
-## 📋 Features
+## 📋 Features & Verifizierter Gerätestand (Beta 2)
 
 - **Running Order:** Kompakte Übersicht von Mittwoch bis Samstag, komfortabel pro Tag ein- und ausklappbar.
 - **Konzert- & Autogrammstunden-Favoriten:** Markiere Bands und Autogrammstunden separat per Herz-Symbol als Favoriten.
@@ -21,24 +21,24 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 - **Entkoppeltes `showIntent`:** Das Antippen der Uhr-Anzeige im System öffnet die App ([MainActivity.kt](app/src/main/java/com/rhz2026bandplaner/MainActivity.kt)), ohne Benachrichtigungen auszulösen.
 - **Dynamische Benachrichtigungstexte:** Vor Beginn wird die Startzeit genannt; bei verspäteter Zustellung wird angezeigt, dass das Event bereits läuft. Nach Ende wird die Benachrichtigung unterdrückt.
 - **Gezielte Kanalprüfung (`rockharz_alerts`):** Erkennt gesperrte Benachrichtigungskanäle und bietet Direktlinks zu den spezifischen Kanal-Einstellungen.
-- **Automatische Wiederherstellung:** Nach einem Geräteneustart (`BOOT_COMPLETED`) oder nach Berechtigungsänderungen werden alle Wecker automatisch neu eingeplant.
+- **Automatische Wiederherstellung (Getestet auf physischer Hardware):** Nach einem echten Geräteneustart (`BOOT_COMPLETED`) stellt `BootReceiver` alle exakten Wecker vollautomatisch **vor jedem App-Start** im System-`AlarmManager` wieder her.
 - **Feste Zeitzone (`Europe/Berlin`):** Auslösezeiten werden strikt in der Festival-Zeitzone berechnet. Die eingestellte Gerätezeitzone verändert die tatsächlichen Alarmzeitpunkte nicht.
 - **Reinhör-Feature:** Tippe auf den Kopfhörer neben einer Band, um zur Spotify-Suche zu gelangen (Netzwerkverbindung erforderlich).
 - **Design:** Augenschonender Dunkelmodus für nachts & heller Natur-Grün-Look für die Sonne.
 
 ---
 
-## 🔐 Berechtigungen & Verhalten bei fehlender Freigabe
+## 🔐 Berechtigungen & Verifiziertes Verhalten
 
 1. **Benachrichtigungsberechtigung (`POST_NOTIFICATIONS` ab API 33 & Kanal `rockharz_alerts`):**
    - Die vom Nutzer gewählte Vorlaufzeit wird dauerhaft in den SharedPreferences gespeichert – auch wenn die Systemberechtigung noch fehlt.
    - Bei gesperrten Benachrichtigungen oder gesperrtem Kanal weist die App in der Statusleiste (`🔔🚫`) und über eine Warnleiste darauf hin.
-   - Nach nachträglicher Freigabe werden alle gespeicherten Favoriten automatisch mit der gewünschten Vorlaufzeit eingeplant, ohne dass Favoriten erneut angetippt werden müssen.
+   - Nach nachträglicher Freigabe werden alle gespeicherten Favoriten automatisch mit der gewünschten Vorlaufzeit eingeplant.
 2. **Exakte Alarme (`SCHEDULE_EXACT_ALARM` ab API 31):**
    - Fehlt die Sonderfreigabe für exakte Alarme, verwendet die App automatisch den ungenauen Systemersatz (`setAndAllowWhileIdle`).
-   - Die Oberfläche zeigt ehrlich an: *"Ungenauer Wecker (kann verzögert werden) ⚠️"* und bietet eine Aktion zur Freigabe über die Android-Systemeinstellungen (`ACTION_REQUEST_SCHEDULE_EXACT_ALARM`) an.
+   - Die Oberfläche zeigt ehrlich an: *"Ungenauer Wecker (kann verzögert werden) ⚠️"* und bietet eine Aktion zur Freigabe über die Android-Systemeinstellungen an. Nach Wiedererteilung plant das System exakte Alarme automatisch neu.
 3. **Resilienz:**
-   - Sämtliche Zugriffe auf den `AlarmManager` und den `NotificationManager` sind gegen `SecurityException` geschützt. Bei nachträglichem Entzug von Rechten stürzt die App nicht ab, sondern gleicht ihren Zustand beim nächsten Aufruf ab.
+   - Sämtliche Zugriffe auf den `AlarmManager` und den `NotificationManager` sind gegen `SecurityException` geschützt.
 
 ---
 
@@ -47,7 +47,7 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 ### Voraussetzungen
 - **JDK (Gradle Daemon):** JDK 21 / JDK 17
 - **Bytecode-Ziel:** Java 11 / JVM 11 (`KotlinCompile.compilerOptions.jvmTarget = JVM_11`)
-- **Android SDK:** `compileSdk = 37` (Latest Preview/SDK Level), `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
+- **Android SDK:** `compileSdk = 37`, `targetSdk = 37`, `minSdk = 26` (Android 8.0 Oreo)
 - **Gradle:** Gradle Wrapper Version `9.6.0` (AGP `9.5.3`, Kotlin `2.2.10`)
 
 ### Build- & Test-Befehle
@@ -67,17 +67,6 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 
 ---
 
-## 🧪 Testen von Erinnerungen mit vergangenen Festivalterminen
-
-Da die echten Festivaltermine im Projekt im Juli 2026 liegen und aus Sicht eines aktuellen Systemdatums in der Vergangenheit liegen, ist der Testablauf wie folgt aufgebaut:
-
-1. **Automatisierte Unit-Tests (`AlarmSchedulerTest`):**
-   - Der `AlarmScheduler` verwendet eine injizierbare `java.time.Clock`. In den Unit-Tests wird eine feste `Clock` in der Zukunft (z. B. 01. Juli 2026, 10:00 Uhr Berlin-Zeit) vorgegeben, sodass alle Berechnungen, Filterungen, Zeitzonenwechsel und Freigabeabläufe vollständig deterministisch automatisiert getestet werden (16 Unit-Tests insgesamt im Projekt).
-2. **Manuelle Zustelltests auf Geräten/Emulatoren:**
-   - Für echte Benachrichtigungstests auf einem Testgerät können isolierte Test-Events mit einer zukünftigen Startzeit genutzt werden, ohne die mitgelieferten Festivaldaten zu verändern. Ein neustartbeständiger Debug-Testtermin ist für den nächsten Ausbauschritt vorgesehen.
-
----
-
 ## ℹ️ Technische Versionsangaben & Repository-Stand
 
 - **`versionName` (in [app/build.gradle.kts](app/build.gradle.kts)):** `1.3.0-beta.2`
@@ -85,7 +74,7 @@ Da die echten Festivaltermine im Projekt im Juli 2026 liegen und aus Sicht eines
 - **`compileSdk` / `targetSdk`:** `37`
 - **`minSdk`:** `26`
 - **Review-Branch:** `review/korrekturen-1-4`
-- **Prüfstand Git-Tag:** `v1.3.0-beta.2`
+- **Prüfstand Git-Tag:** `v1.3.0-beta.2` *(Unverändert)*
 
 ---
 

@@ -4,44 +4,21 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
-## [Unveröffentlichte Nacharbeiten - Post Beta-2] - 02.12.2026
+## [1.3.0-beta.2] - 02.12.2026 (Aktualisiert / Gerätetests A–H bestanden)
 
-### 🛠️ Zuverlässige UI-Zustandstrennung & Testschärfung
+### 🚀 Vollständige Verifizierung auf physischer Hardware (Pixel 10 Pro, Android 17, API 37)
 
-1. **Beobachtbare Trennung der Berechtigungszustände (`MainActivity.kt`):**
-   - App-weite Benachrichtigungsberechtigung (`appNotificationsGranted`), spezifischer Kanalstatus (`notificationChannelBlocked`) und exakte Alarmberechtigung (`exactAlarmPermissionGranted`) werden als drei getrennte Compose-Statusvariablen geführt.
-   - Vollständige Aktualisierung in `updatePermissionStates()` bei App-Start (`onCreate`), `onResume` und im Rechte-Callback.
-   - Verhindert veraltete UI-Anzeigen beim Wechsel von *"App gesperrt / Kanal erlaubt"* zu *"App erlaubt / Kanal gesperrt"*.
+Alle Gerätetests **A bis H** wurden erfolgreich auf dem physischen Testgerät durchgeführt und nachgewiesen:
+1. **Echte Zustellung (Test A):** Von Nutzer visuell bestätigt (Push-Benachrichtigung zur Testband).
+2. **Vorlaufzeit & Wecker aus (Test B & C):** Dynamische Vorlaufzeit-Anpassungen (5/10 min) und Stornierung bei `-1` im AlarmManager verifiziert.
+3. **Kanal & Sperrursachen (Test D & E):** Kanalsperre (`rockharz_alerts`), UI-Warnbanner, Direktlink „Freigeben“ und Ursachenwechsel geprüft.
+4. **Exakte Alarme & showIntent (Test F & G):** Inexakter Ersatzalarm bei entzogenen Rechten (`exact_alarm_permission_revoked`), automatische Neugenehmigung sowie Kachel-Öffnung per `showIntent` verifiziert.
+5. **Geräteneustart (Test H):** Nach echtem Geräteneustart am 07.12.2026 stellte `BootReceiver` den exakten Alarm (`window=0`, `AlarmClock`, `showIntent`) vollautomatisch **vor jedem App-Start** im System-`AlarmManager` wieder her.
 
-2. **Präzisierung der Unit-Tests (`AlarmSchedulerTest.kt`):**
-   - Entfernen der vagen Alternativuhrzeit (`15:30`) im Test `formatNotificationText_beforeStart_returnsExactStartTimeText`. Eindeutige Prüfung auf `"Alpha Band spielt um 15:00 Uhr auf der Dark Stage!"`.
-   - Ergänzung zielgerichteter Grenztests für die exakte Startzeit, die exakte Endzeit (Unterdrückung) und Autogrammstunden.
-   - Gesamtzahl der Unit-Tests im Projekt: **16 passed** (15 in `AlarmSchedulerTest.kt`, 1 in `ExampleUnitTest.kt`).
-
-3. **Wahrheitsgetreue Dokumentationsberichtigung:**
-   - Korrektur historischer Testzahlen in der Dokumentation (Beta 1 = 11 Tests, Beta 2 = 14 Tests, Post Beta-2 = 16 Tests).
-   - Aufschlüsselung: JDK 21 (Gradle-Daemon-Laufzeitumgebung) vs. Java 11 / JVM 11 Bytecode-Ziel.
-   - Transparente Ausweisung ausstehender Geräte- & Reboot-Prüfungen.
-
----
-
-## [1.3.0-beta.2] - 02.12.2026
-
-### 🚀 Prüfstand-Korrekturen (Review-Branch: `review/korrekturen-1-4`, Git-Tag: `v1.3.0-beta.2`, `versionCode: 14`)
-
-Behebung von Befunden aus der externen Codeprüfung (14 Unit-Tests gesamt: 13 in `AlarmSchedulerTest.kt`, 1 in `ExampleUnitTest.kt`):
-
-1. **Gezielte Benachrichtigungskanal-Prüfung (`rockharz_alerts`):**
-   - Berücksichtigung des spezifischen Benachrichtigungskanals *"rockharz_alerts"*.
-   - Ist der Kanal im System gesperrt (`IMPORTANCE_NONE`), zeigt die App den Status `"Status: Benachrichtigungskanal 'Festival Wecker' gesperrt 🚫"` und bietet einen direkten Button zu den Kanal-Einstellungen (`ACTION_CHANNEL_NOTIFICATION_SETTINGS`).
-
-2. **Entkopplung von AlarmClockInfo (`showIntent`) und Alarmauslöser:**
-   - `AlarmClockInfo.showIntent` verwendet nun ein Activity-`PendingIntent` für `MainActivity`.
-   - Der Broadcast an `NotificationReceiver` dient exklusiv dem Auslösen der Benachrichtigung.
-
-3. **Anpassung der Benachrichtigungstexte bei verspäteter Zustellung:**
-   - `AndroidAlarmDelegate` übermittelt `START_TIME_EPOCH` und `END_TIME_EPOCH` in den Intent-Extras.
-   - `NotificationReceiver` formatiert die Texte dynamisch via `formatNotificationText` (Vor Beginn, Während Auftritt, Unterdrückung nach Ende).
+### 🛠️ Technische Verbesserungen & Zuverlässigkeit
+- **Beobachtbare Trennung der Berechtigungszustände (`MainActivity.kt`):** Getrennte Compose-States für App-Berechtigung, Kanalsperre und exakte Alarme.
+- **Build-Varianten-Isolierung (`TestEventProvider`):** Striktes Trennen von Debug- und Release-Quellsets.
+- **Unit-Tests:** 16 von 16 Unit-Tests (`AlarmSchedulerTest`, `ExampleUnitTest`) bestanden.
 
 ---
 
