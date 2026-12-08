@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle, Stabile IDs & Datenpaketvalidierung (Phase 01b.5)
+# Datenarchitektur: Datenmodelle, Stabile IDs, Theme- & Medienarchitektur (Phase 01b.6)
 
-Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`) sowie das Migrationskonzept für Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Theme- und Medienvalidierung sowie das Migrationskonzept für Favoriten.
 
 ---
 
@@ -86,68 +86,62 @@ data class FestivalYearData(
 
 ---
 
-## 3. Fester Identitätsbestand (`Legacy2026IdentitySeed.kt`)
+## 3. Theme-Architektur & Kontrastprüfung (`ThemeValidator`)
 
-Zur Verhinderung dynamischer Laufzeit-Abweichungen und zur Durchsetzung strikter Unveränderlichkeit:
-- **58 Künstleridentitäten (`BANDS`):** Feste Zuordnung von `bandId`, `canonicalName`, `internalSourceKey` und `knownAliases`.
-- **96 Event-Identitäten (`EVENTS`):** Feste Zuordnung von `eventId`, `festivalId` (`rhz-2026`), `bandId`, `type` und `slotIndex` (`1`).
-- **Unveränderlichkeit:** `BANDS`, `EVENTS` und `LEGACY_TO_NEW_EVENT_ID_MAP` sind über `Collections.unmodifiableList` / `Collections.unmodifiableMap` geschützt.
-
----
-
-## 4. Mehrinstanzen-Schutz & Safe Merge in `CentralIdRegistry`
-
-- **Mehrinstanzen-Dateisperre:** PFAD-basierte Thread-Sperre (`PATH_LOCKS` via `File.canonicalPath`) verhindert Race Conditions zwischen verschiedenen Registry-Instanzen innerhalb desselben Prozesses.
-- **Verlustfreier Merge:** Führt Properties bekannter Bands (MusicBrainz, Spotify, Wikidata, interne Schlüssel, Aliase) verlustfrei zusammen. Erhält Spotify-Groß/Kleinschreibung exakt bei.
-- **Isolierter Kandidatenbestand:** Zusammenführung erfolgt zunächst in einer isolierten Map-Kopie. Bei Fehlern wird weder der Datenträger noch die In-Memory-Instanz teilweise verändert.
-- **Verbot leerer Ausgangsdateien:** Eine leere 0-Byte-Datei gilt im normalen Speichermodus nicht als gültiger Ausgangsbestand (`isExplicitReinitialization = false`).
-- **Schutzgrenzen:**
-  - *Prozessgrenzen:* Die Synchronisierung über `canonicalPath` schützt Threads innerhalb desselben JVM-Prozesses. Für prozessübergreifenden Schutz wären OS-Level File-Locks erforderlich.
-  - *Stromausfälle:* Der atomare Austausch über AtomicMove / POSIX rename und `fd.sync()` gewährleistet Dateiintegrität, schützt jedoch nicht vor Verlust ungespeicherter In-Memory-Änderungen bei plötzlichem Spannungsverlust.
+- **UI-unabhängige WCAG-Kontrastberechnung:**
+  - Berechnung der relativen Luminanz für sRGB-Farben.
+  - Formel für Kontrastverhältnis: $(L_1 + 0.05) / (L_2 + 0.05)$.
+  - Zielkontrast für normalen Text: mindestens 4,5:1 (WCAG 2.1 AA).
+  - Reiner Schwarz-Weiß-Kontrast (`#000000` / `#FFFFFF`) beträgt exakt **21:1**; identische Farben liefern **1:1**.
+  - Unterscheidung: Ungültige Hex-Codes erzeugen Fehler (`Error`), während niedriger Kontrast Warnungen (`Warning`) erzeugt, um das Theme verwendbar zu halten.
+- **Sicheres Standarddesign (`ThemePreset.DEFAULT_ROCKHARZ`):**
+  - Stellt bei fehlendem oder ungültigem Jahres-Preset ein hochkontrastreiches Fallback-Theme bereit.
+- **Theme-Auswahlmodell (`UserThemeSettings` & `ThemeValidator.resolveActiveTheme`):**
+  - **Automatik-Modus:** Wählt automatisch das Theme des aktuell betrachteten Festivaljahres.
+  - **Manuelles Preset & Custom-Farben:** Gelten jahresübergreifend und werden durch Jahreswechsel oder Datenupdates nicht überschrieben.
+  - **Rückkehr zu Automatik:** Stellt die automatische Jahreszuordnung wieder her.
+  - Unabhängige Hell-/Dunkel-Modi (`SYSTEM`, `LIGHT`, `DARK`).
 
 ---
 
-## 5. Schema-Sicherheit & Referenzprüfung (`JsonSchemaValidator`)
+## 4. Medien- & Quellenvalidierung (`MediaValidator`)
 
-- **Interne $ref JSON-Pointer:** Bei `$ref` sind ausschließlich interne JSON-Pointer-Referenzen (beginnend mit `#`) erlaubt. Externe oder relative Referenzen werden strikt mit einer `IllegalArgumentException` abgelehnt.
-- **Schema-ID & Metaschema:** Externe/relative `$id`-Attribute sowie unbekannte Metaschemas werden unterbunden.
-- **Einheitliche Kompilierung:** Produktive Schema-Ladelogik und Test-Ladelogik verwenden dieselbe interne Prüf- und Kompilierungsfunktion (`loadSchemaFromJsonString`).
-
----
-
-## 6. Verbindlicher Datenpaket-Validator (`FestivalDataPackageValidator`)
-
-Verbindlicher strikter Validator für vollständige Festival-Datenpakete vor der Übernahme:
-- **Keine Zustandsänderung (All-or-Nothing):** Liefert entweder ein vollständig verifiziertes Datenpaket (`PackageValidationResult.Success`) oder ein eindeutiges negatives Ergebnis mit konkreten Fehlerursachen (`PackageValidationResult.Error`).
-- **Verpflichtende SHA-256-Prüfsummen:** Strikter Abgleich aller Prüfsummen (`manifest.json` über `expectedManifestSha256`, Paketdateien `bands.json`, `themes.json`, `id_registry.json`, `changelog.json` über `expectedPackageChecksums`, Festivaljahre über Manifest-Prüfsummen).
-- **Strikte UTF-8-Dekodierung:** Standardisierte UTF-8-Dekodierung ohne stillschweigende Ersatzzeichen (`CharacterCodingException`).
-- **Paketgrenzen & Exakte Pfade:** 10 MB pro Datei Limit, 50 MB Paketgesamtgröße, max. 100 Dateien. Exakter Pfadabgleich ohne relative Fallbacks.
-- **Dateiübergreifende Referenzprüfungen:**
-  - *Manifest:* Schema-Version 1, eindeutige Festivaljahre & Festival-IDs, Vorhandensein des `latestYear`, Konsistenz zwischen Manifest-Eintrag und Jahredaten.
-  - *Bands & Events:* Eindeutigkeit aller IDs, vollständiger Registry-Abgleich aller Bands in `bands.json` und externer Identitäten.
-  - *Themes:* Eindeutigkeit von Theme-IDs, Referenzprüfung gegen `yearData.themePresetId`, Verifikation aller nicht nullwertigen `festivalYearRef` gegen das Manifest.
-  - *Changelog:* Eindeutige `changeId`, Datenrevisionsprüfung (`dataVersion` <= Festivaljahr-Revision), Event-Zugehörigkeit zum angegebenen Festival, Konsistenz zwischen `eventId.bandId` und `entry.bandId`.
+- **Medientypen:** Bandlogos (`LOGO`), Fotos (`PHOTO`, `BANNER`), Beschreibungen (`caption`), Autoren (`author`) und Quell-URLs (`sourceUrl`).
+- **Sicherheitsvorgaben:**
+  - Ausschließlich sichere HTTPS-URLs (`https://...`) für externe Medien.
+  - Striktes Verbot von `file://`, `content://`, `javascript:`, `data:` und unsicheren `http://`-URLs in importierten Festivaldaten.
+  - Optionale SHA-256-Inhaltsprüfsummen (64 Hex-Zeichen).
+  - Eindeutigkeit der `imageId` innerhalb einer Band.
+- **Umgang mit ungeklärten Lizenzen:** Fehlen Lizenzangaben, wird das Bild als `unapprovedImage` mit Warnung erfasst. Ungeklärte Medien machen die übrigen Künstlerdaten nicht unbrauchbar.
 
 ---
 
-## 7. Kontextbezogene Alarmprüfung (`isEventAlarmSchedulableContextually`)
+## 5. Vorbereitung der Offline-Bildverwaltung (`ImageCacheKeyGenerator`)
 
-UI-unabhängige Methode zur Verifizierung der Alarmfähigkeit eines Events:
-- Nutzt die tatsächliche Zeitzone des Festivaljahres (`yearData.timeZone`).
-- Strikter Ausschluss abgesagter Events und archivierter Festivaljahre (`ARCHIVED`).
-- Prüfung gegen Festivalzeitraum, Kalenderjahre und korrekten Festivaltag (`dayDate`).
-- Verifizierung der Zeitumstellung (Sommer-/Winterzeit): Lehnt ungültige lokale Zeitlücken (Spring Forward Gap) und mehrdeutige Uhrzeiten (Fall Back Ambiguity) ab.
-- Zugelassene Erinnerungsintervalle: ausschließlich `5`, `10`, `15` oder `30` Minuten.
-- Der Auslösezeitpunkt muss strikt in der Zukunft liegen.
+- **UI-unabhängiges Cache-Modell (`ImageCacheEntry` & `CacheStatus`):**
+  - Enthält `bandId`, `imageId`, `sourceUrl`, `contentChecksum`, `localCacheKey`, `fileSizeBytes`, `lastFetchedAtEpochMilli` und `availabilityStatus`.
+- **Eindeutige Cache-Identität:**
+  - `ImageCacheKeyGenerator.generateCacheKey` erzeugt rein alphanumerische Schlüssel (`cache_${bandId}_${imageId}_${hash}`).
+  - Der Hash kombiniert Quell-URL und Inhaltsprüfsumme; bei geänderten URLs oder aktualisierten Bildinhalten ändert sich die Cache-Identität automatisch.
+- **Sicherheit:** Keinerlei Bilddownloads und keine direkte Übernahme externer Dateipfade in dieser Phase.
 
 ---
 
-## 8. Gehärtetes Migrationskonzept (`FavoritesMigrationHelper`)
+## 6. Verbindliche offene Punkte für Phase 01b.7 (Abschlussprüfung)
 
-- **Vorab-Validierung (`validateActiveMapping` & `validateMappingJson`):** Strikte Prüfung aller 96 Mapping-Einträge vor Konvertierung. JSON-Deserialisierung ersetzt keine fehlenden Pflichtfelder durch Standardwerte.
-- **Kontrollierter Migrationsabbruch:** `migrateFavoritesWithMapping` führt eine automatische Validierung durch und bricht bei ungültiger Grundlage mit `IllegalStateException` ab.
-- **Historische Konflikte (Alt-IDs 21 und 24):** Werden bei unbekannter Herkunft nicht automatisch zugeordnet, sondern verbleiben in `conflictingIds` mit beiden Kandidaten in `conflictCandidates`.
-- **Idempotenz:** Mehrfache Ausführung liefert exakt identische Migrationsergebnisse.
+Folgende Prüfpunkte sind für Phase 01b.7 voreingesteuert und werden vor Beginn von Phase 02 verifiziert:
+1. Leere oder ausschließlich aus Leerzeichen bestehende JSON-Dokumente im Paketimport ablehnen.
+2. Vollständige Übereinstimmung zwischen geladenen und im Manifest angegebenen Festivaljahren erzwingen.
+3. Paketgrößen und Dateianzahl bereits während des Verzeichnisimports begrenzen.
+4. Symbolische Verzeichnislinks und nicht deklarierte Paketdateien ablehnen.
+5. Widersprüchliche Prüfsummenangaben erkennen.
+6. Konsistente Normalisierung der Registry-Identitäten.
+7. Verlustfreier Merge auch bei leeren statt nullwertigen Identitätsfeldern.
+8. Vollständige Einzelprüfung der tatsächlich importierten 96 Originalevents und Künstlerstammdaten einschließlich Länderinformationen, Genre und Gründungsjahr.
+9. Historische App-Versionsprüfung vor Version 1.4.0-alpha.1 (gemeint sind historische App-Releases wie v1.3.0) einschließlich Alt-IDs 21 und 24.
+10. Offene DST-Regressionsprüfungen.
+11. Sicherheitsprüfung der eingebundenen Bibliotheken (Jackson, networknt).
+12. Tatsächliche Android-Laufzeitprüfung auf einem Testgerät.
 
-> [!NOTE]
-> Die tatsächliche produktive Alarmplanung (`AlarmScheduler`) wird in Phase 09 angebunden. Die produktive SharedPreferences-Migration der Nutzerdaten erfolgt in Phase 02 nach Freigabe des historischen App-Versionsvergleichs (gemeint sind historische App-Releases vor Version 1.4.0-alpha.1, wie v1.3.0).
+> [!CAUTION]
+> Keine produktive JSON-Umstellung oder SharedPreferences-Migration, solange diese Freigabepunkte offen sind.

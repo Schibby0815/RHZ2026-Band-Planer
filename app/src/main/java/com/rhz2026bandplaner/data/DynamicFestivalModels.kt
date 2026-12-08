@@ -129,7 +129,33 @@ data class ThemePreset(
     val festivalYearRef: Int? = null,
     val lightColors: ColorSet,
     val darkColors: ColorSet,
-)
+) {
+    companion object {
+        val DEFAULT_ROCKHARZ = ThemePreset(
+            themeId = "theme_rockharz_default",
+            name = "ROCKHARZ Standard",
+            festivalYearRef = null,
+            lightColors = ColorSet(
+                background = "#F4F6F4",
+                surface = "#FFFFFF",
+                primaryText = "#1A241A",
+                secondaryText = "#4A5D4A",
+                accent = "#2E7D32",
+                warning = "#D84315",
+                error = "#D32F2F"
+            ),
+            darkColors = ColorSet(
+                background = "#121812",
+                surface = "#1E261E",
+                primaryText = "#E8F0E8",
+                secondaryText = "#A0B2A0",
+                accent = "#4CAF50",
+                warning = "#FFB74D",
+                error = "#F44336"
+            )
+        )
+    }
+}
 
 enum class DarkThemeMode {
     SYSTEM,
@@ -137,9 +163,17 @@ enum class DarkThemeMode {
     LIGHT
 }
 
+enum class ThemeSelectionMode {
+    AUTOMATIC,
+    MANUAL_PRESET,
+    CUSTOM_COLORS
+}
+
 data class UserThemeSettings(
-    val autoYearThemeEnabled: Boolean = true,
-    val customThemeId: String? = null,
+    val selectionMode: ThemeSelectionMode = ThemeSelectionMode.AUTOMATIC,
+    val manualPresetId: String? = null,
+    val customLightColors: ColorSet? = null,
+    val customDarkColors: ColorSet? = null,
     val darkThemeMode: DarkThemeMode = DarkThemeMode.SYSTEM,
 )
 

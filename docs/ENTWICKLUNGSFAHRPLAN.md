@@ -32,25 +32,16 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
   - Strikte Ersatzband-Referenzrichtung (`CANCELLED` -> Ersatz-Event).
   - Exakte Festivaltagesgrenze `06:00 Uhr` Ortszeit.
 - [x] **Phase 01b.5 – JSON-Schemas und Integration:**
-  - **Teil A (Bestandsanalyse & TDD-RED):** Einbindung von `com.networknt:json-schema-validator:1.0.87`, Erstellung von `JsonSchemaValidator.kt` und `JsonSchemaValidationRegressionTest.kt`.
-  - **Teil B (GREEN & Schema-Härtung):**
-    - Produktive Bereitstellung aller 6 Schemas unter `src/main/resources/schema/` (im APK verifiziert).
-    - Härtung aller 6 Schemas und `JsonSchemaValidator.kt`.
-  - **Teil C1 (Strikte Parser-Integration):**
-    - Einheitlicher strikter Parsingpfad: `JsonSchemaValidator.validateAndGetNode` übergibt geprüften Jackson `JsonNode` direkt an strikte Importfunktionen.
-    - Erstellung von `JsonParserIntegrationTest.kt` mit 19 Integrationstests.
-  - **Teil C2 (Restkorrekturen & Safety):**
-    - Mehrinstanzen-Dateisperre in `CentralIdRegistry`.
-    - Kontrollierter Migrationsabbruch in `FavoritesMigrationHelper`.
-    - `ImportFoundationSafetyTest.kt` (12 Tests).
-  - **Teil C3 & C3.1 (Datenpaket-Validator & Finale Absicherung):**
-    - Produktiver `FestivalDataPackageValidator.kt` für verpflichtende All-or-Nothing-Paketprüfungen mit Prüfsummenpflicht für alle Dateien.
-    - Strikte UTF-8-Dekodierung (`CharacterCodingException`).
-    - Tatsächlicher 2026er Running-Order-Test mit allen 96 Einzelterminen und 58 Künstlern.
-    - `FestivalDataPackageFinalSafetyTest.kt` (12 Tests).
-    - **375 Unit-Tests passed, 100 % GREEN**.
-- [ ] **Phase 01b.6 – Theme- und Medienmodelle:** Erweiterte Fachprüfungen für Medien, Bildlizenzen und Theme-Kontraste.
-- [ ] **Phase 01b.7 – Abschlussprüfung:** Gesamtdokumentation, historische App-Versionsprüfung vor Phase 02 (App-Releases vor Version 1.4.0-alpha.1) und finale Verifikation.
+  - Strikte Schema-Validierung, Mehrinstanzen-Garantie, All-or-Nothing Paketimport.
+- [x] **Phase 01b.6 – Theme- und Medienmodelle:**
+  - WCAG-Kontrastberechnung nach relativer Luminanz (`ThemeValidator.kt`).
+  - Theme-Auswahl- und Prioritätsmodell (`UserThemeSettings` & `resolveActiveTheme`).
+  - Sicheres Standarddesign `ThemePreset.DEFAULT_ROCKHARZ`.
+  - Medien- & Quellenvalidierung mit HTTPS-Pflicht und Unapproved-Status (`MediaValidator.kt`).
+  - Offline-Cache-Modell und kollisionsfreie Cache-Schlüssel (`ImageCacheModels.kt`).
+  - `ThemeValidationTest.kt` (10 Tests) & `MediaValidationTest.kt` (8 Tests).
+  - **393 Unit-Tests passed, 100 % GREEN**.
+- [ ] **Phase 01b.7 – Abschlussprüfung:** Gesamtdokumentation, historische App-Versionsprüfung vor Version 1.4.0-alpha.1 (App-Releases vor v1.4.0-alpha.1) und finale Verifikation.
 
 ---
 
