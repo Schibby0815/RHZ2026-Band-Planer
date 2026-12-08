@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01b.4)
+# Datenarchitektur: Datenmodelle, Stabile IDs & Datenpaketvalidierung (Phase 01b.5)
 
-Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`) sowie das Migrationskonzept für Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`) sowie das Migrationskonzept für Favoriten.
 
 ---
 
@@ -95,28 +95,40 @@ Zur Verhinderung dynamischer Laufzeit-Abweichungen und zur Durchsetzung strikter
 
 ---
 
-## 4. Gehärteter Datenvalidator & Validierungsmodi (`FestivalDataValidator`)
+## 4. Mehrinstanzen-Schutz & Dateisperre im Zentralen Register (`CentralIdRegistry`)
 
-Der Datenvalidator stellt die Integrität aller Festivaldaten sicher und bietet zwei klare Betriebsmodi:
-
-### A. Kompatibilitätsmodus (`strictMode = false`)
-- Ermöglicht das Laden älterer Datenbestände und synthetischer Test-Assets (`festival_2027.json`).
-- Akzeptiert umgekehrte Ersatzband-Referenzrichtungen mit einer Warnung.
-
-### B. Strikter Importmodus (`strictMode = true`)
-- **Strikte Formatierung:** `festivalId` muss exakt `rhz-YYYY` entsprechen (z. B. `rhz-2026`).
-- **Ersatzband-Referenzrichtung:** Ausschließlich `CANCELLED`-Events dürfen `replacedEventId` besitzen (Referenz vom abgesagten Event auf das Ersatz-Event).
-- **Festivaltagesgrenze (06:00 Uhr Ortszeit):**
-  - Vor 06:00 Uhr morgens zählt ein Auftritt zum vorherigen Festivaltag.
-  - Ab exakt 06:00 Uhr zählt er zum neuen Festivaltag.
-  - Auftritte am Tag nach `endDate` ab 06:00 Uhr sind unzulässig.
-- **Datums- & Kalenderjahrkonsistenz:** `startDate` und `endDate` müssen im angegebenen Festivaljahr `yearData.year` liegen.
-- **Pflicht-Registratur:** Erfordert ein geladenes `CentralIdRegistry`. Nicht registrierte Events oder unvollständige Band-Zuordnungen werden abgelehnt.
-- **Running Order Vollständigkeit:** Bei `FULL_RUNNING_ORDER` oder `strictMode` müssen alle aktiven Events (`SCHEDULED`, `SHIFTED`) vollständige Start-/Endzeiten und Bühnen besitzen.
+- **Mehrinstanzen-Dateisperre:** PFAD-basierte Thread-Sperre (`PATH_LOCKS` via `File.canonicalPath`) verhindert Race Conditions zwischen verschiedenen Registry-Instanzen innerhalb desselben Prozesses.
+- **Erhaltsgarantie & Snapshot-Protection:** Veraltete Registry-Snapshots überschreiben nicht einen zwischenzeitlich erweiterten Registerbestand auf dem Datenträger. Neue Einträge vom Datenträger werden automatisch zusammengeführt.
+- **Bestehenden Bestand schützen:** Beschädigte Registry-Dateien werden nicht automatisch überschrieben; normale Speicherung unterscheidet sich von expliziter Neuinitialisierung (`isExplicitReinitialization`).
+- **Schutzgrenzen:**
+  - *Prozessgrenzen:* Die Synchronisierung über `canonicalPath` schützt Threads innerhalb desselben JVM-Prozesses. Für prozessübergreifenden Schutz wären OS-Level File-Locks erforderlich.
+  - *Stromausfälle:* Der atomare Austausch über AtomicMove / POSIX rename und `fd.sync()` gewährleistet Dateiintegrität, schützt jedoch nicht vor Verlust ungespeicherter In-Memory-Änderungen bei plötzlichem Spannungsverlust.
 
 ---
 
-## 5. Kontextbezogene Alarmprüfung (`isEventAlarmSchedulableContextually`)
+## 5. Schema-Sicherheit & Referenzprüfung (`JsonSchemaValidator`)
+
+- **Interne $ref JSON-Pointer:** Bei `$ref` sind ausschließlich interne JSON-Pointer-Referenzen (beginnend mit `#`) erlaubt. Externe oder relative Referenzen werden strikt mit einer `IllegalArgumentException` abgelehnt.
+- **Schema-ID & Metaschema:** Externe/relative `$id`-Attribute sowie unbekannte Metaschemas werden unterbunden.
+- **Einheitliche Kompilierung:** Produktive Schema-Ladelogik und Test-Ladelogik verwenden dieselbe interne Prüf- und Kompilierungsfunktion (`loadSchemaFromJsonString`).
+
+---
+
+## 6. Datenpaket-Validator (`FestivalDataPackageValidator`)
+
+Eigenständige produktive Komponente zur Prüfung vollständiger Festival-Datenpakete vor der Übernahme:
+- **Keine Zustandsänderung (All-or-Nothing):** Liefert entweder ein vollständig verifiziertes Datenpaket (`PackageValidationResult.Success`) oder ein eindeutiges negatives Ergebnis mit konkreten Fehlerursachen (`PackageValidationResult.Error`).
+- **Tatsächlicher SHA-256-Prüfsummenvergleich:** Berechnet die SHA-256-Prüfsumme der Originalbytes ohne vorherige Normalisierung/Deserialisierung und vergleicht das Ergebnis case-insensitiv mit der Manifest-Angabe.
+- **Große Dateien:** Größeneinschränkung vor dem Einlesen großer Dateien (10 MB Limit).
+- **Dateiübergreifende Referenzprüfungen:**
+  - **Manifest:** Schema-Version 1, eindeutige Festivaljahre & Festival-IDs, Vorhandensein des `latestYear`, Konsistenz zwischen Manifest-Eintrag und Jahredaten (Festival-ID, Jahr, Revision).
+  - **Bands & Events:** Eindeutigkeit von Band- und Event-IDs über alle geladenen Jahre, Zuordnung aller Events zu existierenden Bands/Registry-Identitäten.
+  - **Themes:** Eindeutigkeit von Theme-IDs, Referenzprüfung gegen `yearData.themePresetId`, Jahreszuordnung (`festivalYearRef`).
+  - **Changelog:** Eindeutige Änderungs-IDs, Prüfung der Band- und Event-Referenzen.
+
+---
+
+## 7. Kontextbezogene Alarmprüfung (`isEventAlarmSchedulableContextually`)
 
 UI-unabhängige Methode zur Verifizierung der Alarmfähigkeit eines Events:
 - Nutzt die tatsächliche Zeitzone des Festivaljahres (`yearData.timeZone`).
@@ -128,9 +140,10 @@ UI-unabhängige Methode zur Verifizierung der Alarmfähigkeit eines Events:
 
 ---
 
-## 6. Gehärtetes Migrationskonzept (`FavoritesMigrationHelper`)
+## 8. Gehärtetes Migrationskonzept (`FavoritesMigrationHelper`)
 
-- **Vorab-Validierung (`validateActiveMapping` & `validateMappingJson`):** Strikte Prüfung aller 96 Mapping-Einträge vor Konvertierung.
+- **Vorab-Validierung (`validateActiveMapping` & `validateMappingJson`):** Strikte Prüfung aller 96 Mapping-Einträge vor Konvertierung. JSON-Deserialisierung ersetzt keine fehlenden Pflichtfelder durch Standardwerte.
+- **Kontrollierter Migrationsabbruch:** `migrateFavoritesWithMapping` führt eine automatische Validierung durch und bricht bei ungültiger Grundlage mit `IllegalStateException` ab.
 - **Historische Konflikte (Alt-IDs 21 und 24):** Werden bei unbekannter Herkunft nicht automatisch zugeordnet, sondern verbleiben in `conflictingIds` mit beiden Kandidaten in `conflictCandidates`.
 - **Idempotenz:** Mehrfache Ausführung liefert exakt identische Migrationsergebnisse.
 

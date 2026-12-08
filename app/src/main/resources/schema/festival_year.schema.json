@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FestivalYearData",
+  "type": "object",
+  "required": ["festivalId", "year", "name", "timeZone", "programStatus", "bandIds", "eventIds", "dataVersion", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "festivalId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+    "year": { "type": "integer", "minimum": 2026 },
+    "name": { "type": "string", "pattern": "^(?!\\s*$).+" },
+    "startDate": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "endDate": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "timeZone": { "type": "string", "enum": ["Europe/Berlin"] },
+    "programStatus": { "type": "string", "enum": ["ANNOUNCED", "PARTIALLY_SCHEDULED", "FULL_RUNNING_ORDER", "ARCHIVED"] },
+    "bandIds": { "type": "array", "items": { "type": "string" } },
+    "eventIds": { "type": "array", "items": { "type": "string" } },
+    "themePresetId": { "type": ["string", "null"] },
+    "dataVersion": { "type": "integer", "minimum": 1 },
+    "publishedAt": { "type": ["string", "null"] },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sourceId", "sourceName"],
+        "additionalProperties": false,
+        "properties": {
+          "sourceId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "sourceName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "url": { "type": ["string", "null"] },
+          "fetchedAt": { "type": ["string", "null"] },
+          "license": {
+            "type": ["object", "null"],
+            "required": ["licenseName"],
+            "additionalProperties": false,
+            "properties": {
+              "licenseName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+              "spdxId": { "type": ["string", "null"] },
+              "url": { "type": ["string", "null"] },
+              "attributionText": { "type": ["string", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["eventId", "bandId", "festivalId", "type", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "eventId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "bandId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "festivalId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "type": { "type": "string", "enum": ["BAND", "SIGNING"] },
+          "dayDate": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+          "startTime": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$" },
+          "endTime": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$" },
+          "stage": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["ANNOUNCED", "SCHEDULED", "SHIFTED", "CANCELLED"] },
+          "replacedEventId": { "type": ["string", "null"] },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["sourceId", "sourceName"],
+              "additionalProperties": false,
+              "properties": {
+                "sourceId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                "sourceName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                "url": { "type": ["string", "null"] },
+                "fetchedAt": { "type": ["string", "null"] },
+                "license": {
+                  "type": ["object", "null"],
+                  "required": ["licenseName"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "licenseName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                    "spdxId": { "type": ["string", "null"] },
+                    "url": { "type": ["string", "null"] },
+                    "attributionText": { "type": ["string", "null"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

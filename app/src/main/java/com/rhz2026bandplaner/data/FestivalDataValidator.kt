@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
+import java.util.Collections
 import java.util.zip.CRC32
 
 sealed class ValidationResult {
@@ -547,19 +548,19 @@ object FavoritesMigrationHelper {
         return rawName.replace(Regex("\\s*\\(Signing\\)$", RegexOption.IGNORE_CASE), "").trim()
     }
 
-    val centralRegistry: CentralIdRegistry by lazy {
-        Legacy2026IdentitySeed.createCentralIdRegistry()
-    }
+    val centralRegistry: CentralIdRegistry
+        get() = Legacy2026IdentitySeed.createCentralIdRegistry()
 
-    val legacyToNewEventIdMap: Map<String, String> by lazy {
-        Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
-    }
+    val legacyToNewEventIdMap: Map<String, String>
+        get() = Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
 
-    val HISTORICAL_CONFLICT_IDS: Set<String> = setOf("21", "24")
+    val HISTORICAL_CONFLICT_IDS: Set<String> = Collections.unmodifiableSet(setOf("21", "24"))
 
-    val HISTORICAL_CONFLICT_CANDIDATES: Map<String, List<String>> = mapOf(
-        "21" to listOf("evt_rhz_2026_band_dominum_live_1", "evt_rhz_2026_band_haematom_live_1"),
-        "24" to listOf("evt_rhz_2026_band_haematom_live_1", "evt_rhz_2026_band_dominum_live_1"),
+    val HISTORICAL_CONFLICT_CANDIDATES: Map<String, List<String>> = Collections.unmodifiableMap(
+        mapOf(
+            "21" to Collections.unmodifiableList(listOf("evt_rhz_2026_band_dominum_live_1", "evt_rhz_2026_band_haematom_live_1")),
+            "24" to Collections.unmodifiableList(listOf("evt_rhz_2026_band_haematom_live_1", "evt_rhz_2026_band_dominum_live_1")),
+        )
     )
 
     fun validateMappingEntries(entries: List<MappingValidationEntry>): List<String> {
@@ -691,21 +692,80 @@ object FavoritesMigrationHelper {
 
     fun validateMappingJson(array: org.json.JSONArray): List<String> {
         val entries = mutableListOf<MappingValidationEntry>()
+        val missingFieldIssues = mutableListOf<String>()
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
+            if (!obj.has("legacyEventId") || obj.isNull("legacyEventId")) missingFieldIssues.add("Fehlendes Pflichtfeld 'legacyEventId' in JSON-Eintrag $i")
+            if (!obj.has("newEventId") || obj.isNull("newEventId")) missingFieldIssues.add("Fehlendes Pflichtfeld 'newEventId' in JSON-Eintrag $i")
+            if (!obj.has("bandId") || obj.isNull("bandId")) missingFieldIssues.add("Fehlendes Pflichtfeld 'bandId' in JSON-Eintrag $i")
+            if (!obj.has("cleanedArtistName") || obj.isNull("cleanedArtistName")) missingFieldIssues.add("Fehlendes Pflichtfeld 'cleanedArtistName' in JSON-Eintrag $i")
+            if (!obj.has("festivalId") || obj.isNull("festivalId")) missingFieldIssues.add("Fehlendes Pflichtfeld 'festivalId' in JSON-Eintrag $i")
+            if (!obj.has("festivalYear") || obj.isNull("festivalYear")) missingFieldIssues.add("Fehlendes Pflichtfeld 'festivalYear' in JSON-Eintrag $i")
+            if (!obj.has("eventType") || obj.isNull("eventType")) missingFieldIssues.add("Fehlendes Pflichtfeld 'eventType' in JSON-Eintrag $i")
+
             entries.add(
                 MappingValidationEntry(
-                    legacyEventId = obj.optString("legacyEventId"),
-                    newEventId = obj.optString("newEventId"),
-                    bandId = obj.optString("bandId"),
-                    cleanedArtistName = obj.optString("cleanedArtistName"),
-                    festivalId = obj.optString("festivalId", "rhz-2026"),
-                    festivalYear = 2026,
-                    eventTypeStr = obj.optString("eventType", "BAND"),
+                    legacyEventId = if (obj.has("legacyEventId") && !obj.isNull("legacyEventId")) obj.getString("legacyEventId") else "",
+                    newEventId = if (obj.has("newEventId") && !obj.isNull("newEventId")) obj.getString("newEventId") else "",
+                    bandId = if (obj.has("bandId") && !obj.isNull("bandId")) obj.getString("bandId") else "",
+                    cleanedArtistName = if (obj.has("cleanedArtistName") && !obj.isNull("cleanedArtistName")) obj.getString("cleanedArtistName") else "",
+                    festivalId = if (obj.has("festivalId") && !obj.isNull("festivalId")) obj.getString("festivalId") else "",
+                    festivalYear = if (obj.has("festivalYear") && !obj.isNull("festivalYear")) obj.getInt("festivalYear") else -1,
+                    eventTypeStr = if (obj.has("eventType") && !obj.isNull("eventType")) obj.getString("eventType") else "",
                 )
             )
         }
-        return validateMappingEntries(entries)
+        return missingFieldIssues + validateMappingEntries(entries)
+    }
+
+    fun migrateFavoritesWithMapping(
+        legacyFavoriteIds: Set<String>,
+        mappingEntries: List<MappingValidationEntry>,
+        validNewEventIds: Set<String>? = null,
+        isKnown2026Origin: Boolean = false,
+    ): FavoritesMigrationResult {
+        val validationIssues = validateMappingEntries(mappingEntries)
+        if (validationIssues.isNotEmpty()) {
+            throw IllegalStateException("Produktive Favoriten-Migration abgebrochen. Ungültiges Migrationsmapping: ${validationIssues.joinToString("; ")}")
+        }
+        val customMap = mappingEntries.associate { it.legacyEventId to it.newEventId }
+        val canonicalEvents = customMap.values.toSet()
+        val effectiveValidSet = validNewEventIds ?: canonicalEvents
+
+        val migrated = mutableSetOf<String>()
+        val unknown = mutableListOf<String>()
+        val conflicts = mutableListOf<String>()
+        val conflictCandidatesMap = mutableMapOf<String, List<String>>()
+
+        for (legacyId in legacyFavoriteIds) {
+            if (!isKnown2026Origin && HISTORICAL_CONFLICT_IDS.contains(legacyId)) {
+                conflicts.add(legacyId)
+                HISTORICAL_CONFLICT_CANDIDATES[legacyId]?.let { candidates ->
+                    conflictCandidatesMap[legacyId] = candidates
+                }
+                continue
+            }
+
+            val mappedNewId = customMap[legacyId]
+            if (mappedNewId != null) {
+                if (effectiveValidSet.contains(mappedNewId)) {
+                    migrated.add(mappedNewId)
+                } else {
+                    unknown.add(legacyId)
+                }
+            } else if (effectiveValidSet.contains(legacyId)) {
+                migrated.add(legacyId)
+            } else {
+                unknown.add(legacyId)
+            }
+        }
+
+        return FavoritesMigrationResult(
+            migratedFavoriteIds = migrated,
+            unknownIds = unknown,
+            conflictingIds = conflicts,
+            conflictCandidates = conflictCandidatesMap,
+        )
     }
 
     fun migrateFavorites(

@@ -1,8 +1,16 @@
 package com.rhz2026bandplaner.data
 
+import com.fasterxml.jackson.databind.JsonNode
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 
 data class RegisteredBandIdentity(
     val bandId: String,
@@ -25,10 +33,23 @@ data class RegisteredEventIdentity(
     val slotIndex: Int = 1,
 )
 
+data class EventIdentityKey(
+    val festivalId: String,
+    val bandId: String,
+    val type: EventType,
+    val slotIndex: Int,
+)
+
 /**
  * Zentrales, versionierbares Band- und Event-ID-Register ohne Android-Abhängigkeiten.
  * Erfüllt strengste Kollisionserkennung, Unterstützung für interne/externe Quellidentitäten,
  * Konfliktprüfung und vollständige Serialisierbarkeit.
+ *
+ * Schutzgrenzen:
+ * - Prozessgrenzen: Die pfadbasierte Sperre (PATH_LOCKS) synchronisiert Thread-Zugriffe innerhalb derselben JVM-Instanz.
+ *   Für prozessübergreifenden Schutz mehrerer separater OS-Prozesse wären Betriebssystem-File-Locks (FileChannel.lock) nötig.
+ * - Stromausfälle & Abstürze: Der atomare Austausch via AtomicMove und `fd.sync()` schützt die Dateiintegrität
+ *   beim Ersetzen, schützt jedoch nicht vor dem Verlust ungespeicherter In-Memory-Änderungen vor dem Schreibvorgang.
  */
 class CentralIdRegistry(
     private val version: Int = 1,
@@ -45,7 +66,7 @@ class CentralIdRegistry(
             throw IllegalArgumentException("Beschädigtes Register beim Initialisieren: ${validatorIssues.joinToString("; ")}")
         }
         for (b in initialBands) {
-            bandsMap[b.bandId] = b
+            bandsMap[b.bandId] = b.copy(knownAliases = Collections.unmodifiableList(ArrayList(b.knownAliases)))
         }
         for (e in initialEvents) {
             eventsMap[e.eventId] = e
@@ -86,7 +107,7 @@ class CentralIdRegistry(
                 (!internalSourceKey.isNullOrBlank() && band.internalSourceKey == internalSourceKey)
         }.distinctBy { it.bandId }
 
-        // Widersprüchliche Identitäten prüfen (Test A, B, M)
+        // Widersprüchliche Identitäten prüfen
         if (idMatches.size > 1) {
             return RegisteredBandIdentity(
                 bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
@@ -96,7 +117,7 @@ class CentralIdRegistry(
                 musicBrainzId = musicBrainzId,
                 spotifyId = spotifyId,
                 wikidataId = wikidataId,
-                knownAliases = listOf(cleanName),
+                knownAliases = Collections.unmodifiableList(listOf(cleanName)),
                 requiresManualReview = true,
                 reviewReason = "Widersprüchliche externe/interne Identitäten erkannt (gleicher Datensatz matcht unterschiedliche Bestandskunden)",
             )
@@ -119,20 +140,20 @@ class CentralIdRegistry(
                     musicBrainzId = musicBrainzId,
                     spotifyId = spotifyId,
                     wikidataId = wikidataId,
-                    knownAliases = listOf(cleanName),
+                    knownAliases = Collections.unmodifiableList(listOf(cleanName)),
                     requiresManualReview = true,
                     reviewReason = "Widersprüchliche Identitäten innerhalb eines bekannten Datensatzes.",
                 )
             }
 
-            val newAliases = if (!match.knownAliases.contains(cleanName) && !match.canonicalName.equals(cleanName, ignoreCase = true)) {
+            val newAliasesList = if (!match.knownAliases.contains(cleanName) && !match.canonicalName.equals(cleanName, ignoreCase = true)) {
                 match.knownAliases + cleanName
             } else {
                 match.knownAliases
             }
 
             val updated = match.copy(
-                knownAliases = newAliases,
+                knownAliases = Collections.unmodifiableList(ArrayList(newAliasesList)),
                 musicBrainzId = match.musicBrainzId ?: musicBrainzId,
                 spotifyId = match.spotifyId ?: spotifyId,
                 wikidataId = match.wikidataId ?: wikidataId,
@@ -163,7 +184,7 @@ class CentralIdRegistry(
                 musicBrainzId = musicBrainzId,
                 spotifyId = spotifyId,
                 wikidataId = wikidataId,
-                knownAliases = listOf(cleanName),
+                knownAliases = Collections.unmodifiableList(listOf(cleanName)),
                 requiresManualReview = true,
                 reviewReason = "Gleichnamiger Name gefunden, aber keine eindeutige Identitätszuordnung möglich.",
             )
@@ -187,7 +208,7 @@ class CentralIdRegistry(
             musicBrainzId = musicBrainzId,
             spotifyId = spotifyId,
             wikidataId = wikidataId,
-            knownAliases = listOf(cleanName),
+            knownAliases = Collections.unmodifiableList(listOf(cleanName)),
             requiresManualReview = false,
         )
 
@@ -237,12 +258,109 @@ class CentralIdRegistry(
         return newEvent
     }
 
-    fun getAllBands(): List<RegisteredBandIdentity> = bandsMap.values.toList()
-    fun getAllEvents(): List<RegisteredEventIdentity> = eventsMap.values.toList()
+    fun getAllBands(): List<RegisteredBandIdentity> {
+        return Collections.unmodifiableList(
+            bandsMap.values.map {
+                it.copy(knownAliases = Collections.unmodifiableList(ArrayList(it.knownAliases)))
+            }
+        )
+    }
+
+    fun getAllEvents(): List<RegisteredEventIdentity> {
+        return Collections.unmodifiableList(eventsMap.values.toList())
+    }
+
     fun getVersion(): Int = version
 
-    fun saveToFile(file: File) {
-        file.writeText(toJsonString(), Charsets.UTF_8)
+    @Synchronized
+    fun saveToFile(file: File, isExplicitReinitialization: Boolean = false) {
+        synchronized(getPathLock(file)) {
+            if (file.exists() && file.isFile && file.length() > 0L) {
+                val existingText = try {
+                    file.readText(Charsets.UTF_8)
+                } catch (e: Exception) {
+                    throw IOException("Bestehende Registry-Datei '${file.absolutePath}' konnte nicht gelesen werden: ${e.message}", e)
+                }
+
+                val diskRegistry = try {
+                    fromJsonString(existingText)
+                } catch (e: Exception) {
+                    if (!isExplicitReinitialization) {
+                        throw IllegalStateException("Beschädigte bestehende Registry-Datei '${file.absolutePath}' darf nicht automatisch überschrieben werden: ${e.message}", e)
+                    } else {
+                        null
+                    }
+                }
+
+                if (diskRegistry != null && !isExplicitReinitialization) {
+                    for (diskBand in diskRegistry.getAllBands()) {
+                        val localBand = bandsMap[diskBand.bandId]
+                        if (localBand == null) {
+                            bandsMap[diskBand.bandId] = diskBand
+                        } else if (localBand != diskBand) {
+                            val mbContradiction = !localBand.musicBrainzId.isNullOrBlank() && !diskBand.musicBrainzId.isNullOrBlank() && localBand.musicBrainzId != diskBand.musicBrainzId
+                            val spContradiction = !localBand.spotifyId.isNullOrBlank() && !diskBand.spotifyId.isNullOrBlank() && localBand.spotifyId != diskBand.spotifyId
+                            val intContradiction = !localBand.internalSourceKey.isNullOrBlank() && !diskBand.internalSourceKey.isNullOrBlank() && localBand.internalSourceKey != diskBand.internalSourceKey
+                            if (mbContradiction || spContradiction || intContradiction) {
+                                throw IllegalStateException("Widersprüchliche Registry-Identität auf dem Datenträger für Band '${diskBand.bandId}'.")
+                            }
+                        }
+                    }
+                    for (diskEvent in diskRegistry.getAllEvents()) {
+                        val localEvent = eventsMap[diskEvent.eventId]
+                        if (localEvent == null) {
+                            eventsMap[diskEvent.eventId] = diskEvent
+                        } else if (localEvent != diskEvent) {
+                            throw IllegalStateException("Widersprüchliche Event-Identität auf dem Datenträger für Event '${diskEvent.eventId}'.")
+                        }
+                    }
+                }
+            }
+
+            val currentBands = bandsMap.values.toList()
+            val currentEvents = eventsMap.values.toList()
+
+            val validatorIssues = detectCorruptedState(currentBands, currentEvents)
+            if (validatorIssues.isNotEmpty()) {
+                throw IllegalStateException("CentralIdRegistry ist beschädigt und kann nicht gespeichert werden: ${validatorIssues.joinToString("; ")}")
+            }
+
+            val jsonString = toJsonString()
+            val (schemaResult, _) = JsonSchemaValidator.validateAndGetNode(jsonString, SchemaType.ID_REGISTRY)
+            if (!schemaResult.isValid) {
+                val details = schemaResult.errors.joinToString("; ") { "${it.path}: ${it.message}" }
+                throw IllegalStateException("JSON-Schema-Validierung fehlgeschlagen vor dem Schreiben: $details")
+            }
+
+            val targetDir = file.absoluteFile.parentFile ?: File(".")
+            if (!targetDir.exists()) {
+                if (!targetDir.mkdirs()) {
+                    throw IOException("Zielverzeichnis konnte nicht erstellt werden: ${targetDir.absolutePath}")
+                }
+            }
+
+            val tempFile = File.createTempFile("id_registry_", ".tmp", targetDir)
+            try {
+                FileOutputStream(tempFile).use { fos ->
+                    fos.write(jsonString.toByteArray(Charsets.UTF_8))
+                    fos.flush()
+                    fos.fd.sync()
+                }
+
+                Files.move(
+                    tempFile.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (e: AtomicMoveNotSupportedException) {
+                if (tempFile.exists()) tempFile.delete()
+                throw IllegalStateException("Atomares Verschieben wird auf diesem Dateisystem nicht unterstützt.", e)
+            } catch (e: Exception) {
+                if (tempFile.exists()) tempFile.delete()
+                throw IOException("Fehler beim atomaren Ersetzen der Registry-Datei '${file.absolutePath}': ${e.message}", e)
+            }
+        }
     }
 
     fun toJsonString(): String {
@@ -287,6 +405,12 @@ class CentralIdRegistry(
     }
 
     companion object {
+        private val PATH_LOCKS = ConcurrentHashMap<String, Any>()
+
+        fun getPathLock(file: File): Any {
+            return PATH_LOCKS.computeIfAbsent(file.canonicalPath) { Any() }
+        }
+
         fun detectCorruptedState(bands: List<RegisteredBandIdentity>, events: List<RegisteredEventIdentity>): List<String> {
             val issues = mutableListOf<String>()
             val bandIdsSeen = mutableSetOf<String>()
@@ -295,42 +419,62 @@ class CentralIdRegistry(
             val spIdsSeen = mutableSetOf<String>()
             val wdIdsSeen = mutableSetOf<String>()
             val intKeysSeen = mutableSetOf<String>()
-            val logicalEventsSeen = mutableSetOf<String>()
+            val logicalEventsSeen = mutableSetOf<EventIdentityKey>()
             val validBandIds = bands.map { it.bandId }.toSet()
 
             for (b in bands) {
                 if (b.bandId.isBlank()) issues.add("Band mit leerer ID gefunden.")
+                if (b.canonicalName.isBlank()) issues.add("Band '${b.bandId}' hat leeren kanonischen Namen.")
+                if (b.bandId.startsWith("conflict_")) issues.add("Reservierte Konflikt-ID '${b.bandId}' im persistenten Bestand gefunden.")
                 if (bandIdsSeen.contains(b.bandId)) issues.add("Doppelte Band-ID '${b.bandId}' im Register.")
                 bandIdsSeen.add(b.bandId)
 
-                if (!b.musicBrainzId.isNullOrBlank()) {
-                    if (mbIdsSeen.contains(b.musicBrainzId)) issues.add("Doppelte MusicBrainz-ID '${b.musicBrainzId}' bei mehreren Bands.")
-                    mbIdsSeen.add(b.musicBrainzId)
+                val cleanMbId = b.musicBrainzId?.trim()
+                val cleanSpId = b.spotifyId?.trim()
+                val cleanWdId = b.wikidataId?.trim()
+                val cleanIntKey = b.internalSourceKey?.trim()
+
+                val hasAnyId = !cleanIntKey.isNullOrBlank() || !cleanMbId.isNullOrBlank() ||
+                    !cleanSpId.isNullOrBlank() || !cleanWdId.isNullOrBlank()
+
+                if (!hasAnyId) {
+                    issues.add("Band '${b.bandId}' hat keinen internen oder externen Identitätsschlüssel.")
                 }
-                if (!b.spotifyId.isNullOrBlank()) {
-                    if (spIdsSeen.contains(b.spotifyId)) issues.add("Doppelte Spotify-ID '${b.spotifyId}' bei mehreren Bands.")
-                    spIdsSeen.add(b.spotifyId)
+
+                if (!cleanMbId.isNullOrBlank()) {
+                    if (mbIdsSeen.contains(cleanMbId)) issues.add("Doppelte MusicBrainz-ID '$cleanMbId' bei mehreren Bands.")
+                    mbIdsSeen.add(cleanMbId)
                 }
-                if (!b.wikidataId.isNullOrBlank()) {
-                    if (wdIdsSeen.contains(b.wikidataId)) issues.add("Doppelte Wikidata-ID '${b.wikidataId}' bei mehreren Bands.")
-                    wdIdsSeen.add(b.wikidataId)
+                if (!cleanSpId.isNullOrBlank()) {
+                    if (spIdsSeen.contains(cleanSpId)) issues.add("Doppelte Spotify-ID '$cleanSpId' bei mehreren Bands.")
+                    spIdsSeen.add(cleanSpId)
                 }
-                if (!b.internalSourceKey.isNullOrBlank()) {
-                    if (intKeysSeen.contains(b.internalSourceKey)) issues.add("Doppelter interner Schlüssel '${b.internalSourceKey}' bei mehreren Bands.")
-                    intKeysSeen.add(b.internalSourceKey)
+                if (!cleanWdId.isNullOrBlank()) {
+                    if (wdIdsSeen.contains(cleanWdId)) issues.add("Doppelte Wikidata-ID '$cleanWdId' bei mehreren Bands.")
+                    wdIdsSeen.add(cleanWdId)
+                }
+                if (!cleanIntKey.isNullOrBlank()) {
+                    if (intKeysSeen.contains(cleanIntKey)) issues.add("Doppelter interner Schlüssel '$cleanIntKey' bei mehreren Bands.")
+                    intKeysSeen.add(cleanIntKey)
                 }
             }
 
             for (e in events) {
                 if (e.eventId.isBlank()) issues.add("Event mit leerer ID gefunden.")
+                if (e.eventId.startsWith("conflict_")) issues.add("Reservierte Konflikt-ID '${e.eventId}' im persistenten Bestand gefunden.")
                 if (eventIdsSeen.contains(e.eventId)) issues.add("Doppelte Event-ID '${e.eventId}' im Register.")
                 eventIdsSeen.add(e.eventId)
 
-                val logicalKey = "${e.festivalId.lowercase()}_${e.bandId}_${e.type.name}_${e.slotIndex}"
-                if (logicalEventsSeen.contains(logicalKey)) {
-                    issues.add("Doppelte logische Event-Identität ($logicalKey) im Register.")
+                val identityKey = EventIdentityKey(
+                    festivalId = e.festivalId.lowercase(),
+                    bandId = e.bandId,
+                    type = e.type,
+                    slotIndex = e.slotIndex
+                )
+                if (logicalEventsSeen.contains(identityKey)) {
+                    issues.add("Doppelte logische Event-Identität ($identityKey) im Register.")
                 }
-                logicalEventsSeen.add(logicalKey)
+                logicalEventsSeen.add(identityKey)
 
                 if (!validBandIds.contains(e.bandId)) {
                     issues.add("Event '${e.eventId}' referenziert nicht existierende Band-ID '${e.bandId}'.")
@@ -339,7 +483,7 @@ class CentralIdRegistry(
                     issues.add("Event '${e.eventId}' hat leere Festival-ID.")
                 }
                 if (e.slotIndex < 1) {
-                    issues.add("Event '${e.eventId}' hat ungültigen Slot-Index < 1.")
+                    issues.add("Event '${e.eventId}' hat ungültigen Slot-Index ${e.slotIndex} < 1.")
                 }
             }
 
@@ -347,53 +491,65 @@ class CentralIdRegistry(
         }
 
         fun loadFromFile(file: File): CentralIdRegistry {
+            if (!file.exists()) {
+                throw IllegalArgumentException("Registry-Datei '${file.absolutePath}' existiert nicht.")
+            }
             return fromJsonString(file.readText(Charsets.UTF_8))
         }
 
         fun fromJsonString(jsonString: String): CentralIdRegistry {
-            val root = JSONObject(jsonString)
-            val verObj = root.get("version") // Throws JSONException if missing
-            if (verObj !is Int) {
-                throw IllegalArgumentException("Nicht ganzzahlige Version muss abgelehnt werden.")
+            val (schemaResult, jsonNode) = JsonSchemaValidator.validateAndGetNode(jsonString, SchemaType.ID_REGISTRY)
+            if (!schemaResult.isValid || jsonNode == null) {
+                val errorDetails = schemaResult.errors.joinToString("; ") { "${it.path}: ${it.message}" }
+                if (errorDetails.contains("version")) {
+                    throw IllegalArgumentException("Nicht unterstützte Registerversion: Schema-Validierungsfehler ($errorDetails)")
+                }
+                throw IllegalArgumentException("Beschädigtes Register beim Laden: Schema-Validierungsfehler ($errorDetails)")
             }
-            val ver = verObj
-            if (ver != 1) {
-                throw IllegalArgumentException("Nicht unterstützte Registerversion: $ver")
+
+            val version = jsonNode.get("version").asInt()
+            if (version != 1) {
+                throw IllegalArgumentException("Nicht unterstützte Registerversion: $version")
             }
 
             val bandsList = mutableListOf<RegisteredBandIdentity>()
-            val bandsArray = root.getJSONArray("bands")
-            for (i in 0 until bandsArray.length()) {
-                val obj = bandsArray.getJSONObject(i)
-                bandsList.add(
-                    RegisteredBandIdentity(
-                        bandId = obj.getString("bandId"),
-                        canonicalName = obj.getString("canonicalName"),
-                        countryCode = if (obj.has("countryCode")) obj.getString("countryCode") else null,
-                        internalSourceKey = if (obj.has("internalSourceKey")) obj.getString("internalSourceKey") else null,
-                        musicBrainzId = if (obj.has("musicBrainzId")) obj.getString("musicBrainzId") else null,
-                        spotifyId = if (obj.has("spotifyId")) obj.getString("spotifyId") else null,
-                        wikidataId = if (obj.has("wikidataId")) obj.getString("wikidataId") else null,
-                        knownAliases = (0 until (obj.optJSONArray("knownAliases")?.length() ?: 0)).map { obj.getJSONArray("knownAliases").getString(it) },
-                        requiresManualReview = obj.optBoolean("requiresManualReview", false),
-                        reviewReason = if (obj.has("reviewReason")) obj.getString("reviewReason") else null,
-                    ),
-                )
+            val bandsArrayNode = jsonNode.get("bands")
+            if (bandsArrayNode != null && bandsArrayNode.isArray) {
+                bandsArrayNode.forEach { bObj ->
+                    val aliases = mutableListOf<String>()
+                    bObj.get("knownAliases")?.forEach { aliases.add(it.asText()) }
+
+                    bandsList.add(
+                        RegisteredBandIdentity(
+                            bandId = bObj.get("bandId").asText(),
+                            canonicalName = bObj.get("canonicalName").asText(),
+                            countryCode = bObj.get("countryCode")?.takeIf { !it.isNull }?.asText(),
+                            internalSourceKey = bObj.get("internalSourceKey")?.takeIf { !it.isNull }?.asText(),
+                            musicBrainzId = bObj.get("musicBrainzId")?.takeIf { !it.isNull }?.asText(),
+                            spotifyId = bObj.get("spotifyId")?.takeIf { !it.isNull }?.asText(),
+                            wikidataId = bObj.get("wikidataId")?.takeIf { !it.isNull }?.asText(),
+                            knownAliases = Collections.unmodifiableList(ArrayList(aliases)),
+                            requiresManualReview = bObj.get("requiresManualReview")?.asBoolean() ?: false,
+                            reviewReason = bObj.get("reviewReason")?.takeIf { !it.isNull }?.asText(),
+                        )
+                    )
+                }
             }
 
             val eventsList = mutableListOf<RegisteredEventIdentity>()
-            val eventsArray = root.getJSONArray("events")
-            for (i in 0 until eventsArray.length()) {
-                val obj = eventsArray.getJSONObject(i)
-                eventsList.add(
-                    RegisteredEventIdentity(
-                        eventId = obj.getString("eventId"),
-                        festivalId = obj.getString("festivalId"),
-                        bandId = obj.getString("bandId"),
-                        type = EventType.valueOf(obj.getString("type")),
-                        slotIndex = obj.optInt("slotIndex", 1),
-                    ),
-                )
+            val eventsArrayNode = jsonNode.get("events")
+            if (eventsArrayNode != null && eventsArrayNode.isArray) {
+                eventsArrayNode.forEach { eObj ->
+                    eventsList.add(
+                        RegisteredEventIdentity(
+                            eventId = eObj.get("eventId").asText(),
+                            festivalId = eObj.get("festivalId").asText(),
+                            bandId = eObj.get("bandId").asText(),
+                            type = EventType.valueOf(eObj.get("type").asText()),
+                            slotIndex = eObj.get("slotIndex").asInt(),
+                        )
+                    )
+                }
             }
 
             val issues = detectCorruptedState(bandsList, eventsList)
@@ -401,7 +557,7 @@ class CentralIdRegistry(
                 throw IllegalArgumentException("Beschädigtes Register beim Laden: ${issues.joinToString("; ")}")
             }
 
-            return CentralIdRegistry(version = ver, initialBands = bandsList, initialEvents = eventsList)
+            return CentralIdRegistry(version = version, initialBands = bandsList, initialEvents = eventsList)
         }
     }
 }

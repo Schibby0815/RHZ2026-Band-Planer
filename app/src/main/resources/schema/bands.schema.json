@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BandsCatalog",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["bandId", "name"],
+    "additionalProperties": false,
+    "properties": {
+      "bandId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+      "name": { "type": "string", "pattern": "^(?!\\s*$).+" },
+      "alternativeNames": { "type": "array", "items": { "type": "string" } },
+      "country": { "type": ["string", "null"] },
+      "countryCode": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$" },
+      "foundedYear": { "type": ["integer", "null"], "minimum": 1500 },
+      "genre": { "type": ["string", "null"] },
+      "subgenres": { "type": "array", "items": { "type": "string" } },
+      "description": { "type": ["string", "null"] },
+      "trivia": { "type": ["string", "null"] },
+      "spotifyUrl": { "type": ["string", "null"] },
+      "spotifyId": { "type": ["string", "null"] },
+      "musicBrainzId": { "type": ["string", "null"] },
+      "wikidataId": { "type": ["string", "null"] },
+      "logoUrl": { "type": ["string", "null"] },
+      "images": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["imageId", "url"],
+          "additionalProperties": false,
+          "properties": {
+            "imageId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+            "imageType": { "type": "string", "enum": ["LOGO", "PHOTO", "BANNER"] },
+            "url": { "type": "string", "pattern": "^(?!\\s*$).+" },
+            "caption": { "type": ["string", "null"] },
+            "author": { "type": ["string", "null"] },
+            "sourceUrl": { "type": ["string", "null"] },
+            "checksum": { "type": ["string", "null"] },
+            "license": {
+              "type": ["object", "null"],
+              "required": ["licenseName"],
+              "additionalProperties": false,
+              "properties": {
+                "licenseName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                "spdxId": { "type": ["string", "null"] },
+                "url": { "type": ["string", "null"] },
+                "attributionText": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      },
+      "sources": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["sourceId", "sourceName"],
+          "additionalProperties": false,
+          "properties": {
+            "sourceId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+            "sourceName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+            "url": { "type": ["string", "null"] },
+            "fetchedAt": { "type": ["string", "null"] },
+            "license": {
+              "type": ["object", "null"],
+              "required": ["licenseName"],
+              "additionalProperties": false,
+              "properties": {
+                "licenseName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                "spdxId": { "type": ["string", "null"] },
+                "url": { "type": ["string", "null"] },
+                "attributionText": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

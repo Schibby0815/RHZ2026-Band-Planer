@@ -272,14 +272,14 @@ object Legacy2026IdentitySeed {
         "sig_40" to "evt_rhz_2026_band_danko_jones_sig_1"
     )
 
-    val BANDS: List<RegisteredBandIdentity> = Collections.unmodifiableList(ArrayList(RAW_BANDS))
+    val BANDS: List<RegisteredBandIdentity> = Collections.unmodifiableList(RAW_BANDS.map { it.copy(knownAliases = Collections.unmodifiableList(ArrayList(it.knownAliases))) })
     val EVENTS: List<RegisteredEventIdentity> = Collections.unmodifiableList(ArrayList(RAW_EVENTS))
     val LEGACY_TO_NEW_EVENT_ID_MAP: Map<String, String> = Collections.unmodifiableMap(LinkedHashMap(RAW_MAP))
 
     fun createCentralIdRegistry(): CentralIdRegistry {
         return CentralIdRegistry(
             version = 1,
-            initialBands = ArrayList(BANDS),
+            initialBands = BANDS.map { it.copy(knownAliases = Collections.unmodifiableList(ArrayList(it.knownAliases))) },
             initialEvents = ArrayList(EVENTS)
         )
     }

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "bandIdRegistry": {
+    "heavysaurus": "band_heavysaurus",
+    "soulbound": "band_soulbound",
+    "grabenschlampen": "band_grabenschlampen"
+  },
+  "eventIdRegistry": {
+    "rhz-2026_band_heavysaurus_BAND_1": "evt_rhz_2026_band_heavysaurus_live_1",
+    "rhz-2026_band_heavysaurus_SIGNING_1": "evt_rhz_2026_band_heavysaurus_sig_1"
+  }
+}

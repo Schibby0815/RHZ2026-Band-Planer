@@ -18,6 +18,8 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - [x] Entwurf der neuen Kotlin-Datenklassen (`Band`, `FestivalEvent`, `FestivalYearData`, `ChangeLogEntry`).
 - [x] Trennung von zeitloser Band-Entität und zeitgebundenem Festival-Event.
 - [x] Definition der stabilen ID-Konventionen (`band_heavysaurus`, `evt_rhz_2026_band_heavysaurus_live_1`).
+- [x] **Phase 01b.1 – Zentrales ID-Register (`CentralIdRegistry.kt`):**
+  - Eindeutigkeit und Zuordnung von Künstler- und Event-Identitäten.
 - [x] **Phase 01b.2 – Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`):**
   - Persistenzschicht `AlarmIdStorage` mit `SharedPreferencesBackend`.
   - Speicher-Validierung (`validateRawStorageMap`) und Prozess-Sperre (`lockedStorageIds`).
@@ -26,23 +28,35 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
   - Strikte Mapping-Validierung vor Migration.
   - Behandlung historischer Konflikte (Alt-IDs 21 und 24).
 - [x] **Phase 01b.4 – Datenvalidator, strikter Importmodus & kontextbezogene Alarmberechtigung:**
-  - Härtung von `FestivalDataValidator.validate`: Unterstützung für Kompatibilitätsmodus (`strictMode = false`) und Strikten Importmodus (`strictMode = true`).
-  - Strikte Ersatzband-Referenzrichtung (Ausschließlich `CANCELLED`-Events besitzen `replacedEventId`).
-  - Exakte Festivaltagesgrenze `06:00 Uhr` Ortszeit; Zeitbereichsprüfung für Start- und Endzeiten.
-  - Anforderung geladener `CentralIdRegistry`-Bestände im `strictMode`.
-  - Kontextbezogene Alarmprüfung `isEventAlarmSchedulableContextually` unter Nutzung der tatsächlichen Zeitzone (`timeZone`), DST-Umstellungstests und Zukunftsprüfung.
-  - 57 Regressionstests in `FestivalDataValidatorRegressionTest.kt` und 10 Tests in `FestivalDataValidatorImportSafetyTest.kt` (**220 Unit-Tests passed**, 13 Alt-Testdateien mit identischen SHA-256-Prüfsummen).
-- [ ] **Phase 01b.5 – JSON-Schemas:** Bestandsanalyse aller 6 Schemas, Anforderungsmatrix und Bibliotheks-Empfehlung.
-- [ ] **Phase 01b.6 – TDD-RED Schema-Validierung:** Erstellung fehlschlagender Schema-Tests für unvollständige, fehlerhafte und inkonsistente Feeds.
-- [ ] **Phase 01b.7 – JSON-Schema-Integration & Verifikation:** Einbindung der Schema-Bibliothek, produktiver Validator und fehlerfreie Testsuite.
+  - Härtung von `FestivalDataValidator.validate`: Kompatibilitätsmodus (`strictMode = false`) und Strikter Importmodus (`strictMode = true`).
+  - Strikte Ersatzband-Referenzrichtung (`CANCELLED` -> Ersatz-Event).
+  - Exakte Festivaltagesgrenze `06:00 Uhr` Ortszeit.
+- [x] **Phase 01b.5 – JSON-Schemas und Integration:**
+  - **Teil A (Bestandsanalyse & TDD-RED):** Einbindung von `com.networknt:json-schema-validator:1.0.87`, Erstellung von `JsonSchemaValidator.kt` und `JsonSchemaValidationRegressionTest.kt`.
+  - **Teil B (GREEN & Schema-Härtung):**
+    - Produktive Bereitstellung aller 6 Schemas unter `src/main/resources/schema/` (im APK verifiziert).
+    - Härtung aller 6 Schemas und `JsonSchemaValidator.kt`.
+  - **Teil C1 (Strikte Parser-Integration):**
+    - Einheitlicher strikter Parsingpfad: `JsonSchemaValidator.validateAndGetNode` übergibt geprüften Jackson `JsonNode` direkt an strikte Importfunktionen.
+    - Erstellung von `JsonParserIntegrationTest.kt` mit 19 Integrationstests.
+  - **Teil C2 (Restkorrekturen & Safety):**
+    - Mehrinstanzen-Dateisperre in `CentralIdRegistry`.
+    - Kontrollierter Migrationsabbruch in `FavoritesMigrationHelper`.
+    - `ImportFoundationSafetyTest.kt` (12 Tests).
+  - **Teil C3 (Datenpaket-Validator & Abschluss):**
+    - Produktiver `FestivalDataPackageValidator.kt` für All-or-Nothing-Paketprüfungen.
+    - Tatsächlicher SHA-256-Prüfsummenvergleich der Originalbytes.
+    - `FestivalDataPackageValidatorTest.kt` (21 Tests).
+    - **363 Unit-Tests passed, 100 % GREEN**.
+- [ ] **Phase 01b.6 – Theme- und Medienmodelle:** Erweiterte Fachprüfungen für Medien, Bildlizenzen und Theme-Kontraste.
+- [ ] **Phase 01b.7 – Abschlussprüfung:** Gesamtdokumentation, historische Favoritenprüfung vor Phase 02 und finale Verifikation.
 
 ---
 
 ### Phase 02 – Lokale JSON-Datenquelle & Favoriten-Migration
 - Umstellung der bisherigen festen Liste `rockharz2026Bands` auf lokale JSON-Assets (`festival_data_2026.json`).
-- Implementierung eines Kotlin JSON-Parsers.
+- Strikte Parsing-Anbindung über `JsonSchemaValidator` und `JsonDataParserValidator`.
 - Verlustfreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema nach Freigabe der historischen Prüfung.
-- Unit-Tests für JSON-Parsing, Validierung und Migration.
 
 ---
 
