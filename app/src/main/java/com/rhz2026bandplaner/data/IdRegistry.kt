@@ -31,7 +31,7 @@ data class RegisteredEventIdentity(
  * Konfliktprüfung und vollständige Serialisierbarkeit.
  */
 class CentralIdRegistry(
-    private var version: Int = 1,
+    private val version: Int = 1,
     initialBands: List<RegisteredBandIdentity> = emptyList(),
     initialEvents: List<RegisteredEventIdentity> = emptyList(),
 ) {
@@ -39,6 +39,7 @@ class CentralIdRegistry(
     private val eventsMap = mutableMapOf<String, RegisteredEventIdentity>()
 
     init {
+        require(version == 1) { "Nicht unterstützte Registerversion: $version" }
         val validatorIssues = detectCorruptedState(initialBands, initialEvents)
         if (validatorIssues.isNotEmpty()) {
             throw IllegalArgumentException("Beschädigtes Register beim Initialisieren: ${validatorIssues.joinToString("; ")}")
@@ -64,16 +65,29 @@ class CentralIdRegistry(
         val cleanName = name.trim()
         val cleanCountry = countryCode?.trim()?.uppercase()
 
-        // 1. Suche nach verifizierten externen & internen IDs
-        val mbMatch = if (!musicBrainzId.isNullOrBlank()) bandsMap.values.find { it.musicBrainzId == musicBrainzId } else null
-        val spMatch = if (!spotifyId.isNullOrBlank()) bandsMap.values.find { it.spotifyId == spotifyId } else null
-        val wdMatch = if (!wikidataId.isNullOrBlank()) bandsMap.values.find { it.wikidataId == wikidataId } else null
-        val intMatch = if (!internalSourceKey.isNullOrBlank()) bandsMap.values.find { it.internalSourceKey == internalSourceKey } else null
+        val hasAnyId = !internalSourceKey.isNullOrBlank() || !musicBrainzId.isNullOrBlank() ||
+            !spotifyId.isNullOrBlank() || !wikidataId.isNullOrBlank()
 
-        val matchedBands = listOfNotNull(mbMatch, spMatch, wdMatch, intMatch).distinctBy { it.bandId }
+        if (!hasAnyId) {
+            return RegisteredBandIdentity(
+                bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
+                canonicalName = cleanName,
+                countryCode = cleanCountry,
+                requiresManualReview = true,
+                reviewReason = "Band ohne verifizierte externe ID oder interne Identität angelegt."
+            )
+        }
+
+        // 1. Suche nach verifizierten externen & internen IDs
+        val idMatches = bandsMap.values.filter { band ->
+            (!musicBrainzId.isNullOrBlank() && band.musicBrainzId == musicBrainzId) ||
+                (!spotifyId.isNullOrBlank() && band.spotifyId == spotifyId) ||
+                (!wikidataId.isNullOrBlank() && band.wikidataId == wikidataId) ||
+                (!internalSourceKey.isNullOrBlank() && band.internalSourceKey == internalSourceKey)
+        }.distinctBy { it.bandId }
 
         // Widersprüchliche Identitäten prüfen (Test A, B, M)
-        if (matchedBands.size > 1) {
+        if (idMatches.size > 1) {
             return RegisteredBandIdentity(
                 bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
                 canonicalName = cleanName,
@@ -88,8 +102,45 @@ class CentralIdRegistry(
             )
         }
 
-        if (matchedBands.size == 1) {
-            return updateAliasesAndReturn(matchedBands.first(), cleanName)
+        if (idMatches.size == 1) {
+            val match = idMatches.first()
+
+            val contradictsMb = !musicBrainzId.isNullOrBlank() && !match.musicBrainzId.isNullOrBlank() && match.musicBrainzId != musicBrainzId
+            val contradictsSp = !spotifyId.isNullOrBlank() && !match.spotifyId.isNullOrBlank() && match.spotifyId != spotifyId
+            val contradictsWd = !wikidataId.isNullOrBlank() && !match.wikidataId.isNullOrBlank() && match.wikidataId != wikidataId
+            val contradictsInt = !internalSourceKey.isNullOrBlank() && !match.internalSourceKey.isNullOrBlank() && match.internalSourceKey != internalSourceKey
+
+            if (contradictsMb || contradictsSp || contradictsWd || contradictsInt) {
+                return RegisteredBandIdentity(
+                    bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
+                    canonicalName = cleanName,
+                    countryCode = cleanCountry,
+                    internalSourceKey = internalSourceKey,
+                    musicBrainzId = musicBrainzId,
+                    spotifyId = spotifyId,
+                    wikidataId = wikidataId,
+                    knownAliases = listOf(cleanName),
+                    requiresManualReview = true,
+                    reviewReason = "Widersprüchliche Identitäten innerhalb eines bekannten Datensatzes.",
+                )
+            }
+
+            val newAliases = if (!match.knownAliases.contains(cleanName) && !match.canonicalName.equals(cleanName, ignoreCase = true)) {
+                match.knownAliases + cleanName
+            } else {
+                match.knownAliases
+            }
+
+            val updated = match.copy(
+                knownAliases = newAliases,
+                musicBrainzId = match.musicBrainzId ?: musicBrainzId,
+                spotifyId = match.spotifyId ?: spotifyId,
+                wikidataId = match.wikidataId ?: wikidataId,
+                internalSourceKey = match.internalSourceKey ?: internalSourceKey,
+                countryCode = match.countryCode ?: cleanCountry,
+            )
+            bandsMap[updated.bandId] = updated
+            return updated
         }
 
         // 2. Namens- / Alias-Suche
@@ -98,21 +149,24 @@ class CentralIdRegistry(
                 band.knownAliases.any { alias -> alias.equals(cleanName, ignoreCase = true) }
         }
 
-        val isDifferentIdentity = (!musicBrainzId.isNullOrBlank() && nameMatches.any { it.musicBrainzId != null && it.musicBrainzId != musicBrainzId }) ||
-            (!spotifyId.isNullOrBlank() && nameMatches.any { it.spotifyId != null && it.spotifyId != spotifyId }) ||
-            (!wikidataId.isNullOrBlank() && nameMatches.any { it.wikidataId != null && it.wikidataId != wikidataId }) ||
-            (!internalSourceKey.isNullOrBlank() && nameMatches.any { it.internalSourceKey != null && it.internalSourceKey != internalSourceKey })
+        val conflictingNameMatches = nameMatches.filter { match ->
+            val hasDifferentIntKey = !internalSourceKey.isNullOrBlank() && !match.internalSourceKey.isNullOrBlank() && internalSourceKey != match.internalSourceKey
+            !hasDifferentIntKey
+        }
 
-        if (nameMatches.size == 1 && !isDifferentIdentity && (!musicBrainzId.isNullOrBlank() || !spotifyId.isNullOrBlank() || !wikidataId.isNullOrBlank() || !internalSourceKey.isNullOrBlank())) {
-            val match = nameMatches.first()
-            if (countryCode == null || match.countryCode == null || match.countryCode.equals(countryCode, ignoreCase = true)) {
-                return updateAliasesAndReturn(match, cleanName)
-            }
-        } else if (nameMatches.size == 1 && !isDifferentIdentity && musicBrainzId.isNullOrBlank() && spotifyId.isNullOrBlank() && wikidataId.isNullOrBlank() && internalSourceKey.isNullOrBlank()) {
-            val match = nameMatches.first()
-            if (countryCode == null || match.countryCode == null || match.countryCode.equals(countryCode, ignoreCase = true)) {
-                return match
-            }
+        if (conflictingNameMatches.isNotEmpty()) {
+            return RegisteredBandIdentity(
+                bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
+                canonicalName = cleanName,
+                countryCode = cleanCountry,
+                internalSourceKey = internalSourceKey,
+                musicBrainzId = musicBrainzId,
+                spotifyId = spotifyId,
+                wikidataId = wikidataId,
+                knownAliases = listOf(cleanName),
+                requiresManualReview = true,
+                reviewReason = "Gleichnamiger Name gefunden, aber keine eindeutige Identitätszuordnung möglich.",
+            )
         }
 
         // 3. Neue ID vergeben mit absolut kollisionsfreier Inkrementierung
@@ -125,13 +179,6 @@ class CentralIdRegistry(
             candidateId = "${baseSlug}_$counter"
         }
 
-        val requiresReview = nameMatches.isNotEmpty() || (musicBrainzId.isNullOrBlank() && spotifyId.isNullOrBlank() && wikidataId.isNullOrBlank() && internalSourceKey.isNullOrBlank())
-        val reviewReason = if (nameMatches.isNotEmpty()) {
-            "Gleichnamiger Name '$cleanName' gefunden; da keine verifizierte externe ID vorlag oder eine andere interne ID genutzt wurde, als neue eigenständige Band mit Prüfbedarf angelegt."
-        } else {
-            "Band ohne verifizierte externe ID angelegt."
-        }
-
         val newBand = RegisteredBandIdentity(
             bandId = candidateId,
             canonicalName = cleanName,
@@ -141,22 +188,11 @@ class CentralIdRegistry(
             spotifyId = spotifyId,
             wikidataId = wikidataId,
             knownAliases = listOf(cleanName),
-            requiresManualReview = requiresReview,
-            reviewReason = reviewReason,
+            requiresManualReview = false,
         )
 
         bandsMap[candidateId] = newBand
         return newBand
-    }
-
-    private fun updateAliasesAndReturn(existing: RegisteredBandIdentity, newName: String): RegisteredBandIdentity {
-        val updated = if (!existing.knownAliases.contains(newName) && !existing.canonicalName.equals(newName, ignoreCase = true)) {
-            existing.copy(knownAliases = existing.knownAliases + newName)
-        } else {
-            existing
-        }
-        bandsMap[updated.bandId] = updated
-        return updated
     }
 
     @Synchronized
@@ -166,7 +202,9 @@ class CentralIdRegistry(
         type: EventType,
         slotIndex: Int = 1,
     ): RegisteredEventIdentity {
-        require(bandsMap.containsKey(bandId)) { "Event kann nicht für nicht existierende bandId '$bandId' registriert werden." }
+        require(festivalId.isNotBlank()) { "Leere Festival-ID muss abgelehnt werden." }
+        require(bandsMap.containsKey(bandId)) { "Unbekannte Band-ID muss abgelehnt werden" }
+        require(slotIndex >= 1) { "Negativer Slot-Index oder Slot-Index 0 muss abgelehnt werden." }
 
         val existing = eventsMap.values.find {
             it.festivalId.equals(festivalId, ignoreCase = true) &&
@@ -181,11 +219,11 @@ class CentralIdRegistry(
 
         val generatedEventId = StableIdGenerator.generateEventId(festivalId, bandId, type, slotIndex)
         var candidateEventId = generatedEventId
-        var counter = slotIndex
+        var counter = 1
 
         while (eventsMap.containsKey(candidateEventId)) {
             counter++
-            candidateEventId = StableIdGenerator.generateEventId(festivalId, bandId, type, counter)
+            candidateEventId = "${generatedEventId}_$counter"
         }
 
         val newEvent = RegisteredEventIdentity(
@@ -193,7 +231,7 @@ class CentralIdRegistry(
             festivalId = festivalId,
             bandId = bandId,
             type = type,
-            slotIndex = counter,
+            slotIndex = slotIndex,
         )
         eventsMap[candidateEventId] = newEvent
         return newEvent
@@ -297,6 +335,12 @@ class CentralIdRegistry(
                 if (!validBandIds.contains(e.bandId)) {
                     issues.add("Event '${e.eventId}' referenziert nicht existierende Band-ID '${e.bandId}'.")
                 }
+                if (e.festivalId.isBlank()) {
+                    issues.add("Event '${e.eventId}' hat leere Festival-ID.")
+                }
+                if (e.slotIndex < 1) {
+                    issues.add("Event '${e.eventId}' hat ungültigen Slot-Index < 1.")
+                }
             }
 
             return issues
@@ -308,8 +352,12 @@ class CentralIdRegistry(
 
         fun fromJsonString(jsonString: String): CentralIdRegistry {
             val root = JSONObject(jsonString)
-            val ver = root.optInt("version", 1)
-            if (ver > 1) {
+            val verObj = root.get("version") // Throws JSONException if missing
+            if (verObj !is Int) {
+                throw IllegalArgumentException("Nicht ganzzahlige Version muss abgelehnt werden.")
+            }
+            val ver = verObj
+            if (ver != 1) {
                 throw IllegalArgumentException("Nicht unterstützte Registerversion: $ver")
             }
 

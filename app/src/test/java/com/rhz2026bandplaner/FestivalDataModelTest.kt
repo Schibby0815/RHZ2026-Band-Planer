@@ -156,15 +156,22 @@ class FestivalDataModelTest {
         assertTrue(b3.bandId != b4.bandId)
     }
 
-    @Test
-    fun testG_repeatedUnclarifiedImports_doNotCreateExtraProductiveBands() {
-        val registry = CentralIdRegistry()
-        registry.getOrRegisterBand("Ambiguous", countryCode = "DE")
-        val r2 = registry.getOrRegisterBand("Ambiguous", countryCode = "DE")
+@Test
+fun testG_repeatedUnclarifiedImports_doNotCreateExtraProductiveBands() {
+    val registry = CentralIdRegistry()
 
-        assertEquals(1, registry.getAllBands().size)
-        assertTrue(r2.requiresManualReview)
-    }
+    val r1 = registry.getOrRegisterBand(
+        "Ambiguous", countryCode = "DE"
+    )
+    assertTrue(r1.requiresManualReview)
+    assertEquals(0, registry.getAllBands().size)
+
+    val r2 = registry.getOrRegisterBand(
+        "Ambiguous", countryCode = "DE"
+    )
+    assertTrue(r2.requiresManualReview)
+    assertEquals(0, registry.getAllBands().size)
+}
 
     @Test
     fun testH_duplicateExternalIdsInSavedRegistry_areRejected() {
@@ -279,6 +286,156 @@ class FestivalDataModelTest {
 
         assertEquals(e1.eventId, reQuery1.eventId)
         assertEquals(e2.eventId, reQuery2.eventId)
+    }
+
+    // --- Historische Regressionstests (Phase 01b.1) ---
+
+    @Test
+    fun historicalTest1_slugCollision() {
+        val registry = CentralIdRegistry()
+
+        val bandA = registry.getOrRegisterBand("Metal-Warriors", internalSourceKey = "test:metal-a")
+        val bandB = registry.getOrRegisterBand("Metal Warriors", internalSourceKey = "test:metal-b")
+
+        assertFalse(bandA.requiresManualReview)
+        assertFalse(bandB.requiresManualReview)
+        assertEquals(2, registry.getAllBands().size)
+        assertTrue(bandA.bandId != bandB.bandId)
+
+        val bandARepeat = registry.getOrRegisterBand("Metal-Warriors", internalSourceKey = "test:metal-a")
+        val bandBRepeat = registry.getOrRegisterBand("Metal Warriors", internalSourceKey = "test:metal-b")
+
+        assertEquals(bandA.bandId, bandARepeat.bandId)
+        assertEquals(bandB.bandId, bandBRepeat.bandId)
+    }
+
+    @Test
+    fun historicalTest2_identicalNamesSameCountryDifferentIds() {
+        val registry = CentralIdRegistry()
+
+        val band1 = registry.getOrRegisterBand("Alpha", countryCode = "DE", internalSourceKey = "int1", musicBrainzId = "mb_1")
+        val band2 = registry.getOrRegisterBand("Alpha", countryCode = "DE", internalSourceKey = "int2", musicBrainzId = "mb_2")
+
+        assertEquals(2, registry.getAllBands().size)
+        assertTrue(band1.bandId != band2.bandId)
+        assertNotNull(registry.getAllBands().find { it.bandId == band1.bandId })
+        assertNotNull(registry.getAllBands().find { it.bandId == band2.bandId })
+    }
+
+    @Test
+    fun historicalTest3_nameChangeWithSameExternalId() {
+        val registry = CentralIdRegistry()
+
+        val initial = registry.getOrRegisterBand("Old Band Name", musicBrainzId = "mb_12345")
+        val updated = registry.getOrRegisterBand("New Band Name", musicBrainzId = "mb_12345")
+
+        assertEquals(1, registry.getAllBands().size)
+        assertEquals(initial.bandId, updated.bandId)
+        assertTrue(updated.knownAliases.contains("New Band Name"))
+        assertTrue(updated.knownAliases.contains("Old Band Name") || updated.canonicalName == "Old Band Name")
+    }
+
+    @Test
+    fun historicalTest4_multipleConcertsAndSigningsInSameYear() {
+        val registry = CentralIdRegistry()
+        val band = registry.getOrRegisterBand("Band X", musicBrainzId = "mb_x")
+
+        val concert1 = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.BAND, 1)
+        val concert2 = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.BAND, 2)
+        val signing1 = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.SIGNING, 1)
+        val signing2 = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.SIGNING, 2)
+
+        val eventIds = setOf(concert1.eventId, concert2.eventId, signing1.eventId, signing2.eventId)
+        assertEquals(4, eventIds.size)
+        
+        assertEquals(EventType.BAND, concert1.type)
+        assertEquals(1, concert1.slotIndex)
+        assertEquals(EventType.BAND, concert2.type)
+        assertEquals(2, concert2.slotIndex)
+        assertEquals(EventType.SIGNING, signing1.type)
+        assertEquals(1, signing1.slotIndex)
+        assertEquals(EventType.SIGNING, signing2.type)
+        assertEquals(2, signing2.slotIndex)
+
+        val signing2Repeat = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.SIGNING, 2)
+        val signing1Repeat = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.SIGNING, 1)
+        val concert2Repeat = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.BAND, 2)
+        val concert1Repeat = registry.getOrRegisterEvent("rhz-2027", band.bandId, EventType.BAND, 1)
+
+        assertEquals(concert1.eventId, concert1Repeat.eventId)
+        assertEquals(concert2.eventId, concert2Repeat.eventId)
+        assertEquals(signing1.eventId, signing1Repeat.eventId)
+        assertEquals(signing2.eventId, signing2Repeat.eventId)
+        
+        assertEquals(4, registry.getAllEvents().size)
+    }
+
+    @Test
+    fun historicalTest5_replacementBand() {
+        val registry = CentralIdRegistry()
+
+        val original = registry.getOrRegisterBand("Original Band", internalSourceKey = "int_orig")
+        val replacement = registry.getOrRegisterBand("Replacement Band", internalSourceKey = "int_repl")
+
+        val evtOriginal = registry.getOrRegisterEvent("rhz-2027", original.bandId, EventType.BAND, 1)
+        val evtReplacement = registry.getOrRegisterEvent("rhz-2027", replacement.bandId, EventType.BAND, 1)
+
+        assertTrue(original.bandId != replacement.bandId)
+        assertTrue(evtOriginal.eventId != evtReplacement.eventId)
+        assertEquals(original.bandId, evtOriginal.bandId)
+        assertEquals(replacement.bandId, evtReplacement.bandId)
+
+        assertEquals(2, registry.getAllEvents().size)
+
+        assertEquals(
+            evtOriginal,
+            registry.getAllEvents().single {
+                it.eventId == evtOriginal.eventId
+            }
+        )
+
+        assertEquals(
+            evtReplacement,
+            registry.getAllEvents().single {
+                it.eventId == evtReplacement.eventId
+            }
+        )
+    }
+
+    @Test
+    fun historicalTest6_corruptedRegistryJsonWithDuplicateBandIds() {
+        val corruptedJson = """
+            {
+              "version": 1,
+              "bands": [
+                { "bandId": "band_dup", "canonicalName": "Dup 1", "internalSourceKey": "int1" },
+                { "bandId": "band_dup", "canonicalName": "Dup 2", "internalSourceKey": "int2" }
+              ],
+              "events": []
+            }
+        """.trimIndent()
+
+        try {
+            CentralIdRegistry.fromJsonString(corruptedJson)
+            org.junit.Assert.fail("Sollte Exception werfen!")
+        } catch (e: IllegalArgumentException) {
+            // Success
+        }
+    }
+
+    @Test
+    fun historicalTest7_reimportingExactSameVerifiedIdentities() {
+        val registry = CentralIdRegistry()
+
+        val band1 = registry.getOrRegisterBand("Verifiziert", musicBrainzId = "mb_verified")
+        
+        for (i in 1..10) {
+            val bandRepeat = registry.getOrRegisterBand("Verifiziert", musicBrainzId = "mb_verified")
+            assertEquals(band1.bandId, bandRepeat.bandId)
+            assertEquals(1, registry.getAllBands().size)
+            assertFalse(bandRepeat.requiresManualReview)
+            assertEquals("mb_verified", bandRepeat.musicBrainzId)
+        }
     }
 
     // --- Task 2: FavoritesMigrationHelper Tests ---
@@ -418,5 +575,124 @@ class FestivalDataModelTest {
         val theme2027 = themes.find { it.themeId == "theme_rockharz_2027" }
         assertNotNull(theme2027)
         assertEquals("#FDF8F5", theme2027!!.lightColors.background)
+    }
+
+    @Test
+    fun jsonSchemaValidation_detectsInvalidJson() {
+        val invalidManifestJson = """
+            {
+              "schemaVersion": 0,
+              "latestYear": 2027
+            }
+        """.trimIndent()
+
+        try {
+            JsonDataParserValidator.parseManifest(invalidManifestJson)
+            assertTrue("Sollte fehlschlagen bei fehlendem Pflichtfeld 'years'", false)
+        } catch (e: Exception) {
+            assertTrue(e is org.json.JSONException || e is IllegalArgumentException)
+        }
+
+        val invalidBandJson = """
+            [
+              {
+                "name": "Band Without BandId"
+              }
+            ]
+        """.trimIndent()
+
+        try {
+            JsonDataParserValidator.parseBands(invalidBandJson)
+            assertTrue("Sollte fehlschlagen bei fehlender bandId", false)
+        } catch (e: Exception) {
+            assertTrue(e is org.json.JSONException || e is IllegalArgumentException)
+        }
+    }
+
+    @Test
+    fun favoritesMigrationHelper_collectsUnknownIds_andIsIdempotent() {
+        val mixedIds = setOf("1", "unknown_legacy_999", "evt_rhz_2026_band_heavysaurus_live_1")
+        val result1 = FavoritesMigrationHelper.migrateFavorites(mixedIds)
+
+        assertFalse(result1.isFullySuccessful)
+        assertEquals(1, result1.unknownIds.size)
+        assertEquals("unknown_legacy_999", result1.unknownIds.first())
+        assertTrue(result1.migratedFavoriteIds.contains("evt_rhz_2026_band_heavysaurus_live_1"))
+
+        val result2 = FavoritesMigrationHelper.migrateFavorites(result1.migratedFavoriteIds)
+        assertEquals(result1.migratedFavoriteIds, result2.migratedFavoriteIds)
+    }
+
+    @Test
+    fun validator_detectsDuplicateBandIds() {
+        val duplicateBand = Band(bandId = "band_heavysaurus", name = "Heavysaurus 2")
+        val bands = listOf(testBand1, duplicateBand)
+        val events = emptyList<FestivalEvent>()
+
+        val result = FestivalDataValidator.validate(testYear2027, bands, events)
+
+        assertTrue(result is ValidationResult.Error)
+        val errors = (result as ValidationResult.Error).errors
+        assertTrue(errors.any { it.contains("Doppelte Band-ID") })
+    }
+
+    @Test
+    fun incompleteEvents_areValid_butNotAlarmEligible() {
+        val incompleteEvent = FestivalEvent(
+            eventId = "evt_announced",
+            bandId = "band_heavysaurus",
+            festivalId = "rhz-2027",
+            status = EventStatus.ANNOUNCED,
+        )
+
+        val result = FestivalDataValidator.validate(testYear2027, listOf(testBand1), listOf(incompleteEvent))
+        assertTrue(result is ValidationResult.Success)
+
+        assertFalse(incompleteEvent.isAlarmEligible)
+    }
+
+    @Test
+    fun midnightEvents_handledCorrectly() {
+        val midnightConcert = FestivalEvent(
+            eventId = "evt_midnight",
+            bandId = "band_soulbound",
+            festivalId = "rhz-2027",
+            startTime = LocalDateTime.of(2027, 7, 7, 23, 45),
+            endTime = LocalDateTime.of(2027, 7, 8, 0, 30),
+            status = EventStatus.SCHEDULED,
+        )
+
+        val result = FestivalDataValidator.validate(testYear2027, listOf(testBand2), listOf(midnightConcert))
+        assertTrue(result is ValidationResult.Success)
+        assertTrue(midnightConcert.isAlarmEligible)
+    }
+
+    @Test
+    fun replacementBands_getUniqueIds_noAutoTransfer() {
+        val originalBand = Band(bandId = "band_old", name = "Old Band")
+        val replacementBand = Band(bandId = "band_new", name = "Replacement Band")
+
+        val cancelledEvent = FestivalEvent(
+            eventId = "evt_rhz-2027_old_live_1",
+            bandId = "band_old",
+            festivalId = "rhz-2027",
+            status = EventStatus.CANCELLED,
+        )
+        val replacementEvent = FestivalEvent(
+            eventId = "evt_rhz-2027_new_live_1",
+            bandId = "band_new",
+            festivalId = "rhz-2027",
+            status = EventStatus.SCHEDULED,
+            replacedEventId = "evt_rhz-2027_old_live_1",
+        )
+
+        val result = FestivalDataValidator.validate(
+            testYear2027,
+            listOf(originalBand, replacementBand),
+            listOf(cancelledEvent, replacementEvent),
+        )
+        assertTrue(result is ValidationResult.Success)
+        assertTrue(cancelledEvent.eventId != replacementEvent.eventId)
+        assertTrue(cancelledEvent.bandId != replacementEvent.bandId)
     }
 }
