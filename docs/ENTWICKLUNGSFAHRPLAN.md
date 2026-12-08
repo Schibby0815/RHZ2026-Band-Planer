@@ -9,7 +9,6 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 ### Phase 00 – Projektvorbereitung & Architekturgrundlagen (1.4.0-alpha.1)
 - [x] Ausgangsstand sichern & Feature-Branch `feature/festival-years-dynamic-data` erstellen.
 - [x] Versionserhöhung auf `1.4.0-alpha.1` (`versionCode = 15`).
-- [x] Analyse der bestehenden Architektur.
 - [x] Erstellung der verbindlichen Vorgaben: `ANFORDERUNGEN.md`, `ENTWICKLUNGSFAHRPLAN.md`, `DATENARCHITEKTUR.md`, `ENTWICKLUNGSSTATUS.md`, `TESTPLAN.md`.
 - [x] Ausführen der bestehenden Unit-Tests & Debug-Build.
 
@@ -17,22 +16,23 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ### Phase 01 – Datenmodell und ID-Struktur (1.4.0-alpha.2)
 - [x] Entwurf der neuen Kotlin-Datenklassen (`Band`, `FestivalEvent`, `FestivalYearData`, `ChangeLogEntry`).
-- [x] Trennung von zeitloser Band-Entität (Name, Genre, Beschreibung, Bilder) und zeitgebundenem Festival-Event (Tages-Slot, Bühne, Start-/Endzeit, Typ).
-- [x] Definition der stabilen ID-Konventionen (z. B. `band_heavysaurus`, `evt_2026_heavysaurus_live`).
-- [x] Bereitstellung von Schemadateien und Daten-Validatoren (`FestivalDataValidator`).
+- [x] Trennung von zeitloser Band-Entität und zeitgebundenem Festival-Event.
+- [x] Definition der stabilen ID-Konventionen (`band_heavysaurus`, `evt_rhz_2026_band_heavysaurus_live_1`).
 - [x] **Phase 01b.2 – Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`):**
-  - Entkopplung der Persistenzlogik über `AlarmIdStorage` und `SharedPreferencesBackend`.
-  - Vollständige Validierung des Speichers vor Lese- und Schreibzugriffen (`validateRawStorageMap`).
-  - Ablehnung beschädigter Speicherstände ohne automatisches Überschreiben.
-  - Sichere Handhabung unklarer Schreibfehler durch dauerhafte Prozess-Sperre (`lockedStorageIds`).
-  - Vollständige Speicherisolation zwischen flüchtigem In-Memory-Register und persistentem Speicher.
-  - Umfangreiche automatisierte Test-Suites (106 Unit-Tests passed).
+  - Persistenzschicht `AlarmIdStorage` mit `SharedPreferencesBackend`.
+  - Speicher-Validierung (`validateRawStorageMap`) und Prozess-Sperre (`lockedStorageIds`).
 - [x] **Phase 01b.3 – Gezielte Fehlerkorrektur & Favoriten-Migration:**
-  - Fester, unveränderlicher Identitätsbestand (`Legacy2026IdentitySeed.kt`) mit 58 Künstleridentitäten und 96 Event-Identitäten.
-  - Strikte Mapping-Validierung vor jeder Migration mit Abbruch bei Fehlern (`IllegalStateException`).
-  - Behandlung historischer Konflikte (Alt-IDs `21` und `24`) ohne automatische Zuordnung bei unbekannter Herkunft (`migrateLegacyUserFavorites`).
-  - Erhalt unveränderlicher Prüfsummen für alle 11 unberührten Testdateien; 153 Unit-Tests passed (`--rerun-tasks`).
-- [ ] **Phase 01b.4 – Datenvalidator & erweiterte Integritätsprüfungen:** Weiterer Ausbau der Validierungs- & Parsinglogik für dynamische JSON-Feeds.
+  - Fester Identitätsbestand (`Legacy2026IdentitySeed.kt`) mit 58 Bands und 96 Events.
+  - Strikte Mapping-Validierung vor Migration.
+  - Behandlung historischer Konflikte (Alt-IDs 21 und 24).
+- [x] **Phase 01b.4 – Datenvalidator, strikter Importmodus & kontextbezogene Alarmberechtigung:**
+  - Härtung von `FestivalDataValidator.validate`: Unterstützung für Kompatibilitätsmodus (`strictMode = false`) und Strikten Importmodus (`strictMode = true`).
+  - Strikte Ersatzband-Referenzrichtung (Ausschließlich `CANCELLED`-Events besitzen `replacedEventId`).
+  - Exakte Festivaltagesgrenze `06:00 Uhr` Ortszeit; Zeitbereichsprüfung für Start- und Endzeiten.
+  - Anforderung geladener `CentralIdRegistry`-Bestände im `strictMode`.
+  - Kontextbezogene Alarmprüfung `isEventAlarmSchedulableContextually` unter Nutzung der tatsächlichen Zeitzone (`timeZone`), DST-Umstellungstests und Zukunftsprüfung.
+  - 43 Regressionstests in `FestivalDataValidatorRegressionTest.kt` (**210 Unit-Tests passed**, 12 Alt-Testdateien mit identischen SHA-256-Prüfsummen).
+- [ ] **Phase 01b.5 – JSON-Schemas:** Bereitstellung formaler JSON-Schema-Dateien zur Validierung dynamischer Feeds.
 
 ---
 

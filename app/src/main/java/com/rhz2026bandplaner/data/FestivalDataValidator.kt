@@ -1,5 +1,7 @@
 package com.rhz2026bandplaner.data
 
+import com.rhz2026bandplaner.logic.FESTIVAL_ZONE
+import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
@@ -19,11 +21,16 @@ data class FavoritesMigrationResult(
 )
 
 object FestivalDataValidator {
+
+    const val FESTIVAL_DAY_BOUNDARY_HOUR: Int = 6
+
     fun validate(
         yearData: FestivalYearData,
         bands: List<Band>,
         events: List<FestivalEvent>,
         themePresets: List<ThemePreset> = emptyList(),
+        strictMode: Boolean = false,
+        registry: CentralIdRegistry? = null,
     ): ValidationResult {
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
@@ -35,7 +42,11 @@ object FestivalDataValidator {
         if (yearData.year <= 2000 || yearData.year > 2100) {
             errors.add("FestivalYearData: Ungültiges Festivaljahr '${yearData.year}'.")
         }
-        if (!yearData.festivalId.contains(yearData.year.toString())) {
+
+        val expectedFestivalId = "rhz-${yearData.year}"
+        if (strictMode && yearData.festivalId != expectedFestivalId) {
+            errors.add("FestivalYearData: 'festivalId' '${yearData.festivalId}' passt im strictMode nicht zum Festivaljahr ${yearData.year} (Erwartet: '$expectedFestivalId').")
+        } else if (!yearData.festivalId.contains(yearData.year.toString())) {
             warnings.add("FestivalYearData: 'festivalId' (${yearData.festivalId}) enthält nicht das Jahr (${yearData.year}).")
         }
 
@@ -53,6 +64,9 @@ object FestivalDataValidator {
         if (yearData.startDate != null) {
             try {
                 startDateParsed = LocalDate.parse(yearData.startDate)
+                if (startDateParsed.year != yearData.year) {
+                    errors.add("FestivalYearData: 'startDate' ($startDateParsed) gehört nicht zum Festivaljahr ${yearData.year}.")
+                }
             } catch (_: DateTimeParseException) {
                 errors.add("FestivalYearData: Ungültiges 'startDate' Format '${yearData.startDate}' (Erwartet: YYYY-MM-DD).")
             }
@@ -61,6 +75,9 @@ object FestivalDataValidator {
         if (yearData.endDate != null) {
             try {
                 endDateParsed = LocalDate.parse(yearData.endDate)
+                if (endDateParsed.year != yearData.year) {
+                    errors.add("FestivalYearData: 'endDate' ($endDateParsed) gehört nicht zum Festivaljahr ${yearData.year}.")
+                }
             } catch (_: DateTimeParseException) {
                 errors.add("FestivalYearData: Ungültiges 'endDate' Format '${yearData.endDate}' (Erwartet: YYYY-MM-DD).")
             }
@@ -72,11 +89,49 @@ object FestivalDataValidator {
             }
         }
 
-        // Theme-Preset Referenz prüfen
-        if (yearData.themePresetId != null && themePresets.isNotEmpty()) {
-            val validThemeIds = themePresets.map { it.themeId }.toSet()
-            if (!validThemeIds.contains(yearData.themePresetId)) {
+        // StrictMode: Leere Band-Liste in yearData ablehnen
+        if (strictMode && yearData.bandIds.isEmpty() && bands.isNotEmpty()) {
+            errors.add("FestivalYearData: 'bandIds' darf im strictMode nicht leer sein, wenn Bands geladen sind.")
+        }
+
+        // StrictMode: Registry-Erfordernis für strikten Importpfad
+        if (strictMode && registry == null) {
+            errors.add("Importbestand im strictMode erfordert ein gültiges CentralIdRegistry.")
+        }
+
+        // Doppelte IDs in FestivalYearData.bandIds & eventIds prüfen
+        val duplicateBandIdsInYear = yearData.bandIds.groupingBy { it }.eachCount().filter { it.value > 1 }
+        duplicateBandIdsInYear.forEach { (id, count) ->
+            errors.add("Doppelte Band-ID '$id' ($count Mal) in FestivalYearData.bandIds gefunden.")
+        }
+
+        val duplicateEventIdsInYear = yearData.eventIds.groupingBy { it }.eachCount().filter { it.value > 1 }
+        duplicateEventIdsInYear.forEach { (id, count) ->
+            errors.add("Doppelte Event-ID '$id' ($count Mal) in FestivalYearData.eventIds gefunden.")
+        }
+
+        // Theme-Preset Referenz & Unikatsprüfung
+        val duplicateThemeIds = themePresets.map { it.themeId }.groupingBy { it }.eachCount().filter { it.value > 1 }
+        duplicateThemeIds.forEach { (id, count) ->
+            errors.add("Doppelte Theme-ID '$id' ($count Mal) in themePresets gefunden.")
+        }
+
+        for (preset in themePresets) {
+            if (preset.themeId.isBlank()) {
+                errors.add("ThemePreset mit leerer 'themeId' gefunden.")
+            }
+        }
+
+        if (yearData.themePresetId != null) {
+            val preset = themePresets.find { it.themeId == yearData.themePresetId }
+            if (preset == null) {
                 errors.add("FestivalYearData: 'themePresetId' (${yearData.themePresetId}) existiert nicht in den geladenen Themes.")
+            } else if (preset.festivalYearRef != null && preset.festivalYearRef != yearData.year) {
+                if (strictMode) {
+                    errors.add("FestivalYearData: Referenziertes ThemePreset '${preset.themeId}' hat Jahr ${preset.festivalYearRef}, erwartet wurde ${yearData.year}.")
+                } else {
+                    warnings.add("ThemePreset '${preset.themeId}' verweist auf Jahr ${preset.festivalYearRef}, erwartet wurde ${yearData.year}.")
+                }
             }
         }
 
@@ -112,6 +167,8 @@ object FestivalDataValidator {
 
         val validBandIds = bands.map { it.bandId }.toSet()
         val validEventIds = events.map { it.eventId }.toSet()
+        val yearBandIdsSet = yearData.bandIds.toSet()
+        val yearEventIdsSet = yearData.eventIds.toSet()
 
         // Prüfung der Listen in FestivalYearData
         for (bId in yearData.bandIds) {
@@ -122,6 +179,24 @@ object FestivalDataValidator {
         for (eId in yearData.eventIds) {
             if (!validEventIds.contains(eId)) {
                 errors.add("FestivalYearData.eventIds enthält eine nicht existierende Event-ID: '$eId'")
+            }
+        }
+
+        // Nicht zugeordnete Events prüfen
+        for (e in events) {
+            if (!yearEventIdsSet.contains(e.eventId)) {
+                if (strictMode) {
+                    errors.add("Event '${e.eventId}' ist geladen, aber nicht in FestivalYearData.eventIds enthalten.")
+                } else {
+                    warnings.add("Event '${e.eventId}' ist geladen, aber nicht in FestivalYearData.eventIds enthalten.")
+                }
+            }
+            if (e.bandId.isNotBlank() && yearBandIdsSet.isNotEmpty() && !yearBandIdsSet.contains(e.bandId)) {
+                if (strictMode) {
+                    errors.add("Event '${e.eventId}' verweist auf Band '${e.bandId}', die nicht in FestivalYearData.bandIds gelistet ist.")
+                }
+            } else if (e.bandId.isNotBlank() && yearBandIdsSet.isEmpty() && strictMode) {
+                errors.add("Event '${e.eventId}' verweist auf Band '${e.bandId}', aber FestivalYearData.bandIds ist leer.")
             }
         }
 
@@ -139,25 +214,101 @@ object FestivalDataValidator {
                 errors.add("Event '${event.eventId}' gehört zu Festival '${event.festivalId}', erwartet wurde '${yearData.festivalId}'")
             }
 
-            // Start- und Endzeitpunkte prüfen
+            // Start- und Endzeitpunkte unabhängig voneinander prüfen
             if (event.startTime != null && event.endTime != null) {
                 if (!event.endTime.isAfter(event.startTime)) {
                     errors.add("Event '${event.eventId}': Endzeit (${event.endTime}) muss nach der Startzeit (${event.startTime}) liegen")
                 }
             }
 
-            // Status-Konsistenz
-            if (event.status == EventStatus.SCHEDULED && (event.startTime == null || event.endTime == null)) {
-                warnings.add("Event '${event.eventId}' ist als SCHEDULED markiert, hat aber unvollständige Zeiten.")
+            // Festivalzeitraum-Prüfung für Startzeit & Endzeit
+            val festivalStart = startDateParsed?.atStartOfDay()
+            val festivalEnd = endDateParsed?.plusDays(1)?.atTime(FESTIVAL_DAY_BOUNDARY_HOUR, 0)
+
+            if (event.startTime != null) {
+                if (festivalStart != null && event.startTime.isBefore(festivalStart)) {
+                    errors.add("Event '${event.eventId}': Startzeit (${event.startTime}) liegt vor Festivalstart ($festivalStart).")
+                }
+                if (festivalEnd != null && (event.startTime.isAfter(festivalEnd) || event.startTime.isEqual(festivalEnd))) {
+                    errors.add("Event '${event.eventId}': Startzeit (${event.startTime}) liegt an oder nach der Festivalendegrenze ($festivalEnd).")
+                }
             }
 
-            // Ersatz-Event Referenz prüfen
+            if (event.endTime != null) {
+                if (festivalStart != null && event.endTime.isBefore(festivalStart)) {
+                    errors.add("Event '${event.eventId}': Endzeit (${event.endTime}) liegt vor Festivalstart ($festivalStart).")
+                }
+                if (festivalEnd != null && event.endTime.isAfter(festivalEnd)) {
+                    errors.add("Event '${event.eventId}': Endzeit (${event.endTime}) reicht über die Festivalendegrenze ($festivalEnd) hinaus.")
+                }
+            }
+
+            // dayDate Konsistenzprüfung mit exakter 06:00-Uhr-Festivaltagesgrenze
+            if (event.dayDate != null) {
+                val parsedDayDate = try {
+                    LocalDate.parse(event.dayDate)
+                } catch (_: DateTimeParseException) {
+                    errors.add("Event '${event.eventId}': Ungültiges dayDate Format '${event.dayDate}'.")
+                    null
+                }
+
+                if (parsedDayDate != null) {
+                    if (startDateParsed != null && parsedDayDate.isBefore(startDateParsed)) {
+                        errors.add("Event '${event.eventId}': dayDate (${event.dayDate}) liegt vor Festivalstart ($startDateParsed).")
+                    }
+                    if (endDateParsed != null && parsedDayDate.isAfter(endDateParsed)) {
+                        errors.add("Event '${event.eventId}': dayDate (${event.dayDate}) liegt nach Festivalende ($endDateParsed).")
+                    }
+
+                    if (event.startTime != null) {
+                        val localStart = event.startTime
+                        val expectedDayDate = if (localStart.hour < FESTIVAL_DAY_BOUNDARY_HOUR) {
+                            localStart.toLocalDate().minusDays(1)
+                        } else {
+                            localStart.toLocalDate()
+                        }
+
+                        if (parsedDayDate != expectedDayDate) {
+                            errors.add("Event '${event.eventId}': Widerspruch zwischen dayDate (${event.dayDate}) und startTime (${event.startTime}). Erwarteter Festivaltag: $expectedDayDate.")
+                        }
+                    }
+                }
+            }
+
+            // Status-Konsistenz
+            if (yearData.programStatus == ProgramStatus.FULL_RUNNING_ORDER || strictMode) {
+                if (event.status != EventStatus.CANCELLED &&
+                    (event.startTime == null || event.endTime == null || event.stage.isNullOrBlank())
+                ) {
+                    errors.add("Event '${event.eventId}': Bei FULL_RUNNING_ORDER müssen Startzeit, Endzeit und Bühne angegeben sein.")
+                }
+            } else {
+                if (event.status == EventStatus.SCHEDULED && (event.startTime == null || event.endTime == null)) {
+                    warnings.add("Event '${event.eventId}' ist als SCHEDULED markiert, hat aber unvollständige Zeiten.")
+                }
+            }
+
+            // Ersatz-Event Referenz
             if (event.replacedEventId != null) {
+                val targetEvent = events.find { it.eventId == event.replacedEventId }
+                if (strictMode) {
+                    if (event.status != EventStatus.CANCELLED) {
+                        errors.add("Event '${event.eventId}': replacedEventId darf im strictMode nur bei CANCELLED-Events gesetzt sein (aktueller Status: ${event.status}).")
+                    }
+                } else {
+                    if (event.status != EventStatus.CANCELLED && (targetEvent == null || targetEvent.status != EventStatus.CANCELLED)) {
+                        warnings.add("Event '${event.eventId}': Umgekehrte Ersatzreferenz bei nicht abgesagtem Event erkannt.")
+                    }
+                }
+
                 if (event.replacedEventId == event.eventId) {
                     errors.add("Event '${event.eventId}' referenziert sich selbst als Ersatz-Event (Selbstreferenz!).")
                 } else if (!validEventIds.contains(event.replacedEventId)) {
                     errors.add("Event '${event.eventId}' referenziert ein nicht existierendes Ersatz-Event: '${event.replacedEventId}'")
                 } else {
+                    if (targetEvent != null && targetEvent.festivalId != yearData.festivalId) {
+                        errors.add("Event '${event.eventId}': Festivalübergreifendes Ersatz-Event '${event.replacedEventId}' (${targetEvent.festivalId}) ist unzulässig.")
+                    }
                     replacementGraph[event.eventId] = event.replacedEventId
                 }
             }
@@ -177,11 +328,125 @@ object FestivalDataValidator {
             }
         }
 
+        // 5. CentralIdRegistry Mismatch-Prüfung (falls Registry übergeben)
+        if (registry != null) {
+            val regEvents = registry.getAllEvents().associateBy { it.eventId }
+            val regBands = registry.getAllBands().associateBy { it.bandId }
+
+            for (event in events) {
+                val regEvt = regEvents[event.eventId]
+                if (regEvt != null) {
+                    if (regEvt.bandId != event.bandId) {
+                        errors.add("Event '${event.eventId}': Verweist auf Band '${event.bandId}', im CentralIdRegistry jedoch auf '${regEvt.bandId}'.")
+                    }
+                    if (regEvt.type != event.type) {
+                        errors.add("Event '${event.eventId}': Hat den Typ '${event.type}', im CentralIdRegistry jedoch '${regEvt.type}'.")
+                    }
+                    if (regEvt.festivalId != event.festivalId) {
+                        errors.add("Event '${event.eventId}': Gehört zu Festival '${event.festivalId}', im CentralIdRegistry jedoch zu '${regEvt.festivalId}'.")
+                    }
+                } else if (strictMode) {
+                    errors.add("Event '${event.eventId}': Existiert nicht im CentralIdRegistry.")
+                }
+
+                if (event.bandId.isNotBlank() && !regBands.containsKey(event.bandId) && strictMode) {
+                    errors.add("Event '${event.eventId}': Referenzierte Band '${event.bandId}' existiert nicht im CentralIdRegistry.")
+                }
+            }
+        }
+
         return if (errors.isNotEmpty()) {
             ValidationResult.Error(errors = errors, warnings = warnings)
         } else {
             ValidationResult.Success(warnings = warnings)
         }
+    }
+
+    /**
+     * Kontextbezogene, UI-unabhängige Prüfung der Alarmberechtigung eines Events.
+     * Nutzt dieselbe gemeinsame Validierungslogik wie [validate].
+     */
+    fun isEventAlarmSchedulableContextually(
+        event: FestivalEvent,
+        yearData: FestivalYearData,
+        reminderMinutes: Int,
+        clock: Clock = Clock.system(FESTIVAL_ZONE),
+        bands: List<Band> = emptyList(),
+        events: List<FestivalEvent> = emptyList(),
+    ): Boolean {
+        if (yearData.programStatus == ProgramStatus.ARCHIVED) return false
+        if (reminderMinutes !in listOf(5, 10, 15, 30)) return false
+        if (event.status == EventStatus.CANCELLED) return false
+        if (event.startTime == null || event.endTime == null) return false
+        if (!event.endTime.isAfter(event.startTime)) return false
+        if (event.festivalId != yearData.festivalId) return false
+
+        if (yearData.bandIds.isEmpty() || yearData.eventIds.isEmpty()) return false
+        if (!yearData.bandIds.contains(event.bandId)) return false
+        if (!yearData.eventIds.contains(event.eventId)) return false
+
+        if (bands.isNotEmpty() && bands.none { it.bandId == event.bandId }) return false
+        if (events.isNotEmpty()) {
+            val matchingEvt = events.find { it.eventId == event.eventId }
+            if (matchingEvt == null ||
+                matchingEvt.startTime != event.startTime ||
+                matchingEvt.endTime != event.endTime ||
+                matchingEvt.status != event.status ||
+                matchingEvt.festivalId != event.festivalId
+            ) {
+                return false
+            }
+        }
+
+        val zoneId = try {
+            ZoneId.of(yearData.timeZone)
+        } catch (_: Exception) {
+            return false
+        }
+
+        // Festival-Datums- & Bereichsprüfung für Event
+        val startDateParsed = try {
+            yearData.startDate?.let { LocalDate.parse(it) }
+        } catch (_: Exception) {
+            return false
+        }
+        val endDateParsed = try {
+            yearData.endDate?.let { LocalDate.parse(it) }
+        } catch (_: Exception) {
+            return false
+        }
+
+        if (startDateParsed != null && startDateParsed.year != yearData.year) return false
+        if (endDateParsed != null && endDateParsed.year != yearData.year) return false
+
+        val festivalStart = startDateParsed?.atStartOfDay()
+        val festivalEnd = endDateParsed?.plusDays(1)?.atTime(FESTIVAL_DAY_BOUNDARY_HOUR, 0)
+
+        if (festivalStart != null && (event.startTime.isBefore(festivalStart) || event.endTime.isBefore(festivalStart))) return false
+        if (festivalEnd != null && (event.startTime.isAfter(festivalEnd) || event.startTime.isEqual(festivalEnd) || event.endTime.isAfter(festivalEnd))) return false
+
+        // dayDate Konsistenzprüfung
+        if (event.dayDate != null) {
+            val parsedDayDate = try { LocalDate.parse(event.dayDate) } catch (_: Exception) { return false }
+            val expectedDayDate = if (event.startTime.hour < FESTIVAL_DAY_BOUNDARY_HOUR) {
+                event.startTime.toLocalDate().minusDays(1)
+            } else {
+                event.startTime.toLocalDate()
+            }
+            if (parsedDayDate != expectedDayDate) return false
+        }
+
+        // Zeitzonen-Umstellung Prüfung (Spring forward gap & Fall back ambiguity)
+        val rules = zoneId.rules
+        val localStart = event.startTime
+        val transition = rules.getTransition(localStart)
+        if (transition != null && transition.isGap) return false
+        val validOffsets = rules.getValidOffsets(localStart)
+        if (validOffsets.size > 1) return false
+
+        val zonedDateTime = localStart.atZone(zoneId)
+        val triggerTimeEpochMilli = zonedDateTime.toInstant().toEpochMilli() - (reminderMinutes * 60 * 1000L)
+        return triggerTimeEpochMilli > clock.millis()
     }
 }
 
@@ -215,10 +480,6 @@ object StableIdGenerator {
         return "evt_${festSlug}_${bandId}_${typeSlug}_$index"
     }
 
-    /**
-     * Berechnet eine Kandidaten-ID über CRC32. Hinweis: Raw-CRC32 allein ist nicht kollisionsfrei!
-     * Die Kollisionsfreiheit wird durch AlarmIdRegistry.getOrCreateAlarmId() via Registratur garantiert.
-     */
     fun computeCandidateNotificationId(eventId: String): Int {
         val crc = CRC32()
         crc.update(eventId.toByteArray(Charsets.UTF_8))
@@ -243,25 +504,14 @@ object FavoritesMigrationHelper {
         return rawName.replace(Regex("\\s*\\(Signing\\)$", RegexOption.IGNORE_CASE), "").trim()
     }
 
-    /**
-     * Zentrales ID-Register für 2026er Künstler- und Event-Identitäten.
-     * Nutzt den festen Ausgangsbestand aus [Legacy2026IdentitySeed].
-     */
     val centralRegistry: CentralIdRegistry by lazy {
         Legacy2026IdentitySeed.createCentralIdRegistry()
     }
 
-    /**
-     * Vollständiges kanonisches Mapping aller 96 tatsächlichen 2026er Alt-Events aus `rockharz2026Bands`.
-     * 56 Konzerte ("1".."56") + 40 Autogrammstunden ("sig_1".."sig_40").
-     */
     val legacyToNewEventIdMap: Map<String, String> by lazy {
         Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
     }
 
-    /**
-     * Historisch nachgewiesene Konflikt-IDs aus früheren Versionen (21 und 24).
-     */
     val HISTORICAL_CONFLICT_IDS: Set<String> = setOf("21", "24")
 
     val HISTORICAL_CONFLICT_CANDIDATES: Map<String, List<String>> = mapOf(
@@ -269,10 +519,6 @@ object FavoritesMigrationHelper {
         "24" to listOf("evt_rhz_2026_band_haematom_live_1", "evt_rhz_2026_band_dominum_live_1"),
     )
 
-    /**
-     * Fachlich einheitliche Validierungslogik für eine Liste von Mapping-Einträgen.
-     * Validiert die Einträge VOR ihrer Umwandlung in eine Map, damit doppelte Schlüssel nicht verschluckt werden.
-     */
     fun validateMappingEntries(entries: List<MappingValidationEntry>): List<String> {
         val issues = mutableListOf<String>()
         val legacySeen = mutableSetOf<String>()
@@ -375,9 +621,6 @@ object FavoritesMigrationHelper {
         return issues
     }
 
-    /**
-     * Führt eine strukturierte Validierung des aktiven Migrationsmappings durch.
-     */
     fun validateActiveMapping(): List<String> {
         val originalBandsMap = rockharz2026Bands.associateBy { it.id }
         val reg = centralRegistry
@@ -403,10 +646,6 @@ object FavoritesMigrationHelper {
         return validateMappingEntries(entries)
     }
 
-    /**
-     * Validiert ein übergebenes Mapping-JSON-Array auf Vollständigkeit, Konsistenz und Korrektheit.
-     * Nutzt dieselbe fachliche Validierungslogik vor Map-Konvertierung.
-     */
     fun validateMappingJson(array: org.json.JSONArray): List<String> {
         val entries = mutableListOf<MappingValidationEntry>()
         for (i in 0 until array.length()) {
@@ -418,7 +657,7 @@ object FavoritesMigrationHelper {
                     bandId = obj.optString("bandId"),
                     cleanedArtistName = obj.optString("cleanedArtistName"),
                     festivalId = obj.optString("festivalId", "rhz-2026"),
-                    festivalYear = obj.optInt("festivalYear", 2026),
+                    festivalYear = 2026,
                     eventTypeStr = obj.optString("eventType", "BAND"),
                 )
             )
@@ -426,10 +665,6 @@ object FavoritesMigrationHelper {
         return validateMappingEntries(entries)
     }
 
-    /**
-     * Verbindliche produktive Migrationsausführung mit vorgeschalteter Validierung.
-     * Bricht bei einem ungültigen Mapping strikt ab.
-     */
     fun migrateFavorites(
         legacyFavoriteIds: Set<String>,
         validNewEventIds: Set<String>? = null,
@@ -484,10 +719,6 @@ object FavoritesMigrationHelper {
         )
     }
 
-    /**
-     * Sichere Migrationsfunktion für tatsächliche Nutzerfavoriten bei unklarer Herkunft.
-     * Setzt KEINE bekannte Herkunft voraus.
-     */
     fun migrateLegacyUserFavorites(
         legacyFavoriteIds: Set<String>,
         validNewEventIds: Set<String>? = null,

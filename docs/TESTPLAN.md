@@ -6,22 +6,27 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 1. Testbereiche & Abdeckung
 
-### A. Datenmodell, IDs & Persistenz (Phase 01, Phase 01b.2 & Phase 01b.3)
+### A. Datenmodell, IDs & Persistenz (Phase 01 bis Phase 01b.4)
 - [x] **Eindeutige Band- & Event-IDs:** `StableIdGenerator` erzeugt stabile Slugs und `AlarmIdRegistry` garantiert kollisionsfreie 31-Bit Notification-IDs.
 - [x] **Fester Identitätsbestand:** `Legacy2026IdentitySeed` definiert unmodifiable Sammlungen für genau 58 Künstleridentitäten und 96 Event-Identitäten.
-- [x] **Schema-Validierung & Vorab-Prüfung:** `FavoritesMigrationHelper` und `FestivalDataValidator` sichern ab, dass unvollständige Mappings (< 96 Einträge), zusätzliche Einträge (> 96 Einträge), vertauschte Ziel-IDs oder doppelte Alt-IDs vor Map-Konvertierung strikt abgelehnt werden und die Migration abbrechen (`IllegalStateException`).
+- [x] **Schema-Validierung & Vorab-Prüfung:** `FavoritesMigrationHelper` und `FestivalDataValidator` sichern ab, dass unvollständige Mappings, zusätzliche Einträge, vertauschte Ziel-IDs oder doppelte Alt-IDs vor Map-Konvertierung strikt abgelehnt werden und die Migration abbrechen (`IllegalStateException`).
 - [x] **Disambiguierung:** Gleichnamige Bands erhalten Suffixe (z. B. `band_custom_uk`).
-- [x] **Mitternacht-Auftritte:** Start vor Mitternacht und Ende nach Mitternacht werden korrekt verarbeitet.
-- [x] **Inkomplette Events:** Ankündigungen ohne Zeiten sind zugelassen, aber als `isAlarmEligible = false` gekennzeichnet.
-- [x] **Absagen & Ersatzbands:** Abgesagte Events sind nicht alarmfähig; Ersatzbands erhalten eigene IDs.
-- [x] **Gehärtete Favoriten-Migration & Konfliktbehandlung:** `FavoritesMigrationHelper` behandelt historische Alt-IDs `21` und `24` bei unbekannter Herkunft (`migrateLegacyUserFavorites`) als Konflikte, weist sie nicht automatisch zu, übergibt Konfliktkandidaten in `conflictCandidates` und wahrt vollständige Idempotenz.
+- [x] **Gehärteter Datenvalidator (`FestivalDataValidator`):**
+  - **Validierungsmodi:** Strikter Importmodus (`strictMode = true`) und Kompatibilitätsmodus (`strictMode = false`) für Alt-Daten (`festival_2027.json`).
+  - **Strikte Ersatzband-Referenzrichtung:** Nur `CANCELLED`-Events dürfen `replacedEventId` besitzen. `SCHEDULED`, `SHIFTED` und `ANNOUNCED` mit `replacedEventId` werden im `strictMode` abgelehnt.
+  - **Festivaltagesgrenze (06:00 Uhr):** Exakte Trennung um 06:00 Uhr morgens (05:59 Uhr gehört zum Vortag; 06:00 Uhr gehört zum neuen Tag). Auftritte am Tag nach `endDate` ab 06:00 Uhr werden als ungültig abgelehnt.
+  - **Start-/Endzeit-Prüfung:** Unabhängige Prüfung vorhandener Start- und Endzeiten sowie Prüfung der Kalenderjahr-Konsistenz (`yearData.year`).
+  - **Strikter Importpfad:** Erfordert geladenes `CentralIdRegistry` sowie Zuordnung geladener Events/Bands zu `yearData.eventIds` / `yearData.bandIds`.
+  - **Running Order Vollständigkeit:** Bei `FULL_RUNNING_ORDER` oder `strictMode` müssen alle aktiven Events (`SCHEDULED`, `SHIFTED`) vollständige Start-/Endzeiten und Bühnen besitzen.
+- [x] **Kontextbezogene Alarmprüfung (`isEventAlarmSchedulableContextually`):**
+  - Nutzt die Zeitzone des Festivaljahres (`timeZone`).
+  - Verifiziert Zeitbereich, Zukunftsauslösung und schließt abgesagte/archivierte Events aus.
+  - Prüft DST-Zeitumstellungen (Sperre bei ungültigen Zeitlücken und mehrdeutigen Uhrzeiten).
 - [x] **Persistentes Alarm-ID-Register (`AlarmIdRegistry`):**
   - Wiederherstellung originaler IDs nach Instanz-Neuerstellung und veränderten Ladereihenfolgen.
   - Erkennung und Ablehnung beschädigter Speicherstände.
   - Absicherung gegen Schreibfehler durch dauerhafte Prozess-Sperre (`lockedStorageIds`).
   - Idempotente Behandlung identischer Zuordnungen.
-  - Vollständige Speicherisolation zwischen flüchtigem In-Memory-Register und persistentem Speicher.
-  - Prozessweite Thread-Sicherheit unter parallelem Zugriff mehrerer Threads.
 
 ### B. Multi-Year & Archiv (Phase 03 & 04)
 - **Jahres-Wechsel:** Umschalten zwischen 2026 und 2027 passt UI und Liste sofort an.
@@ -53,18 +58,19 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`).
-- **Aktueller Teststand (Phase 01b.3): 153 Unit-Tests passed, 0 failed:**
-  - `FavoritesMigrationFinalRegressionTest.kt` (19 Tests)
-  - `FavoritesMigrationRegressionTest.kt` (14 Tests)
-  - `FavoritesMigrationSafetyTest.kt` (10 Tests)
-  - `CentralIdRegistryRegressionTest.kt` (18 Tests)
+- **Aktueller Teststand (Phase 01b.4): 210 Unit-Tests passed, 0 failed:**
+  - `FestivalDataValidatorRegressionTest.kt` (43 Tests)
   - `FestivalDataModelTest.kt` (33 Tests)
+  - `FavoritesMigrationFinalRegressionTest.kt` (19 Tests)
+  - `CentralIdRegistryRegressionTest.kt` (18 Tests)
   - `AlarmSchedulerTest.kt` (15 Tests)
-  - `AlarmIdRegistryPersistenceTest.kt` (9 Tests)
+  - `FavoritesMigrationRegressionTest.kt` (14 Tests)
+  - `FavoritesMigrationSafetyTest.kt` (14 Tests)
   - `AlarmIdRegistrySafetyTest.kt` (10 Tests)
+  - `AlarmIdRegistryPersistenceTest.kt` (9 Tests)
   - `AlarmIdRegistryAdapterRegressionTest.kt` (7 Tests)
-  - `AlarmIdRegistryFinalRegressionTest.kt` (6 Tests)
   - `AlarmIdRegistryRegressionTest.kt` (7 Tests)
+  - `AlarmIdRegistryFinalRegressionTest.kt` (6 Tests)
   - `ExampleUnitTest.kt` (1 Test)
-- **Build-Varianten-Tests:** `./gradlew clean app:assembleDebug app:assembleRelease`.
+- **Build-Varianten-Tests:** `./gradlew app:assembleDebug app:assembleRelease`.
 - **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten Testgeräten in Phase 10.

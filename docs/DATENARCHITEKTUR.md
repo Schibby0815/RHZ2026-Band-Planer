@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01b.3)
+# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01b.4)
 
-Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den Validator, den festen Identitätsbestand (`Legacy2026IdentitySeed`) sowie das gehärtete Migrationskonzept für bestehende Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`) sowie das Migrationskonzept für Favoriten.
 
 ---
 
@@ -58,11 +58,11 @@ Repräsentiert ein Festivaljahr mit seinen zugeordneten Bands und Events:
 
 ```kotlin
 data class FestivalYearData(
-    val festivalId: String,                // z.B. "rhz-2027"
-    val year: Int,                         // 2027
-    val name: String,                      // "ROCKHARZ 2027"
-    val startDate: String?,                // "2027-07-07"
-    val endDate: String?,                  // "2027-07-10"
+    val festivalId: String,                // z.B. "rhz-2026", "rhz-2027"
+    val year: Int,                         // 2026, 2027
+    val name: String,                      // "ROCKHARZ 2026"
+    val startDate: String?,                // "2026-07-01"
+    val endDate: String?,                  // "2026-07-04"
     val timeZone: String = "Europe/Berlin",
     val programStatus: ProgramStatus,      // ANNOUNCED, PARTIALLY_SCHEDULED, FULL_RUNNING_ORDER, ARCHIVED
     val bandIds: List<String>,
@@ -78,10 +78,9 @@ data class FestivalYearData(
 
 ## 2. Verbindliche ID-Strategie (`StableIdGenerator` & `AlarmIdRegistry`)
 
-- **Band-ID:** Erzeugt durch Slugifizierung des Bandnamens mit Präfix `band_` (z. B. `band_heavysaurus`, `band_harakiri_for_the_sky`). Bei gleichnamigen Bands wird ein Disambiguierungs-Suffix angehängt (z. B. `band_custom_uk`, `band_custom_de`).
-- **Event-ID:** Verbindung aus Festival-Slug, Band-ID, Typ und Index (z. B. `evt_rhz_2026_band_heavysaurus_live_1`, `evt_rhz_2026_band_heavysaurus_sig_1`).
-- **Kollisionssichere Notification-ID:** Erzeugung von initialen Kandidaten-IDs über CRC32 des String-EventIDs.
-  - *Klarstellung:* Raw-CRC32 allein erzeugt mathematisch nicht garantiert kollisionsfreie Werte. Die echte Kollisionsfreiheit und mathematische Eindeutigkeit wird erst durch das Alarm-ID-Register (`AlarmIdRegistry.getOrCreateAlarmId`) via Laufzeit-Registratur garantiert.
+- **Band-ID:** Erzeugt durch Slugifizierung des Bandnamens mit Präfix `band_` (z. B. `band_heavysaurus`). Bei gleichnamigen Bands wird ein Disambiguierungs-Suffix angehängt (z. B. `band_custom_uk`, `band_custom_de`).
+- **Event-ID:** Verbindung aus Festival-Slug, Band-ID, Typ und Index (z. B. `evt_rhz_2026_band_heavysaurus_live_1`).
+- **Kollisionssichere Notification-ID:** Erzeugung von initialen Kandidaten-IDs über CRC32 der Event-ID; Kollisionsfreiheit garantiert das Alarm-ID-Register (`AlarmIdRegistry.getOrCreateAlarmId`).
 - **Resilienz:** Bei Namensänderungen, Zeitverschiebungen oder Bühnenwechseln bleibt die einmal vergebene `eventId` absolut unverändert.
 - **Ersatzbands:** Erhalten eigene `bandId` und `eventId`. Keine automatische Übertragung von Favoriten abgesagter Bands.
 
@@ -90,48 +89,50 @@ data class FestivalYearData(
 ## 3. Fester Identitätsbestand (`Legacy2026IdentitySeed.kt`)
 
 Zur Verhinderung dynamischer Laufzeit-Abweichungen und zur Durchsetzung strikter Unveränderlichkeit:
-- **58 Künstleridentitäten (`BANDS`):** Feste Zuordnung von `bandId`, `canonicalName`, `internalSourceKey` (`src_rhz_2026_<band_id>`) und `knownAliases`.
+- **58 Künstleridentitäten (`BANDS`):** Feste Zuordnung von `bandId`, `canonicalName`, `internalSourceKey` und `knownAliases`.
 - **96 Event-Identitäten (`EVENTS`):** Feste Zuordnung von `eventId`, `festivalId` (`rhz-2026`), `bandId`, `type` und `slotIndex` (`1`).
-- **Unveränderlichkeit:** `BANDS`, `EVENTS` und `LEGACY_TO_NEW_EVENT_ID_MAP` sind über `Collections.unmodifiableList` / `Collections.unmodifiableMap` geschützt. Externe Aufrufer erhalten über `createCentralIdRegistry()` defensive Kopien der Listen.
+- **Unveränderlichkeit:** `BANDS`, `EVENTS` und `LEGACY_TO_NEW_EVENT_ID_MAP` sind über `Collections.unmodifiableList` / `Collections.unmodifiableMap` geschützt.
 
 ---
 
-## 4. Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`)
+## 4. Gehärteter Datenvalidator & Validierungsmodi (`FestivalDataValidator`)
 
-Das Alarm-ID-Register wurde für robuste Persistenz und vollständige JVM-Testbarkeit gehärtet:
+Der Datenvalidator stellt die Integrität aller Festivaldaten sicher und bietet zwei klare Betriebsmodi:
 
-- **Speicherschnittstelle (`AlarmIdStorage`):** Entkopplung der Datenhaltung von Android-Kontexten für isolierte JVM-Unit-Tests.
-- **Android-Adapter (`SharedPrefsAlarmIdStorage`):** Bindet SharedPreferences über `SharedPreferencesBackend`.
-- **Speicher-Validierung (`validateRawStorageMap`):** Sämtliche Rohdaten werden vor Lese- und Schreibzugriffen geprüft. Beschädigte Datenbestandteile führen zum Verweigern der ID-Vergabe (`IllegalStateException`). Beschädigte Speicher werden niemals automatisch repariert oder gelöscht.
-- **Atomare Persistenz & Prozess-Sperre:** Eine neue ID wird erst nach bestätigtem Schreiberfolg zurückgegeben. Tritt bei `commit()` ein Fehler auf, wird der betroffene Speicher prozessweit gesperrt (`lockedStorageIds`).
-- **Vollständige Speicherisolation:** In-Memory-Register und persistenter Speicher sind strikt voneinander getrennt.
+### A. Kompatibilitätsmodus (`strictMode = false`)
+- Ermöglicht das Laden älterer Datenbestände und synthetischer Test-Assets (`festival_2027.json`).
+- Akzeptiert umgekehrte Ersatzband-Referenzrichtungen mit einer Warnung.
+
+### B. Strikter Importmodus (`strictMode = true`)
+- **Strikte Formatierung:** `festivalId` muss exakt `rhz-YYYY` entsprechen (z. B. `rhz-2026`).
+- **Ersatzband-Referenzrichtung:** Ausschließlich `CANCELLED`-Events dürfen `replacedEventId` besitzen (Referenz vom abgesagten Event auf das Ersatz-Event).
+- **Festivaltagesgrenze (06:00 Uhr Ortszeit):**
+  - Vor 06:00 Uhr morgens zählt ein Auftritt zum vorherigen Festivaltag.
+  - Ab exakt 06:00 Uhr zählt er zum neuen Festivaltag.
+  - Auftritte am Tag nach `endDate` ab 06:00 Uhr sind unzulässig.
+- **Datums- & Kalenderjahrkonsistenz:** `startDate` und `endDate` müssen im angegebenen Festivaljahr `yearData.year` liegen.
+- **Pflicht-Registratur:** Erfordert ein geladenes `CentralIdRegistry`. Nicht registrierte Events oder unvollständige Band-Zuordnungen werden abgelehnt.
+- **Running Order Vollständigkeit:** Bei `FULL_RUNNING_ORDER` oder `strictMode` müssen alle aktiven Events (`SCHEDULED`, `SHIFTED`) vollständige Start-/Endzeiten und Bühnen besitzen.
 
 ---
 
-## 5. Datenvalidator (`FestivalDataValidator`)
+## 5. Kontextbezogene Alarmprüfung (`isEventAlarmSchedulableContextually`)
 
-Der UI-unabhängige Datenvalidator führt vor der Verwendung von Festivaldaten folgende Prüfungen durch:
-1. **Eindeutigkeit:** Erkennt doppelte Band-IDs und doppelte Event-IDs.
-2. **Namensgleichheit:** Warnt bei gleichnamigen Bands ohne Disambiguierung.
-3. **Referenz-Integrität:** Prüft, ob jedes Event eine existierende `bandId` referenziert.
-4. **Zeit-Validität:** Prüft, ob `endTime` nach `startTime` liegt (sofern beide angegeben sind).
-5. **Ersatzband-Referenzen:** Prüft, ob `replacedEventId` ein existierendes Event referenziert.
+UI-unabhängige Methode zur Verifizierung der Alarmfähigkeit eines Events:
+- Nutzt die tatsächliche Zeitzone des Festivaljahres (`yearData.timeZone`).
+- Strikter Ausschluss abgesagter Events und archivierter Festivaljahre (`ARCHIVED`).
+- Prüfung gegen Festivalzeitraum, Kalenderjahre und korrekten Festivaltag (`dayDate`).
+- Verifizierung der Zeitumstellung (Sommer-/Winterzeit): Lehnt ungültige lokale Zeitlücken (Spring Forward Gap) und mehrdeutige Uhrzeiten (Fall Back Ambiguity) ab.
+- Zugelassene Erinnerungsintervalle: ausschließlich `5`, `10`, `15` oder `30` Minuten.
+- Der Auslösezeitpunkt muss strikt in der Zukunft liegen.
 
 ---
 
 ## 6. Gehärtetes Migrationskonzept (`FavoritesMigrationHelper`)
 
-Die Bestandskonzert-IDs (`"1"` bis `"56"`) und Autogramm-IDs (`"sig_1"` bis `"sig_40"`) aus der bisherigen Version 1.3.0 werden durch `FavoritesMigrationHelper` verarbeitet:
-
-### A. Verbindliche Mapping-Validierung (`validateActiveMapping` & `validateMappingJson`)
-- **Vorab-Validierung:** Vor Ausführung jeder Migration wird das aktive Mapping gegen die kanonischen Daten geprüft.
-- **Fehlerbehandlung:** Unvollständige Mappings (< 96 Einträge), zusätzliche Einträge (> 96 Einträge), vertauschte Ziel-IDs, doppelte Alt-IDs oder falsche Registry-Referenzen führen zum **sofortigen Abbruch der Migration** (`IllegalStateException`).
-- **Keine stille Korrektur:** Es erfolgen keine mutmaßlichen Zuordnungen oder fehlerunterdrückenden Fallbacks.
-
-### B. Historische Konfliktbehandlung (Alt-IDs 21 und 24)
-- **Unbekannte Herkunft:** Bei Nutzung von `migrateLegacyUserFavorites` (unbekannte Herkunft) werden Alt-IDs `21` und `24` nicht automatisch zugeordnet.
-- **Konfliktrückgabe:** IDs `21` und `24` verbleiben in `conflictingIds`; mögliche Ziel-Kandidaten werden in `conflictCandidates` übergeben.
-- **Idempotenz:** Wiederholte Migrationen mit ursprünglicher Eingabe sowie mit kombinierten Mengen (migrierte IDs + ungeklärte Konflikte) liefern exakt identische Ergebnisse.
+- **Vorab-Validierung (`validateActiveMapping` & `validateMappingJson`):** Strikte Prüfung aller 96 Mapping-Einträge vor Konvertierung.
+- **Historische Konflikte (Alt-IDs 21 und 24):** Werden bei unbekannter Herkunft nicht automatisch zugeordnet, sondern verbleiben in `conflictingIds` mit beiden Kandidaten in `conflictCandidates`.
+- **Idempotenz:** Mehrfache Ausführung liefert exakt identische Migrationsergebnisse.
 
 > [!NOTE]
-> Die produktive SharedPreferences-Migration der Nutzerdaten erfolgt erst in Phase 02 nach Abschluss der vollständigen historischen Versionsprüfung.
+> Die tatsächliche produktive Alarmplanung (`AlarmScheduler`) wird in Phase 09 angebunden. Die produktive SharedPreferences-Migration der Nutzerdaten erfolgt in Phase 02.
