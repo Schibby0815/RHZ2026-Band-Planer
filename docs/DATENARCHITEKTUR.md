@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01 & 01b.2)
+# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01b.3)
 
-Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den Validator sowie das Migrationskonzept für bestehende Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den Validator, den festen Identitätsbestand (`Legacy2026IdentitySeed`) sowie das gehärtete Migrationskonzept für bestehende Favoriten.
 
 ---
 
@@ -87,20 +87,28 @@ data class FestivalYearData(
 
 ---
 
-## 3. Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`)
+## 3. Fester Identitätsbestand (`Legacy2026IdentitySeed.kt`)
 
-Das Alarm-ID-Register wurde in Phase 01b.2 für robuste Persistenz und vollständige JVM-Testbarkeit gehärtet:
-
-- **Speicherschnittstelle (`AlarmIdStorage`):** Entkopplung der Datenhaltung von Android-Kontexten für isolierte JVM-Unit-Tests.
-- **Android-Adapter (`SharedPrefsAlarmIdStorage`):** Binds SharedPreferences über `SharedPreferencesBackend`.
-- **Speicher-Validierung (`validateRawStorageMap`):** Sämtliche Rohdaten werden vor Lese- und Schreibzugriffen geprüft. Beschädigte Datenbestandteile (doppelte IDs, IDs <= 0, ungültige Datentypen, leere/blanke Event-IDs) führen zum Verweigern der ID-Vergabe (`IllegalStateException`). Beschädigte Speicher werden niemals automatisch repariert oder gelöscht.
-- **Atomare Persistenz & Prozess-Sperre:** Eine neue ID wird erst nach bestätigtem Schreiberfolg zurückgegeben. Tritt bei `commit()` ein Fehler oder eine Exception auf, wird die betroffene Speicher-ID prozessweit gesperrt (`lockedStorageIds`), um unklare In-Memory-Zustände von SharedPreferences abzusichern.
-- **Vollständige Speicherisolation:** Flüchti-In-Memory-Modus (`activeStorage == null`) und persistenter Modus (`activeStorage != null`) sind strikt voneinander getrennt. Persistente IDs werden nicht in das flüchtige Register übertragen und flüchtige IDs werden nicht von persistenten Speichern übernommen.
-- **Synchronisierung & Thread-Sicherheit:** Alle Operationen sind über ein gemeinsames, zentrales Prozess-Lock (`globalLock`) synchronisiert.
+Zur Verhinderung dynamischer Laufzeit-Abweichungen und zur Durchsetzung strikter Unveränderlichkeit:
+- **58 Künstleridentitäten (`BANDS`):** Feste Zuordnung von `bandId`, `canonicalName`, `internalSourceKey` (`src_rhz_2026_<band_id>`) und `knownAliases`.
+- **96 Event-Identitäten (`EVENTS`):** Feste Zuordnung von `eventId`, `festivalId` (`rhz-2026`), `bandId`, `type` und `slotIndex` (`1`).
+- **Unveränderlichkeit:** `BANDS`, `EVENTS` und `LEGACY_TO_NEW_EVENT_ID_MAP` sind über `Collections.unmodifiableList` / `Collections.unmodifiableMap` geschützt. Externe Aufrufer erhalten über `createCentralIdRegistry()` defensive Kopien der Listen.
 
 ---
 
-## 4. Datenvalidator (`FestivalDataValidator`)
+## 4. Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`)
+
+Das Alarm-ID-Register wurde für robuste Persistenz und vollständige JVM-Testbarkeit gehärtet:
+
+- **Speicherschnittstelle (`AlarmIdStorage`):** Entkopplung der Datenhaltung von Android-Kontexten für isolierte JVM-Unit-Tests.
+- **Android-Adapter (`SharedPrefsAlarmIdStorage`):** Bindet SharedPreferences über `SharedPreferencesBackend`.
+- **Speicher-Validierung (`validateRawStorageMap`):** Sämtliche Rohdaten werden vor Lese- und Schreibzugriffen geprüft. Beschädigte Datenbestandteile führen zum Verweigern der ID-Vergabe (`IllegalStateException`). Beschädigte Speicher werden niemals automatisch repariert oder gelöscht.
+- **Atomare Persistenz & Prozess-Sperre:** Eine neue ID wird erst nach bestätigtem Schreiberfolg zurückgegeben. Tritt bei `commit()` ein Fehler auf, wird der betroffene Speicher prozessweit gesperrt (`lockedStorageIds`).
+- **Vollständige Speicherisolation:** In-Memory-Register und persistenter Speicher sind strikt voneinander getrennt.
+
+---
+
+## 5. Datenvalidator (`FestivalDataValidator`)
 
 Der UI-unabhängige Datenvalidator führt vor der Verwendung von Festivaldaten folgende Prüfungen durch:
 1. **Eindeutigkeit:** Erkennt doppelte Band-IDs und doppelte Event-IDs.
@@ -111,14 +119,19 @@ Der UI-unabhängige Datenvalidator führt vor der Verwendung von Festivaldaten f
 
 ---
 
-## 5. Migrationskonzept für 2026er Favoriten (`FavoritesMigrationHelper`)
+## 6. Gehärtetes Migrationskonzept (`FavoritesMigrationHelper`)
 
-Die Bestandskonzert-IDs (`"1"` bis `"56"`) und Autogramm-IDs (`"sig_1"` bis `"sig_40"`) aus der bisherigen Version 1.3.0 werden beim ersten Aufruf der Phase 02 automatisch und verlustfrei abgebildet:
+Die Bestandskonzert-IDs (`"1"` bis `"56"`) und Autogramm-IDs (`"sig_1"` bis `"sig_40"`) aus der bisherigen Version 1.3.0 werden durch `FavoritesMigrationHelper` verarbeitet:
 
-| Alt-ID (1.3.0) | Typ | Zugeordnete neue Event-ID (1.4.0) |
-| :--- | :--- | :--- |
-| `"1"` | Concert | `evt_rhz_2026_band_heavysaurus_live_1` |
-| `"2"` | Concert | `evt_rhz_2026_band_grabenschlampen_live_1` |
-| `"sig_1"` | Signing | `evt_rhz_2026_band_grabenschlampen_sig_1` |
+### A. Verbindliche Mapping-Validierung (`validateActiveMapping` & `validateMappingJson`)
+- **Vorab-Validierung:** Vor Ausführung jeder Migration wird das aktive Mapping gegen die kanonischen Daten geprüft.
+- **Fehlerbehandlung:** Unvollständige Mappings (< 96 Einträge), zusätzliche Einträge (> 96 Einträge), vertauschte Ziel-IDs, doppelte Alt-IDs oder falsche Registry-Referenzen führen zum **sofortigen Abbruch der Migration** (`IllegalStateException`).
+- **Keine stille Korrektur:** Es erfolgen keine mutmaßlichen Zuordnungen oder fehlerunterdrückenden Fallbacks.
 
-`FavoritesMigrationHelper.migrateFavorites` wandelt bestehende String-Sets aus `SharedPreferences` idempotent um und ignoriert bereits migrierte `evt_`-IDs.
+### B. Historische Konfliktbehandlung (Alt-IDs 21 und 24)
+- **Unbekannte Herkunft:** Bei Nutzung von `migrateLegacyUserFavorites` (unbekannte Herkunft) werden Alt-IDs `21` und `24` nicht automatisch zugeordnet.
+- **Konfliktrückgabe:** IDs `21` und `24` verbleiben in `conflictingIds`; mögliche Ziel-Kandidaten werden in `conflictCandidates` übergeben.
+- **Idempotenz:** Wiederholte Migrationen mit ursprünglicher Eingabe sowie mit kombinierten Mengen (migrierte IDs + ungeklärte Konflikte) liefern exakt identische Ergebnisse.
+
+> [!NOTE]
+> Die produktive SharedPreferences-Migration der Nutzerdaten erfolgt erst in Phase 02 nach Abschluss der vollständigen historischen Versionsprüfung.

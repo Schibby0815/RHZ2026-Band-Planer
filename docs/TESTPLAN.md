@@ -6,21 +6,22 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 1. Testbereiche & Abdeckung
 
-### A. Datenmodell, IDs & Persistenz (Phase 01 & Phase 01b.2)
+### A. Datenmodell, IDs & Persistenz (Phase 01, Phase 01b.2 & Phase 01b.3)
 - [x] **Eindeutige Band- & Event-IDs:** `StableIdGenerator` erzeugt stabile Slugs und `AlarmIdRegistry` garantiert kollisionsfreie 31-Bit Notification-IDs.
-- [x] **Schema-Validierung:** `FestivalDataValidator` erkennt doppelte IDs, fehlerhafte Band-Referenzen, ungültige Zeitfenster und fehlende Ersatzbands.
+- [x] **Fester Identitätsbestand:** `Legacy2026IdentitySeed` definiert unmodifiable Sammlungen für genau 58 Künstleridentitäten und 96 Event-Identitäten.
+- [x] **Schema-Validierung & Vorab-Prüfung:** `FavoritesMigrationHelper` und `FestivalDataValidator` sichern ab, dass unvollständige Mappings (< 96 Einträge), zusätzliche Einträge (> 96 Einträge), vertauschte Ziel-IDs oder doppelte Alt-IDs vor Map-Konvertierung strikt abgelehnt werden und die Migration abbrechen (`IllegalStateException`).
 - [x] **Disambiguierung:** Gleichnamige Bands erhalten Suffixe (z. B. `band_custom_uk`).
 - [x] **Mitternacht-Auftritte:** Start vor Mitternacht und Ende nach Mitternacht werden korrekt verarbeitet.
 - [x] **Inkomplette Events:** Ankündigungen ohne Zeiten sind zugelassen, aber als `isAlarmEligible = false` gekennzeichnet.
 - [x] **Absagen & Ersatzbands:** Abgesagte Events sind nicht alarmfähig; Ersatzbands erhalten eigene IDs.
-- [x] **Favoriten-Migration:** `FavoritesMigrationHelper` bildet Alt-IDs (`"1".."56"`, `"sig_1".."sig_40"`) auf neue Event-IDs ab.
+- [x] **Gehärtete Favoriten-Migration & Konfliktbehandlung:** `FavoritesMigrationHelper` behandelt historische Alt-IDs `21` und `24` bei unbekannter Herkunft (`migrateLegacyUserFavorites`) als Konflikte, weist sie nicht automatisch zu, übergibt Konfliktkandidaten in `conflictCandidates` und wahrt vollständige Idempotenz.
 - [x] **Persistentes Alarm-ID-Register (`AlarmIdRegistry`):**
   - Wiederherstellung originaler IDs nach Instanz-Neuerstellung und veränderten Ladereihenfolgen.
-  - Erkennung und Ablehnung beschädigter Speicherstände (doppelte IDs, IDs <= 0, ungültige Datentypen, leere/blanke Event-IDs).
-  - Absicherung gegen Schreibfehler (`commit() == false` / Exception) durch dauerhafte Prozess-Sperre (`lockedStorageIds`).
-  - Idempotente Behandlung identischer Zuordnungen und Schutz gegen das Überschreiben bestehender Event-IDs.
+  - Erkennung und Ablehnung beschädigter Speicherstände.
+  - Absicherung gegen Schreibfehler durch dauerhafte Prozess-Sperre (`lockedStorageIds`).
+  - Idempotente Behandlung identischer Zuordnungen.
   - Vollständige Speicherisolation zwischen flüchtigem In-Memory-Register und persistentem Speicher.
-  - Prozessweite Thread-Sicherheit unter parallelem Zugriff mehrerer Threads und Registerinstanzen.
+  - Prozessweite Thread-Sicherheit unter parallelem Zugriff mehrerer Threads.
 
 ### B. Multi-Year & Archiv (Phase 03 & 04)
 - **Jahres-Wechsel:** Umschalten zwischen 2026 und 2027 passt UI und Liste sofort an.
@@ -52,15 +53,18 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`).
-- **Aktueller Teststand (Phase 01b.2): 106 Unit-Tests passed, 0 failed:**
-  - `ExampleUnitTest.kt` (1 Test)
-  - `AlarmSchedulerTest.kt` (15 Tests)
-  - `FestivalDataModelTest.kt` (33 Tests)
-  - `AlarmIdRegistryRegressionTest.kt` (7 Tests)
+- **Aktueller Teststand (Phase 01b.3): 153 Unit-Tests passed, 0 failed:**
+  - `FavoritesMigrationFinalRegressionTest.kt` (19 Tests)
+  - `FavoritesMigrationRegressionTest.kt` (14 Tests)
+  - `FavoritesMigrationSafetyTest.kt` (10 Tests)
   - `CentralIdRegistryRegressionTest.kt` (18 Tests)
+  - `FestivalDataModelTest.kt` (33 Tests)
+  - `AlarmSchedulerTest.kt` (15 Tests)
   - `AlarmIdRegistryPersistenceTest.kt` (9 Tests)
   - `AlarmIdRegistrySafetyTest.kt` (10 Tests)
   - `AlarmIdRegistryAdapterRegressionTest.kt` (7 Tests)
   - `AlarmIdRegistryFinalRegressionTest.kt` (6 Tests)
+  - `AlarmIdRegistryRegressionTest.kt` (7 Tests)
+  - `ExampleUnitTest.kt` (1 Test)
 - **Build-Varianten-Tests:** `./gradlew clean app:assembleDebug app:assembleRelease`.
 - **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten Testgeräten in Phase 10.

@@ -27,14 +27,19 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
   - Sichere Handhabung unklarer Schreibfehler durch dauerhafte Prozess-Sperre (`lockedStorageIds`).
   - Vollständige Speicherisolation zwischen flüchtigem In-Memory-Register und persistentem Speicher.
   - Umfangreiche automatisierte Test-Suites (106 Unit-Tests passed).
-- [ ] **Phase 01b.3 – Favoriten-Migration:** Produktive Migration bestehender Favoriten auf das neue Event-ID-Schema.
+- [x] **Phase 01b.3 – Gezielte Fehlerkorrektur & Favoriten-Migration:**
+  - Fester, unveränderlicher Identitätsbestand (`Legacy2026IdentitySeed.kt`) mit 58 Künstleridentitäten und 96 Event-Identitäten.
+  - Strikte Mapping-Validierung vor jeder Migration mit Abbruch bei Fehlern (`IllegalStateException`).
+  - Behandlung historischer Konflikte (Alt-IDs `21` und `24`) ohne automatische Zuordnung bei unbekannter Herkunft (`migrateLegacyUserFavorites`).
+  - Erhalt unveränderlicher Prüfsummen für alle 11 unberührten Testdateien; 153 Unit-Tests passed (`--rerun-tasks`).
+- [ ] **Phase 01b.4 – Datenvalidator & erweiterte Integritätsprüfungen:** Weiterer Ausbau der Validierungs- & Parsinglogik für dynamische JSON-Feeds.
 
 ---
 
 ### Phase 02 – Lokale JSON-Datenquelle & Favoriten-Migration
 - Umstellung der bisherigen festen Liste `rockharz2026Bands` auf lokale JSON-Assets (`festival_data_2026.json`).
 - Implementierung eines Kotlin JSON-Parsers.
-- Verlustfreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema.
+- Verlustfreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema nach Freigabe der historischen Prüfung.
 - Unit-Tests für JSON-Parsing, Validierung und Migration.
 
 ---
