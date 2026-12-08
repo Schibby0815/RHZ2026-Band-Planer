@@ -3,6 +3,7 @@ package com.rhz2026bandplaner.data
 import com.rhz2026bandplaner.logic.FESTIVAL_ZONE
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
 import java.util.zip.CRC32
@@ -23,6 +24,35 @@ data class FavoritesMigrationResult(
 object FestivalDataValidator {
 
     const val FESTIVAL_DAY_BOUNDARY_HOUR: Int = 6
+
+    fun calculateFestivalBoundaries(
+        startDateStr: String?,
+        endDateStr: String?,
+        year: Int,
+    ): Pair<LocalDateTime?, LocalDateTime?> {
+        val startParsed = try {
+            startDateStr?.let { LocalDate.parse(it) }?.takeIf { it.year == year }
+        } catch (_: Exception) {
+            null
+        }
+        val endParsed = try {
+            endDateStr?.let { LocalDate.parse(it) }?.takeIf { it.year == year }
+        } catch (_: Exception) {
+            null
+        }
+
+        val festStart = startParsed?.atTime(FESTIVAL_DAY_BOUNDARY_HOUR, 0)
+        val festEnd = endParsed?.plusDays(1)?.atTime(FESTIVAL_DAY_BOUNDARY_HOUR, 0)
+        return Pair(festStart, festEnd)
+    }
+
+    fun deriveFestivalDay(startTime: LocalDateTime): LocalDate {
+        return if (startTime.hour < FESTIVAL_DAY_BOUNDARY_HOUR) {
+            startTime.toLocalDate().minusDays(1)
+        } else {
+            startTime.toLocalDate()
+        }
+    }
 
     fun validate(
         yearData: FestivalYearData,
@@ -88,6 +118,8 @@ object FestivalDataValidator {
                 errors.add("FestivalYearData: 'endDate' ($endDateParsed) liegt vor 'startDate' ($startDateParsed).")
             }
         }
+
+        val (festivalStart, festivalEnd) = calculateFestivalBoundaries(yearData.startDate, yearData.endDate, yearData.year)
 
         // StrictMode: Leere Band-Liste in yearData ablehnen
         if (strictMode && yearData.bandIds.isEmpty() && bands.isNotEmpty()) {
@@ -221,10 +253,7 @@ object FestivalDataValidator {
                 }
             }
 
-            // Festivalzeitraum-Prüfung für Startzeit & Endzeit
-            val festivalStart = startDateParsed?.atStartOfDay()
-            val festivalEnd = endDateParsed?.plusDays(1)?.atTime(FESTIVAL_DAY_BOUNDARY_HOUR, 0)
-
+            // Gemeinsame Festivalzeitraum-Prüfung für Startzeit & Endzeit
             if (event.startTime != null) {
                 if (festivalStart != null && event.startTime.isBefore(festivalStart)) {
                     errors.add("Event '${event.eventId}': Startzeit (${event.startTime}) liegt vor Festivalstart ($festivalStart).")
@@ -243,7 +272,7 @@ object FestivalDataValidator {
                 }
             }
 
-            // dayDate Konsistenzprüfung mit exakter 06:00-Uhr-Festivaltagesgrenze
+            // dayDate Konsistenzprüfung mit exakter 06:00-Uhr-Festivaltagesgrenze & Kalenderjahr-Prüfung
             if (event.dayDate != null) {
                 val parsedDayDate = try {
                     LocalDate.parse(event.dayDate)
@@ -253,6 +282,9 @@ object FestivalDataValidator {
                 }
 
                 if (parsedDayDate != null) {
+                    if (parsedDayDate.year != yearData.year) {
+                        errors.add("Event '${event.eventId}': dayDate (${event.dayDate}) gehört nicht zum Festivaljahr ${yearData.year}.")
+                    }
                     if (startDateParsed != null && parsedDayDate.isBefore(startDateParsed)) {
                         errors.add("Event '${event.eventId}': dayDate (${event.dayDate}) liegt vor Festivalstart ($startDateParsed).")
                     }
@@ -261,13 +293,7 @@ object FestivalDataValidator {
                     }
 
                     if (event.startTime != null) {
-                        val localStart = event.startTime
-                        val expectedDayDate = if (localStart.hour < FESTIVAL_DAY_BOUNDARY_HOUR) {
-                            localStart.toLocalDate().minusDays(1)
-                        } else {
-                            localStart.toLocalDate()
-                        }
-
+                        val expectedDayDate = deriveFestivalDay(event.startTime)
                         if (parsedDayDate != expectedDayDate) {
                             errors.add("Event '${event.eventId}': Widerspruch zwischen dayDate (${event.dayDate}) und startTime (${event.startTime}). Erwarteter Festivaltag: $expectedDayDate.")
                         }
@@ -275,8 +301,8 @@ object FestivalDataValidator {
                 }
             }
 
-            // Status-Konsistenz
-            if (yearData.programStatus == ProgramStatus.FULL_RUNNING_ORDER || strictMode) {
+            // Status-Konsistenz: Bei FULL_RUNNING_ORDER dürfen aktive Events keine unvollständigen Zeiten/Bühnen haben
+            if (yearData.programStatus == ProgramStatus.FULL_RUNNING_ORDER) {
                 if (event.status != EventStatus.CANCELLED &&
                     (event.startTime == null || event.endTime == null || event.stage.isNullOrBlank())
                 ) {
@@ -296,8 +322,12 @@ object FestivalDataValidator {
                         errors.add("Event '${event.eventId}': replacedEventId darf im strictMode nur bei CANCELLED-Events gesetzt sein (aktueller Status: ${event.status}).")
                     }
                 } else {
-                    if (event.status != EventStatus.CANCELLED && (targetEvent == null || targetEvent.status != EventStatus.CANCELLED)) {
-                        warnings.add("Event '${event.eventId}': Umgekehrte Ersatzreferenz bei nicht abgesagtem Event erkannt.")
+                    if (event.status != EventStatus.CANCELLED) {
+                        if (targetEvent != null && targetEvent.status == EventStatus.CANCELLED) {
+                            warnings.add("Event '${event.eventId}': Umgekehrte Ersatzreferenz bei nicht abgesagtem Event erkannt.")
+                        } else {
+                            errors.add("Event '${event.eventId}': Unzulässige Ersatzreferenz zwischen zwei nicht abgesagten Events.")
+                        }
                     }
                 }
 
@@ -332,6 +362,13 @@ object FestivalDataValidator {
         if (registry != null) {
             val regEvents = registry.getAllEvents().associateBy { it.eventId }
             val regBands = registry.getAllBands().associateBy { it.bandId }
+
+            // Sämtliche in yearData.bandIds gelisteten Bands gegen das Registry verifizieren
+            for (bId in yearData.bandIds) {
+                if (!regBands.containsKey(bId) && strictMode) {
+                    errors.add("FestivalYearData.bandIds: Band '$bId' existiert nicht im CentralIdRegistry.")
+                }
+            }
 
             for (event in events) {
                 val regEvt = regEvents[event.eventId]
@@ -371,31 +408,35 @@ object FestivalDataValidator {
         yearData: FestivalYearData,
         reminderMinutes: Int,
         clock: Clock = Clock.system(FESTIVAL_ZONE),
-        bands: List<Band> = emptyList(),
-        events: List<FestivalEvent> = emptyList(),
+        bands: List<Band>? = null,
+        events: List<FestivalEvent>? = null,
     ): Boolean {
         if (yearData.programStatus == ProgramStatus.ARCHIVED) return false
         if (reminderMinutes !in listOf(5, 10, 15, 30)) return false
         if (event.status == EventStatus.CANCELLED) return false
         if (event.startTime == null || event.endTime == null) return false
         if (!event.endTime.isAfter(event.startTime)) return false
-        if (event.festivalId != yearData.festivalId) return false
+
+        val expectedFestivalId = "rhz-${yearData.year}"
+        if (yearData.festivalId != expectedFestivalId || event.festivalId != expectedFestivalId) return false
 
         if (yearData.bandIds.isEmpty() || yearData.eventIds.isEmpty()) return false
         if (!yearData.bandIds.contains(event.bandId)) return false
         if (!yearData.eventIds.contains(event.eventId)) return false
 
-        if (bands.isNotEmpty() && bands.none { it.bandId == event.bandId }) return false
-        if (events.isNotEmpty()) {
-            val matchingEvt = events.find { it.eventId == event.eventId }
-            if (matchingEvt == null ||
-                matchingEvt.startTime != event.startTime ||
-                matchingEvt.endTime != event.endTime ||
-                matchingEvt.status != event.status ||
-                matchingEvt.festivalId != event.festivalId
-            ) {
-                return false
-            }
+        if (bands != null) {
+            if (bands.isEmpty()) return false
+            if (bands.map { it.bandId }.toSet().size != bands.size) return false
+            if (bands.none { it.bandId == event.bandId }) return false
+        }
+
+        if (events != null) {
+            if (events.isEmpty()) return false
+            if (events.map { it.eventId }.toSet().size != events.size) return false
+            val matchingEvts = events.filter { it.eventId == event.eventId }
+            if (matchingEvts.size != 1) return false
+            val matchingEvt = matchingEvts.first()
+            if (matchingEvt != event) return false
         }
 
         val zoneId = try {
@@ -404,48 +445,50 @@ object FestivalDataValidator {
             return false
         }
 
-        // Festival-Datums- & Bereichsprüfung für Event
-        val startDateParsed = try {
-            yearData.startDate?.let { LocalDate.parse(it) }
-        } catch (_: Exception) {
-            return false
-        }
-        val endDateParsed = try {
-            yearData.endDate?.let { LocalDate.parse(it) }
-        } catch (_: Exception) {
-            return false
-        }
+        // Für Alarmfreigabe müssen beide Festivalgrenzen bekannt, gültig und im selben Jahr sein
+        val startDateStr = yearData.startDate ?: return false
+        val endDateStr = yearData.endDate ?: return false
 
-        if (startDateParsed != null && startDateParsed.year != yearData.year) return false
-        if (endDateParsed != null && endDateParsed.year != yearData.year) return false
+        val startDateParsed = try { LocalDate.parse(startDateStr) } catch (_: Exception) { return false }
+        val endDateParsed = try { LocalDate.parse(endDateStr) } catch (_: Exception) { return false }
 
-        val festivalStart = startDateParsed?.atStartOfDay()
-        val festivalEnd = endDateParsed?.plusDays(1)?.atTime(FESTIVAL_DAY_BOUNDARY_HOUR, 0)
+        if (startDateParsed.year != yearData.year || endDateParsed.year != yearData.year) return false
+        if (endDateParsed.isBefore(startDateParsed)) return false
 
-        if (festivalStart != null && (event.startTime.isBefore(festivalStart) || event.endTime.isBefore(festivalStart))) return false
-        if (festivalEnd != null && (event.startTime.isAfter(festivalEnd) || event.startTime.isEqual(festivalEnd) || event.endTime.isAfter(festivalEnd))) return false
+        val (festivalStart, festivalEnd) = calculateFestivalBoundaries(startDateStr, endDateStr, yearData.year)
+        if (festivalStart == null || festivalEnd == null) return false
+
+        if (event.startTime.isBefore(festivalStart) || event.startTime.isAfter(festivalEnd) || event.startTime.isEqual(festivalEnd)) return false
+        if (event.endTime.isBefore(festivalStart) || event.endTime.isAfter(festivalEnd)) return false
 
         // dayDate Konsistenzprüfung
         if (event.dayDate != null) {
             val parsedDayDate = try { LocalDate.parse(event.dayDate) } catch (_: Exception) { return false }
-            val expectedDayDate = if (event.startTime.hour < FESTIVAL_DAY_BOUNDARY_HOUR) {
-                event.startTime.toLocalDate().minusDays(1)
-            } else {
-                event.startTime.toLocalDate()
-            }
+            if (parsedDayDate.year != yearData.year) return false
+            val expectedDayDate = deriveFestivalDay(event.startTime)
             if (parsedDayDate != expectedDayDate) return false
         }
 
-        // Zeitzonen-Umstellung Prüfung (Spring forward gap & Fall back ambiguity)
+        // Zeitzonen-Umstellung Prüfung (Spring forward gap & Fall back ambiguity für Start & Ende)
         val rules = zoneId.rules
         val localStart = event.startTime
-        val transition = rules.getTransition(localStart)
-        if (transition != null && transition.isGap) return false
-        val validOffsets = rules.getValidOffsets(localStart)
-        if (validOffsets.size > 1) return false
+        val localEnd = event.endTime
 
-        val zonedDateTime = localStart.atZone(zoneId)
-        val triggerTimeEpochMilli = zonedDateTime.toInstant().toEpochMilli() - (reminderMinutes * 60 * 1000L)
+        val transStart = rules.getTransition(localStart)
+        if (transStart != null && transStart.isGap) return false
+        val offsetsStart = rules.getValidOffsets(localStart)
+        if (offsetsStart.size > 1) return false
+
+        val transEnd = rules.getTransition(localEnd)
+        if (transEnd != null && transEnd.isGap) return false
+        val offsetsEnd = rules.getValidOffsets(localEnd)
+        if (offsetsEnd.size > 1) return false
+
+        val zonedStart = localStart.atZone(zoneId)
+        val zonedEnd = localEnd.atZone(zoneId)
+        if (!zonedEnd.toInstant().isAfter(zonedStart.toInstant())) return false
+
+        val triggerTimeEpochMilli = zonedStart.toInstant().toEpochMilli() - (reminderMinutes * 60 * 1000L)
         return triggerTimeEpochMilli > clock.millis()
     }
 }

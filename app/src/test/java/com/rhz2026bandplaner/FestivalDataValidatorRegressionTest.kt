@@ -954,7 +954,7 @@ class FestivalDataValidatorRegressionTest {
             bandId = "band_soulbound",
             festivalId = "rhz-2026",
             stage = "Rock Stage",
-            status = EventStatus.SCHEDULED,
+            status = EventStatus.CANCELLED,
             startTime = LocalDateTime.of(2026, 7, 2, 19, 15),
             endTime = LocalDateTime.of(2026, 7, 2, 20, 0)
         )

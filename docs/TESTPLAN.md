@@ -6,7 +6,7 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 1. Testbereiche & Abdeckung
 
-### A. Datenmodell, IDs & Persistenz (Phase 01 bis Phase 01b.4)
+### A. Datenmodell, IDs & Persistenz (Phase 01 bis Phase 01b.4 & Nachkorrekturen)
 - [x] **Eindeutige Band- & Event-IDs:** `StableIdGenerator` erzeugt stabile Slugs und `AlarmIdRegistry` garantiert kollisionsfreie 31-Bit Notification-IDs.
 - [x] **Fester Identitätsbestand:** `Legacy2026IdentitySeed` definiert unmodifiable Sammlungen für genau 58 Künstleridentitäten und 96 Event-Identitäten.
 - [x] **Schema-Validierung & Vorab-Prüfung:** `FavoritesMigrationHelper` und `FestivalDataValidator` sichern ab, dass unvollständige Mappings, zusätzliche Einträge, vertauschte Ziel-IDs oder doppelte Alt-IDs vor Map-Konvertierung strikt abgelehnt werden und die Migration abbrechen (`IllegalStateException`).
@@ -17,11 +17,11 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
   - **Festivaltagesgrenze (06:00 Uhr):** Exakte Trennung um 06:00 Uhr morgens (05:59 Uhr gehört zum Vortag; 06:00 Uhr gehört zum neuen Tag). Auftritte am Tag nach `endDate` ab 06:00 Uhr werden als ungültig abgelehnt.
   - **Start-/Endzeit-Prüfung:** Unabhängige Prüfung vorhandener Start- und Endzeiten sowie Prüfung der Kalenderjahr-Konsistenz (`yearData.year`).
   - **Strikter Importpfad:** Erfordert geladenes `CentralIdRegistry` sowie Zuordnung geladener Events/Bands zu `yearData.eventIds` / `yearData.bandIds`.
-  - **Running Order Vollständigkeit:** Bei `FULL_RUNNING_ORDER` oder `strictMode` müssen alle aktiven Events (`SCHEDULED`, `SHIFTED`) vollständige Start-/Endzeiten und Bühnen besitzen.
+  - **Running Order Vollständigkeit:** Bei `FULL_RUNNING_ORDER` müssen alle aktiven Events (`SCHEDULED`, `SHIFTED`) vollständige Start-/Endzeiten und Bühnen besitzen. Incomplete `ANNOUNCED`-Events bleiben vor `FULL_RUNNING_ORDER` erlaubt.
 - [x] **Kontextbezogene Alarmprüfung (`isEventAlarmSchedulableContextually`):**
   - Nutzt die Zeitzone des Festivaljahres (`timeZone`).
   - Verifiziert Zeitbereich, Zukunftsauslösung und schließt abgesagte/archivierte Events aus.
-  - Prüft DST-Zeitumstellungen (Sperre bei ungültigen Zeitlücken und mehrdeutigen Uhrzeiten).
+  - Prüft DST-Zeitumstellungen (Sperre bei ungültigen Zeitlücken und mehrdeutigen Uhrzeiten für Start- und Endzeit).
 - [x] **Persistentes Alarm-ID-Register (`AlarmIdRegistry`):**
   - Wiederherstellung originaler IDs nach Instanz-Neuerstellung und veränderten Ladereihenfolgen.
   - Erkennung und Ablehnung beschädigter Speicherstände.
@@ -29,7 +29,7 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
   - Idempotente Behandlung identischer Zuordnungen.
 
 ### B. Multi-Year & Archiv (Phase 03 & 04)
-- **Jahres-Wechsel:** Umschalten zwischen 2026 und 2027 passt UI und Liste sofort an.
+- **Jahres-Wechsel:** Umschalten zwischen 2026 und 2027 passt UI and Liste sofort an.
 - **Favoriten-Isolierung:** Markieren von Favoriten in 2027 beeinflusst die Favoriten von 2026 nicht.
 - **Archiv-Schutz:** Für vergangene Veranstaltungen werden keine Alarme eingeplant.
 
@@ -58,14 +58,15 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`).
-- **Aktueller Teststand (Phase 01b.4): 210 Unit-Tests passed, 0 failed:**
-  - `FestivalDataValidatorRegressionTest.kt` (43 Tests)
+- **Aktueller Teststand (Phase 01b.5 Vorbereitung): 220 Unit-Tests passed, 0 failed:**
+  - `FestivalDataValidatorRegressionTest.kt` (57 Tests)
   - `FestivalDataModelTest.kt` (33 Tests)
   - `FavoritesMigrationFinalRegressionTest.kt` (19 Tests)
   - `CentralIdRegistryRegressionTest.kt` (18 Tests)
   - `AlarmSchedulerTest.kt` (15 Tests)
   - `FavoritesMigrationRegressionTest.kt` (14 Tests)
   - `FavoritesMigrationSafetyTest.kt` (14 Tests)
+  - `FestivalDataValidatorImportSafetyTest.kt` (10 Tests)
   - `AlarmIdRegistrySafetyTest.kt` (10 Tests)
   - `AlarmIdRegistryPersistenceTest.kt` (9 Tests)
   - `AlarmIdRegistryAdapterRegressionTest.kt` (7 Tests)

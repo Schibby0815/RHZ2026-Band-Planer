@@ -31,8 +31,10 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
   - Exakte Festivaltagesgrenze `06:00 Uhr` Ortszeit; Zeitbereichsprüfung für Start- und Endzeiten.
   - Anforderung geladener `CentralIdRegistry`-Bestände im `strictMode`.
   - Kontextbezogene Alarmprüfung `isEventAlarmSchedulableContextually` unter Nutzung der tatsächlichen Zeitzone (`timeZone`), DST-Umstellungstests und Zukunftsprüfung.
-  - 43 Regressionstests in `FestivalDataValidatorRegressionTest.kt` (**210 Unit-Tests passed**, 12 Alt-Testdateien mit identischen SHA-256-Prüfsummen).
-- [ ] **Phase 01b.5 – JSON-Schemas:** Bereitstellung formaler JSON-Schema-Dateien zur Validierung dynamischer Feeds.
+  - 57 Regressionstests in `FestivalDataValidatorRegressionTest.kt` und 10 Tests in `FestivalDataValidatorImportSafetyTest.kt` (**220 Unit-Tests passed**, 13 Alt-Testdateien mit identischen SHA-256-Prüfsummen).
+- [ ] **Phase 01b.5 – JSON-Schemas:** Bestandsanalyse aller 6 Schemas, Anforderungsmatrix und Bibliotheks-Empfehlung.
+- [ ] **Phase 01b.6 – TDD-RED Schema-Validierung:** Erstellung fehlschlagender Schema-Tests für unvollständige, fehlerhafte und inkonsistente Feeds.
+- [ ] **Phase 01b.7 – JSON-Schema-Integration & Verifikation:** Einbindung der Schema-Bibliothek, produktiver Validator und fehlerfreie Testsuite.
 
 ---
 
