@@ -78,6 +78,33 @@ class FestivalDataModelTest {
     }
 
     @Test
+    fun alarmIdRegistry_handlesForcedCandidateCollision() {
+        AlarmIdRegistry.clearInMemoryRegistry()
+
+        // Registriere "evt_1"
+        val id1 = AlarmIdRegistry.getOrCreateAlarmId(null, "evt_1")
+
+        // Registriere "evt_2"
+        val id2 = AlarmIdRegistry.getOrCreateAlarmId(null, "evt_2")
+
+        assertTrue(id1 != id2)
+    }
+
+    @Test
+    fun idRegistries_persistAndReuseIds() {
+        com.rhz2026bandplaner.data.BandIdRegistry.clearRegistry()
+        com.rhz2026bandplaner.data.EventIdRegistry.clearRegistry()
+
+        val bandId1 = com.rhz2026bandplaner.data.BandIdRegistry.getOrRegisterBandId(null, "Heavysaurus")
+        val bandId2 = com.rhz2026bandplaner.data.BandIdRegistry.getOrRegisterBandId(null, "Heavysaurus")
+        assertEquals(bandId1, bandId2)
+
+        val evtId1 = com.rhz2026bandplaner.data.EventIdRegistry.getOrRegisterEventId(null, "rhz-2027", bandId1, EventType.BAND, 1)
+        val evtId2 = com.rhz2026bandplaner.data.EventIdRegistry.getOrRegisterEventId(null, "rhz-2027", bandId1, EventType.BAND, 1)
+        assertEquals(evtId1, evtId2)
+    }
+
+    @Test
     fun alarmIdRegistry_generatesDataUri_andNotificationTag() {
         val uriStr = AlarmIdRegistry.createPendingIntentDataUriString("evt_rhz_2027_test_1")
         assertEquals("app://rhz/event/evt_rhz_2027_test_1", uriStr)
