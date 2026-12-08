@@ -15,18 +15,26 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 01 – Datenmodell und ID-Struktur
-- Entwurf der neuen Kotlin-Datenklassen (`Band`, `FestivalEvent`, `FestivalYearData`, `ChangeLogEntry`).
-- Trennung von zeitloser Band-Entität (Name, Genre, Beschreibung, Bilder) und zeitgebundenem Festival-Event (Tages-Slot, Bühne, Start-/Endzeit, Typ).
-- Definition der stabilen ID-Konventionen (z. B. `band_heavysaurus`, `evt_2026_heavysaurus_live`).
-- Bereitstellung von Schemadateien und Daten-Validatoren.
+### Phase 01 – Datenmodell und ID-Struktur (1.4.0-alpha.2)
+- [x] Entwurf der neuen Kotlin-Datenklassen (`Band`, `FestivalEvent`, `FestivalYearData`, `ChangeLogEntry`).
+- [x] Trennung von zeitloser Band-Entität (Name, Genre, Beschreibung, Bilder) und zeitgebundenem Festival-Event (Tages-Slot, Bühne, Start-/Endzeit, Typ).
+- [x] Definition der stabilen ID-Konventionen (z. B. `band_heavysaurus`, `evt_2026_heavysaurus_live`).
+- [x] Bereitstellung von Schemadateien und Daten-Validatoren (`FestivalDataValidator`).
+- [x] **Phase 01b.2 – Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`):**
+  - Entkopplung der Persistenzlogik über `AlarmIdStorage` und `SharedPreferencesBackend`.
+  - Vollständige Validierung des Speichers vor Lese- und Schreibzugriffen (`validateRawStorageMap`).
+  - Ablehnung beschädigter Speicherstände ohne automatisches Überschreiben.
+  - Sichere Handhabung unklarer Schreibfehler durch dauerhafte Prozess-Sperre (`lockedStorageIds`).
+  - Vollständige Speicherisolation zwischen flüchtigem In-Memory-Register und persistentem Speicher.
+  - Umfangreiche automatisierte Test-Suites (106 Unit-Tests passed).
+- [ ] **Phase 01b.3 – Favoriten-Migration:** Produktive Migration bestehender Favoriten auf das neue Event-ID-Schema.
 
 ---
 
 ### Phase 02 – Lokale JSON-Datenquelle & Favoriten-Migration
 - Umstellung der bisherigen festen Liste `rockharz2026Bands` auf lokale JSON-Assets (`festival_data_2026.json`).
-- Implementierung eines Kotlin JSON-Parsers (`kotlinx.serialization` oder `Moshi`).
-- Verlustefreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema.
+- Implementierung eines Kotlin JSON-Parsers.
+- Verlustfreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema.
 - Unit-Tests für JSON-Parsing, Validierung und Migration.
 
 ---
@@ -50,7 +58,7 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - Erweiterung des `BandDetailDialog` um Herkunft, Gründungsjahr, Genre, ausführliche Beschreibungen und Trivia.
 - Einbindung von Bandlogo und Bandfoto.
 - Implementierung des Vollbild-Bildbetrachters mit Pinch-to-Zoom.
-- Robuster Offline-Bild-Cache (z. B. via Coil oder OkHttp Cache) mit Fallback-Platzhaltern.
+- Robuster Offline-Bild-Cache mit Fallback-Platzhaltern.
 
 ---
 
@@ -69,7 +77,7 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 08 – App-Updates, Änerungshistorie & Banners
+### Phase 08 – App-Updates, Änderungshistorie & Banners
 - Einbau der Online-Versionsprüfung beim App-Start und per Einstellungen-Button.
 - Benachrichtigungs-Banner bei erkannten Datenänderungen (neue Bands, Absagen, Zeitverschiebungen).
 - Interaktiver Change-History Screen zur Anzeige aller Änderungen pro Jahr.

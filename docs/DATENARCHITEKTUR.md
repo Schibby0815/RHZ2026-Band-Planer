@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01)
+# Datenarchitektur: Datenmodelle & Stabile IDs (Phase 01 & 01b.2)
 
-Dieses Dokument beschreibt die in Phase 01 implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, den Validator sowie das Migrationskonzept für bestehende Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den Validator sowie das Migrationskonzept für bestehende Favoriten.
 
 ---
 
@@ -76,17 +76,31 @@ data class FestivalYearData(
 
 ---
 
-## 2. Verbindliche ID-Strategie (`StableIdGenerator`)
+## 2. Verbindliche ID-Strategie (`StableIdGenerator` & `AlarmIdRegistry`)
 
 - **Band-ID:** Erzeugt durch Slugifizierung des Bandnamens mit Präfix `band_` (z. B. `band_heavysaurus`, `band_harakiri_for_the_sky`). Bei gleichnamigen Bands wird ein Disambiguierungs-Suffix angehängt (z. B. `band_custom_uk`, `band_custom_de`).
 - **Event-ID:** Verbindung aus Festival-Slug, Band-ID, Typ und Index (z. B. `evt_rhz_2026_band_heavysaurus_live_1`, `evt_rhz_2026_band_heavysaurus_sig_1`).
-- **Kollisionssichere Notification-ID:** Generierung eines positiven 31-Bit Integers über CRC32 des String-EventIDs (`StableIdGenerator.generateNotificationId`). Verhindert Überläufe und Kollisionen in `PendingIntent` Request-Codes.
+- **Kollisionssichere Notification-ID:** Erzeugung von initialen Kandidaten-IDs über CRC32 des String-EventIDs.
+  - *Klarstellung:* Raw-CRC32 allein erzeugt mathematisch nicht garantiert kollisionsfreie Werte. Die echte Kollisionsfreiheit und mathematische Eindeutigkeit wird erst durch das Alarm-ID-Register (`AlarmIdRegistry.getOrCreateAlarmId`) via Laufzeit-Registratur garantiert.
 - **Resilienz:** Bei Namensänderungen, Zeitverschiebungen oder Bühnenwechseln bleibt die einmal vergebene `eventId` absolut unverändert.
 - **Ersatzbands:** Erhalten eigene `bandId` und `eventId`. Keine automatische Übertragung von Favoriten abgesagter Bands.
 
 ---
 
-## 3. Datenvalidator (`FestivalDataValidator`)
+## 3. Persistente Alarm-ID-Registratur (`AlarmIdRegistry.kt`)
+
+Das Alarm-ID-Register wurde in Phase 01b.2 für robuste Persistenz und vollständige JVM-Testbarkeit gehärtet:
+
+- **Speicherschnittstelle (`AlarmIdStorage`):** Entkopplung der Datenhaltung von Android-Kontexten für isolierte JVM-Unit-Tests.
+- **Android-Adapter (`SharedPrefsAlarmIdStorage`):** Binds SharedPreferences über `SharedPreferencesBackend`.
+- **Speicher-Validierung (`validateRawStorageMap`):** Sämtliche Rohdaten werden vor Lese- und Schreibzugriffen geprüft. Beschädigte Datenbestandteile (doppelte IDs, IDs <= 0, ungültige Datentypen, leere/blanke Event-IDs) führen zum Verweigern der ID-Vergabe (`IllegalStateException`). Beschädigte Speicher werden niemals automatisch repariert oder gelöscht.
+- **Atomare Persistenz & Prozess-Sperre:** Eine neue ID wird erst nach bestätigtem Schreiberfolg zurückgegeben. Tritt bei `commit()` ein Fehler oder eine Exception auf, wird die betroffene Speicher-ID prozessweit gesperrt (`lockedStorageIds`), um unklare In-Memory-Zustände von SharedPreferences abzusichern.
+- **Vollständige Speicherisolation:** Flüchti-In-Memory-Modus (`activeStorage == null`) und persistenter Modus (`activeStorage != null`) sind strikt voneinander getrennt. Persistente IDs werden nicht in das flüchtige Register übertragen und flüchtige IDs werden nicht von persistenten Speichern übernommen.
+- **Synchronisierung & Thread-Sicherheit:** Alle Operationen sind über ein gemeinsames, zentrales Prozess-Lock (`globalLock`) synchronisiert.
+
+---
+
+## 4. Datenvalidator (`FestivalDataValidator`)
 
 Der UI-unabhängige Datenvalidator führt vor der Verwendung von Festivaldaten folgende Prüfungen durch:
 1. **Eindeutigkeit:** Erkennt doppelte Band-IDs und doppelte Event-IDs.
@@ -97,7 +111,7 @@ Der UI-unabhängige Datenvalidator führt vor der Verwendung von Festivaldaten f
 
 ---
 
-## 4. Migrationskonzept für 2026er Favoriten (`FavoritesMigrationHelper`)
+## 5. Migrationskonzept für 2026er Favoriten (`FavoritesMigrationHelper`)
 
 Die Bestandskonzert-IDs (`"1"` bis `"56"`) und Autogramm-IDs (`"sig_1"` bis `"sig_40"`) aus der bisherigen Version 1.3.0 werden beim ersten Aufruf der Phase 02 automatisch und verlustfrei abgebildet:
 
