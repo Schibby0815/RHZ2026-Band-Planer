@@ -30,7 +30,7 @@ class ImportFoundationSafetyTest {
 
     @Test
     fun testMultiInstance_saveToFile_preservesIntermediaryAdditions() {
-        val file = tempFolder.newFile("registry_multi_instance.json")
+        val file = File(tempFolder.root, "registry_multi_instance.json")
         val reg1 = Legacy2026IdentitySeed.createCentralIdRegistry()
         reg1.saveToFile(file)
 
@@ -54,7 +54,7 @@ class ImportFoundationSafetyTest {
 
     @Test
     fun testMultiInstance_outdatedSnapshotDoesNotOverwriteDiskRegistry() {
-        val file = tempFolder.newFile("registry_outdated_snapshot.json")
+        val file = File(tempFolder.root, "registry_outdated_snapshot.json")
         val regInitial = Legacy2026IdentitySeed.createCentralIdRegistry()
         regInitial.saveToFile(file)
 
@@ -77,7 +77,7 @@ class ImportFoundationSafetyTest {
 
     @Test
     fun testMultiInstance_corruptedExistingFileIsNotOverwritten_unlessExplicitReinit() {
-        val file = tempFolder.newFile("corrupted_registry.json")
+        val file = File(tempFolder.root, "corrupted_registry.json")
         file.writeText("{ invalid json string }", Charsets.UTF_8)
 
         val reg = Legacy2026IdentitySeed.createCentralIdRegistry()

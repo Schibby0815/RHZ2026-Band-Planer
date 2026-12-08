@@ -27,7 +27,7 @@ class CentralIdRegistryImportSafetyTest {
     @Test
     fun test1_full2026RegistryRoundtrip_preservesExactBandsAndEvents() {
         val originalRegistry = Legacy2026IdentitySeed.createCentralIdRegistry()
-        val tempFile = tempFolder.newFile("registry_2026_roundtrip.json")
+        val tempFile = File(tempFolder.root, "registry_2026_roundtrip.json")
 
         originalRegistry.saveToFile(tempFile)
         assertTrue("Datei muss existieren und befüllt sein", tempFile.exists() && tempFile.length() > 0)
@@ -43,7 +43,7 @@ class CentralIdRegistryImportSafetyTest {
     @Test
     fun test2_identicalIdsBeforeAndAfterPersistence() {
         val originalRegistry = Legacy2026IdentitySeed.createCentralIdRegistry()
-        val tempFile = tempFolder.newFile("registry_ids_check.json")
+        val tempFile = File(tempFolder.root, "registry_ids_check.json")
 
         val originalBands = originalRegistry.getAllBands().associateBy { it.bandId }
         val originalEvents = originalRegistry.getAllEvents().associateBy { it.eventId }
@@ -312,14 +312,14 @@ class CentralIdRegistryImportSafetyTest {
     @Test
     fun test10_preservationOfPreviousValidFileContent_onSaveFailure() {
         val registry = Legacy2026IdentitySeed.createCentralIdRegistry()
-        val targetFile = tempFolder.newFile("valid_registry.json")
+        val targetFile = File(tempFolder.root, "valid_registry.json")
 
         // 1. Gültigen Bestand speichern
         registry.saveToFile(targetFile)
         val validOriginalJson = targetFile.readText()
 
         // 2. Erzeuge eine beschädigte Registry-Instanz (z. B. doppelte Band-IDs)
-        val corruptedBands = registry.getAllBands() + RegisteredBandIdentity("band_heavysaurus", "Heavysaurus Dupe")
+        val corruptedBands = registry.getAllBands() + RegisteredBandIdentity("band_heavysaurus", "Heavysaurus Dupe", internalSourceKey = "src_dupe")
         var saveFailed = false
         try {
             val corruptedRegistry = CentralIdRegistry(initialBands = corruptedBands, initialEvents = registry.getAllEvents())
@@ -344,7 +344,7 @@ class CentralIdRegistryImportSafetyTest {
     @Test
     fun test11_successfulSaveAndReload_ofNewlyRegisteredValidIdentities() {
         val registry = Legacy2026IdentitySeed.createCentralIdRegistry()
-        val tempFile = tempFolder.newFile("registry_new_identities.json")
+        val tempFile = File(tempFolder.root, "registry_new_identities.json")
 
         val newBand = registry.getOrRegisterBand("New Test Band", musicBrainzId = "MB-NEW-TEST-99")
         val newEvent = registry.getOrRegisterEvent("rhz-2026", newBand.bandId, EventType.BAND, 1)

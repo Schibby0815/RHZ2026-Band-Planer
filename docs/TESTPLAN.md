@@ -14,11 +14,12 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
   - **Einzige Schema-Quelle:** `src/main/resources/schema/` (im Debug- & Release-APK nachgewiesen).
   - **Einheitlicher Strikter Importpfad:** `parseStrictManifest`, `parseStrictBands`, `parseStrictFestivalYearData`, `parseStrictThemes`, `parseStrictChangeLog`.
   - **Schutzmechanismen:** Jackson `STRICT_DUPLICATE_DETECTION`, Jackson `StreamReadConstraints` (Max Nesting 64), Payload-Limit 10MB, Verbot nachfolgender Dokumente/Texte, Verbot externer Schema-Referenzen (`http`, `https`, `file`, `ftp`), `java.time` Kalender- & ISO-Offset-Prüfungen.
-- [x] **Restkorrekturen & Datenpaket-Validator (`ImportFoundationSafetyTest` & `FestivalDataPackageValidatorTest`):**
-  - **PFAD-basierte Mehrinstanzen-Dateisperre:** In `CentralIdRegistry`.
+- [x] **Restkorrekturen & Datenpaket-Validator (`ImportFoundationSafetyTest`, `FestivalDataPackageValidatorTest` & `FestivalDataPackageFinalSafetyTest`):**
+  - **PFAD-basierte Mehrinstanzen-Dateisperre:** In `CentralIdRegistry` mit verlustfreiem Property-Merge und Verbot leerer Ausgangsdateien im normalen Speichermodus.
   - **Kontrollierter Migrationsabbruch:** `FavoritesMigrationHelper` bricht bei ungültiger Grundlageneingabe mit `IllegalStateException` ab.
-  - **All-or-Nothing Datenpaketvalidierung:** `FestivalDataPackageValidator` prüft Manifest, Bands, Events, Themes, Changelog und CentralIdRegistry inklusive SHA-256-Bytes-Prüfsummen.
-  - **363 Unit-Tests passed (100 % GREEN)**; 17 geschützte bisherige Testdateien mit identischen SHA-256-Prüfsummen.
+  - **All-or-Nothing Datenpaketvalidierung:** `FestivalDataPackageValidator` prüft Manifest, Bands, Events, Themes, Changelog und CentralIdRegistry inklusive verpflichtender SHA-256-Prüfsummen für alle Dateien.
+  - **Echter Running-Order-Test:** Verifizierung aller 96 Einzeltermine (56 Konzerte + 40 Autogrammstunden) und 58 Künstler.
+  - **375 Unit-Tests passed (100 % GREEN)**; 15 geschützte bisherige Testdateien mit identischen SHA-256-Prüfsummen.
 
 ### B. Multi-Year & Archiv (Phase 03 & 04)
 - **Jahres-Wechsel:** Umschalten zwischen 2026 und 2027 passt UI und Liste sofort an.
@@ -50,7 +51,7 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`).
-- **Aktueller Teststand (Phase 01b.5 C3): 363 Unit-Tests passed, 0 failed:**
+- **Aktueller Teststand (Phase 01b.5 C3.1): 375 Unit-Tests passed, 0 failed:**
   - `FestivalDataValidatorRegressionTest.kt` (57 Tests)
   - `JsonSchemaValidationRegressionTest.kt` (49 Tests)
   - `FestivalDataModelTest.kt` (33 Tests)
@@ -62,6 +63,7 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
   - `AlarmSchedulerTest.kt` (15 Tests)
   - `FavoritesMigrationRegressionTest.kt` (14 Tests)
   - `FavoritesMigrationSafetyTest.kt` (14 Tests)
+  - `FestivalDataPackageFinalSafetyTest.kt` (12 Tests)
   - `ImportFoundationSafetyTest.kt` (12 Tests)
   - `CentralIdRegistryImportSafetyTest.kt` (11 Tests)
   - `AlarmIdRegistrySafetyTest.kt` (10 Tests)

@@ -312,7 +312,7 @@ class CentralIdRegistryRegressionTest {
     // REG-10 – Tatsächliche Dateipersistenz
     @Test
     fun reg10_actualFilePersistence_savesAndLoadsCompletely() {
-        val tempFile = File.createTempFile("test_registry_", ".json")
+        val tempFile = File.createTempFile("test_registry_", ".json").apply { delete() }
         try {
             val originalRegistry = CentralIdRegistry()
             val b1 = originalRegistry.getOrRegisterBand("Band One", countryCode = "FI", internalSourceKey = "int_file_1", musicBrainzId = "MB-FILE-1", spotifyId = "SP-FILE-1", wikidataId = "WD-FILE-1")

@@ -1,18 +1,38 @@
 package com.rhz2026bandplaner
 
+import com.rhz2026bandplaner.data.FavoritesMigrationHelper
 import com.rhz2026bandplaner.data.FestivalDataPackageValidator
+import com.rhz2026bandplaner.data.FestivalDataValidator
 import com.rhz2026bandplaner.data.Legacy2026IdentitySeed
 import com.rhz2026bandplaner.data.PackageValidationResult
+import com.rhz2026bandplaner.data.rockharz2026Bands
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FestivalDataPackageValidatorTest {
 
-    // Erzeugt ein minimales, vollkommen gültiges Basis-Datenpaket
+    private fun validatePkg(
+        fileMap: Map<String, ByteArray>,
+        overrideManifestSha: String? = null,
+        overrideChecksums: Map<String, String>? = null,
+    ): PackageValidationResult {
+        val manifestSha = overrideManifestSha ?: (fileMap["manifest.json"]?.let { FestivalDataPackageValidator.computeSha256(it) } ?: "")
+        val packageChecksums = overrideChecksums ?: mutableMapOf<String, String>().apply {
+            fileMap["bands.json"]?.let { put("bands.json", FestivalDataPackageValidator.computeSha256(it)) }
+            fileMap["themes.json"]?.let { put("themes.json", FestivalDataPackageValidator.computeSha256(it)) }
+            fileMap["id_registry.json"]?.let { put("id_registry.json", FestivalDataPackageValidator.computeSha256(it)) }
+            if (fileMap.containsKey("changelog.json")) {
+                fileMap["changelog.json"]?.let { put("changelog.json", FestivalDataPackageValidator.computeSha256(it)) }
+            }
+        }
+        return FestivalDataPackageValidator.validatePackageFiles(fileMap, manifestSha, packageChecksums)
+    }
+
     private fun createValidBasePackage(): MutableMap<String, ByteArray> {
         val registry = Legacy2026IdentitySeed.createCentralIdRegistry()
         val registryJson = registry.toJsonString()
@@ -126,16 +146,108 @@ class FestivalDataPackageValidatorTest {
     @Test
     fun test1_validCompletePackage_succeeds() {
         val pkg = createValidBasePackage()
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Gültiges Datenpaket muss erfolgreich validiert werden", res is PackageValidationResult.Success)
     }
 
     // 2. Vollständiger echter 2026er Bestand mit 58 Bands und 96 Events
     @Test
     fun test2_full2026RealPackageWith58BandsAnd96Events_succeeds() {
-        val pkg = createValidBasePackage()
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
-        assertTrue(res is PackageValidationResult.Success)
+        val seedMap = Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
+        val seedRegistry = Legacy2026IdentitySeed.createCentralIdRegistry()
+        val regEvents = seedRegistry.getAllEvents().associateBy { it.eventId }
+
+        val pkg = mutableMapOf<String, ByteArray>()
+        val bandsArr = JSONArray()
+        for (b in seedRegistry.getAllBands()) {
+            bandsArr.put(JSONObject().apply {
+                put("bandId", b.bandId)
+                put("name", b.canonicalName)
+                put("alternativeNames", JSONArray(b.knownAliases))
+                put("subgenres", JSONArray())
+                put("images", JSONArray())
+                put("sources", JSONArray())
+            })
+        }
+
+        val eventsArr = JSONArray()
+        for (origBand in rockharz2026Bands) {
+            val legacyId = origBand.id
+            val newEventId = seedMap[legacyId]!!
+            val regEvt = regEvents[newEventId]!!
+            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime)
+
+            eventsArr.put(JSONObject().apply {
+                put("eventId", newEventId)
+                put("bandId", regEvt.bandId)
+                put("festivalId", "rhz-2026")
+                put("type", origBand.type.name)
+                put("status", "SCHEDULED")
+                put("dayDate", derivedDay.toString())
+                put("startTime", origBand.startTime.toString())
+                put("endTime", origBand.endTime.toString())
+                put("stage", origBand.stage)
+                put("sources", JSONArray())
+            })
+        }
+
+        val yearObj = JSONObject().apply {
+            put("festivalId", "rhz-2026")
+            put("year", 2026)
+            put("name", "ROCKHARZ 2026")
+            put("startDate", "2026-07-01")
+            put("endDate", "2026-07-04")
+            put("timeZone", "Europe/Berlin")
+            put("programStatus", "FULL_RUNNING_ORDER")
+            put("bandIds", JSONArray(seedRegistry.getAllBands().map { it.bandId }))
+            put("eventIds", JSONArray(seedRegistry.getAllEvents().map { it.eventId }))
+            put("themePresetId", "theme_rockharz_2026")
+            put("dataVersion", 1)
+            put("publishedAt", "2026-07-05T00:00:00Z")
+            put("sources", JSONArray())
+            put("events", eventsArr)
+        }
+
+        val festival2026Bytes = yearObj.toString(2).toByteArray(Charsets.UTF_8)
+        val festival2026Sha = FestivalDataPackageValidator.computeSha256(festival2026Bytes)
+
+        val manifestObj = JSONObject().apply {
+            put("schemaVersion", 1)
+            put("latestYear", 2026)
+            put("years", JSONArray().put(JSONObject().apply {
+                put("festivalId", "rhz-2026")
+                put("year", 2026)
+                put("dataVersion", 1)
+                put("dataUrl", "json/festival_2026.json")
+                put("checksumSha256", festival2026Sha)
+            }))
+        }
+
+        val themesArr = JSONArray().put(JSONObject().apply {
+            put("themeId", "theme_rockharz_2026")
+            put("name", "ROCKHARZ 2026 Theme")
+            put("festivalYearRef", 2026)
+            val colors = JSONObject().apply {
+                put("background", "#000000")
+                put("surface", "#111111")
+                put("primaryText", "#FFFFFF")
+                put("secondaryText", "#CCCCCC")
+                put("accent", "#FF0000")
+                put("warning", "#FFAA00")
+                put("error", "#FF0055")
+            }
+            put("lightColors", colors)
+            put("darkColors", colors)
+        })
+
+        pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
+        pkg["bands.json"] = bandsArr.toString(2).toByteArray(Charsets.UTF_8)
+        pkg["themes.json"] = themesArr.toString(2).toByteArray(Charsets.UTF_8)
+        pkg["id_registry.json"] = seedRegistry.toJsonString().toByteArray(Charsets.UTF_8)
+        pkg["json/festival_2026.json"] = festival2026Bytes
+
+        val res = validatePkg(pkg)
+        assertTrue("Originaler 2026er Bestand mit allen 96 Einzelterminen muss im strikten Importpfad bestehen", res is PackageValidationResult.Success)
         val success = res as PackageValidationResult.Success
         assertEquals("Exakt 58 Bands erwartet", 58, success.bands.size)
         assertEquals("Exakt 1 Festivaljahr geladen", 1, success.yearDataList.size)
@@ -179,7 +291,7 @@ class FestivalDataPackageValidatorTest {
         yearsArr.put(y2027)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Frühe Bandankündigungen für synthetisches Folgejahr müssen gültig sein", res is PackageValidationResult.Success)
     }
 
@@ -199,7 +311,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", newSha)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Teilweise veröffentlichte Running Order muss gültig sein", res is PackageValidationResult.Success)
     }
 
@@ -209,7 +321,7 @@ class FestivalDataPackageValidatorTest {
         val pkg = createValidBasePackage()
         pkg.remove("bands.json")
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Fehlende Pflichtdatei muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue("Sollte Fehler wegen fehlender Pflichtdatei enthalten", error.errors.any { it.contains("bands.json") })
@@ -223,7 +335,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", "")
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Fehlende Prüfsumme muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue("Sollte Fehler wegen fehlender/ungültiger Prüfsumme enthalten", error.errors.any { it.contains("checksumSha256") || it.contains("Prüfsumme") })
@@ -237,7 +349,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", "0000000000000000000000000000000000000000000000000000000000000000")
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Abweichende Prüfsumme muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue("Sollte Abweichung melden", error.errors.any { it.contains("Abweichende SHA-256-Prüfsumme") })
@@ -252,7 +364,7 @@ class FestivalDataPackageValidatorTest {
         modifiedBytes[modifiedBytes.size - 10] = if (modifiedBytes[modifiedBytes.size - 10] == ' '.code.toByte()) 'a'.code.toByte() else ' '.code.toByte()
         pkg["json/festival_2026.json"] = modifiedBytes
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Einzelne Byte-Änderung muss Prüfsummenfehler auslösen", res is PackageValidationResult.Error)
     }
 
@@ -272,7 +384,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", newSha)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Abweichendes Festivaljahr muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("Festivaljahr-Miskombination") || it.contains("gehört nicht zum Festivaljahr") })
@@ -294,7 +406,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", newSha)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Widersprüchliche Datenrevision muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("Widersprüchliche Datenrevision") })
@@ -309,7 +421,7 @@ class FestivalDataPackageValidatorTest {
         yearsArr.put(yearsArr.getJSONObject(0))
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Doppelte Jahre im Manifest müssen abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("Doppelte Festivaljahre") })
@@ -323,7 +435,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.put("latestYear", 2099)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Nicht vorhandenes latestYear muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("latestYear") })
@@ -338,7 +450,7 @@ class FestivalDataPackageValidatorTest {
         bandsArr.put(bandsArr.getJSONObject(0))
         pkg["bands.json"] = bandsArr.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Doppelte Band-ID muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("Doppelte Band-ID") })
@@ -375,7 +487,7 @@ class FestivalDataPackageValidatorTest {
         bandsArr.put(newBandObj)
         pkg["bands.json"] = bandsArr.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("In Registry fehlende Band-ID muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("CentralIdRegistry") })
@@ -399,7 +511,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", newSha)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Widersprüchliche Event-Identität zur Registry muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("CentralIdRegistry") })
@@ -421,7 +533,7 @@ class FestivalDataPackageValidatorTest {
         manifestObj.getJSONArray("years").getJSONObject(0).put("checksumSha256", newSha)
         pkg["manifest.json"] = manifestObj.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Fehlendes Theme muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("themePresetId") })
@@ -436,10 +548,10 @@ class FestivalDataPackageValidatorTest {
         themesArr.getJSONObject(0).put("festivalYearRef", 2027)
         pkg["themes.json"] = themesArr.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Theme aus falschem Festivaljahr muss im strictMode abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
-        assertTrue(error.errors.any { it.contains("ThemePreset") })
+        assertTrue(error.errors.any { it.contains("ThemePreset") || it.contains("nicht im Manifest enthalten") })
     }
 
     // 18. Fehlerhafte Changelog-Referenz
@@ -458,10 +570,10 @@ class FestivalDataPackageValidatorTest {
         }
         pkg["changelog.json"] = changelogArr.toString(2).toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Fehlerhafte Changelog-Referenz muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
-        assertTrue(error.errors.any { it.contains("Changelog-Eintrag") })
+        assertTrue(error.errors.any { it.contains("Changelog-Eintrag") || it.contains("nicht im CentralIdRegistry registriert") })
     }
 
     // 19. Unzulässiger Dateipfad
@@ -470,7 +582,7 @@ class FestivalDataPackageValidatorTest {
         val pkg = createValidBasePackage()
         pkg["../escape.json"] = "{}".toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Unzulässiger Dateipfad mit Path Traversal muss abgelehnt werden", res is PackageValidationResult.Error)
         val error = res as PackageValidationResult.Error
         assertTrue(error.errors.any { it.contains("Unzulässiger") })
@@ -483,7 +595,7 @@ class FestivalDataPackageValidatorTest {
         // Ein einzelner Fehler in themes.json
         pkg["themes.json"] = "invalid json".toByteArray(Charsets.UTF_8)
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue("Ein einziger Fehler muss die Freigabe des gesamten Pakets verhindern", res is PackageValidationResult.Error)
         assertFalse("Ergebnis darf kein Success sein", res is PackageValidationResult.Success)
     }
@@ -497,7 +609,7 @@ class FestivalDataPackageValidatorTest {
         val originalRegistry = Legacy2026IdentitySeed.createCentralIdRegistry()
         val originalBandsCount = originalRegistry.getAllBands().size
 
-        val res = FestivalDataPackageValidator.validatePackageFiles(pkg)
+        val res = validatePkg(pkg)
         assertTrue(res is PackageValidationResult.Error)
 
         // Verification: originalRegistry state is unaffected

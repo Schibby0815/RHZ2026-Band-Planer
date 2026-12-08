@@ -275,57 +275,111 @@ class CentralIdRegistry(
     @Synchronized
     fun saveToFile(file: File, isExplicitReinitialization: Boolean = false) {
         synchronized(getPathLock(file)) {
-            if (file.exists() && file.isFile && file.length() > 0L) {
-                val existingText = try {
+            val candidateBandsMap = bandsMap.toMutableMap()
+            val candidateEventsMap = eventsMap.toMutableMap()
+
+            if (file.exists() && file.isFile) {
+                val fileText = try {
                     file.readText(Charsets.UTF_8)
                 } catch (e: Exception) {
                     throw IOException("Bestehende Registry-Datei '${file.absolutePath}' konnte nicht gelesen werden: ${e.message}", e)
                 }
 
-                val diskRegistry = try {
-                    fromJsonString(existingText)
-                } catch (e: Exception) {
-                    if (!isExplicitReinitialization) {
-                        throw IllegalStateException("Beschädigte bestehende Registry-Datei '${file.absolutePath}' darf nicht automatisch überschrieben werden: ${e.message}", e)
-                    } else {
-                        null
-                    }
+                val isFileEmpty = file.length() == 0L || fileText.trim().isEmpty()
+
+                if (isFileEmpty && !isExplicitReinitialization) {
+                    throw IllegalStateException("Leere bestehende Registry-Datei '${file.absolutePath}' darf im normalen Speichermodus nicht als gültiger Ausgangsbestand verwendet werden.")
                 }
 
-                if (diskRegistry != null && !isExplicitReinitialization) {
-                    for (diskBand in diskRegistry.getAllBands()) {
-                        val localBand = bandsMap[diskBand.bandId]
-                        if (localBand == null) {
-                            bandsMap[diskBand.bandId] = diskBand
-                        } else if (localBand != diskBand) {
-                            val mbContradiction = !localBand.musicBrainzId.isNullOrBlank() && !diskBand.musicBrainzId.isNullOrBlank() && localBand.musicBrainzId != diskBand.musicBrainzId
-                            val spContradiction = !localBand.spotifyId.isNullOrBlank() && !diskBand.spotifyId.isNullOrBlank() && localBand.spotifyId != diskBand.spotifyId
-                            val intContradiction = !localBand.internalSourceKey.isNullOrBlank() && !diskBand.internalSourceKey.isNullOrBlank() && localBand.internalSourceKey != diskBand.internalSourceKey
-                            if (mbContradiction || spContradiction || intContradiction) {
-                                throw IllegalStateException("Widersprüchliche Registry-Identität auf dem Datenträger für Band '${diskBand.bandId}'.")
-                            }
+                if (!isFileEmpty) {
+                    val diskRegistry = try {
+                        fromJsonString(fileText)
+                    } catch (e: Exception) {
+                        if (!isExplicitReinitialization) {
+                            throw IllegalStateException("Beschädigte bestehende Registry-Datei '${file.absolutePath}' darf nicht automatisch überschrieben werden: ${e.message}", e)
+                        } else {
+                            null
                         }
                     }
-                    for (diskEvent in diskRegistry.getAllEvents()) {
-                        val localEvent = eventsMap[diskEvent.eventId]
-                        if (localEvent == null) {
-                            eventsMap[diskEvent.eventId] = diskEvent
-                        } else if (localEvent != diskEvent) {
-                            throw IllegalStateException("Widersprüchliche Event-Identität auf dem Datenträger für Event '${diskEvent.eventId}'.")
+
+                    if (diskRegistry != null && !isExplicitReinitialization) {
+                        for (diskBand in diskRegistry.getAllBands()) {
+                            val localBand = candidateBandsMap[diskBand.bandId]
+                            if (localBand == null) {
+                                candidateBandsMap[diskBand.bandId] = diskBand
+                            } else {
+                                val localMb = localBand.musicBrainzId?.trim()
+                                val diskMb = diskBand.musicBrainzId?.trim()
+                                val localSp = localBand.spotifyId?.trim()
+                                val diskSp = diskBand.spotifyId?.trim()
+                                val localWd = localBand.wikidataId?.trim()
+                                val diskWd = diskBand.wikidataId?.trim()
+                                val localInt = localBand.internalSourceKey?.trim()
+                                val diskInt = diskBand.internalSourceKey?.trim()
+
+                                if (!localMb.isNullOrBlank() && !diskMb.isNullOrBlank() && localMb != diskMb) {
+                                    throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': MusicBrainz-ID '$localMb' vs '$diskMb'")
+                                }
+                                if (!localSp.isNullOrBlank() && !diskSp.isNullOrBlank() && localSp != diskSp) {
+                                    throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': Spotify-ID '$localSp' vs '$diskSp'")
+                                }
+                                if (!localWd.isNullOrBlank() && !diskWd.isNullOrBlank() && localWd != diskWd) {
+                                    throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': Wikidata-ID '$localWd' vs '$diskWd'")
+                                }
+                                if (!localInt.isNullOrBlank() && !diskInt.isNullOrBlank() && localInt != diskInt) {
+                                    throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': interner Schlüssel '$localInt' vs '$diskInt'")
+                                }
+
+                                val mergedAliases = (localBand.knownAliases + diskBand.knownAliases + listOf(localBand.canonicalName, diskBand.canonicalName))
+                                    .map { it.trim() }
+                                    .filter { it.isNotBlank() }
+                                    .distinct()
+
+                                val mergedBand = RegisteredBandIdentity(
+                                    bandId = localBand.bandId,
+                                    canonicalName = localBand.canonicalName,
+                                    countryCode = (localBand.countryCode ?: diskBand.countryCode)?.trim()?.uppercase(),
+                                    internalSourceKey = (localBand.internalSourceKey ?: diskBand.internalSourceKey)?.trim(),
+                                    musicBrainzId = (localBand.musicBrainzId ?: diskBand.musicBrainzId)?.trim(),
+                                    spotifyId = (localBand.spotifyId ?: diskBand.spotifyId)?.trim(),
+                                    wikidataId = (localBand.wikidataId ?: diskBand.wikidataId)?.trim(),
+                                    knownAliases = Collections.unmodifiableList(mergedAliases),
+                                    requiresManualReview = localBand.requiresManualReview || diskBand.requiresManualReview,
+                                    reviewReason = localBand.reviewReason ?: diskBand.reviewReason
+                                )
+                                candidateBandsMap[diskBand.bandId] = mergedBand
+                            }
+                        }
+
+                        for (diskEvent in diskRegistry.getAllEvents()) {
+                            val localEvent = candidateEventsMap[diskEvent.eventId]
+                            if (localEvent == null) {
+                                candidateEventsMap[diskEvent.eventId] = diskEvent
+                            } else {
+                                if (localEvent.festivalId != diskEvent.festivalId ||
+                                    localEvent.bandId != diskEvent.bandId ||
+                                    localEvent.type != diskEvent.type ||
+                                    localEvent.slotIndex != diskEvent.slotIndex
+                                ) {
+                                    throw IllegalStateException("Widersprüchliche Event-Identität auf dem Datenträger für Event '${diskEvent.eventId}'.")
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            val currentBands = bandsMap.values.toList()
-            val currentEvents = eventsMap.values.toList()
+            val candidateBandsList = candidateBandsMap.values.toList()
+            val candidateEventsList = candidateEventsMap.values.toList()
 
-            val validatorIssues = detectCorruptedState(currentBands, currentEvents)
+            val validatorIssues = detectCorruptedState(candidateBandsList, candidateEventsList)
             if (validatorIssues.isNotEmpty()) {
                 throw IllegalStateException("CentralIdRegistry ist beschädigt und kann nicht gespeichert werden: ${validatorIssues.joinToString("; ")}")
             }
 
-            val jsonString = toJsonString()
+            val candidateRegistry = CentralIdRegistry(version = version, initialBands = candidateBandsList, initialEvents = candidateEventsList)
+            val jsonString = candidateRegistry.toJsonString()
+
             val (schemaResult, _) = JsonSchemaValidator.validateAndGetNode(jsonString, SchemaType.ID_REGISTRY)
             if (!schemaResult.isValid) {
                 val details = schemaResult.errors.joinToString("; ") { "${it.path}: ${it.message}" }
@@ -360,6 +414,11 @@ class CentralIdRegistry(
                 if (tempFile.exists()) tempFile.delete()
                 throw IOException("Fehler beim atomaren Ersetzen der Registry-Datei '${file.absolutePath}': ${e.message}", e)
             }
+
+            this.bandsMap.clear()
+            this.bandsMap.putAll(candidateBandsMap)
+            this.eventsMap.clear()
+            this.eventsMap.putAll(candidateEventsMap)
         }
     }
 

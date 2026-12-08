@@ -95,11 +95,12 @@ Zur Verhinderung dynamischer Laufzeit-Abweichungen und zur Durchsetzung strikter
 
 ---
 
-## 4. Mehrinstanzen-Schutz & Dateisperre im Zentralen Register (`CentralIdRegistry`)
+## 4. Mehrinstanzen-Schutz & Safe Merge in `CentralIdRegistry`
 
 - **Mehrinstanzen-Dateisperre:** PFAD-basierte Thread-Sperre (`PATH_LOCKS` via `File.canonicalPath`) verhindert Race Conditions zwischen verschiedenen Registry-Instanzen innerhalb desselben Prozesses.
-- **Erhaltsgarantie & Snapshot-Protection:** Veraltete Registry-Snapshots überschreiben nicht einen zwischenzeitlich erweiterten Registerbestand auf dem Datenträger. Neue Einträge vom Datenträger werden automatisch zusammengeführt.
-- **Bestehenden Bestand schützen:** Beschädigte Registry-Dateien werden nicht automatisch überschrieben; normale Speicherung unterscheidet sich von expliziter Neuinitialisierung (`isExplicitReinitialization`).
+- **Verlustfreier Merge:** Führt Properties bekannter Bands (MusicBrainz, Spotify, Wikidata, interne Schlüssel, Aliase) verlustfrei zusammen. Erhält Spotify-Groß/Kleinschreibung exakt bei.
+- **Isolierter Kandidatenbestand:** Zusammenführung erfolgt zunächst in einer isolierten Map-Kopie. Bei Fehlern wird weder der Datenträger noch die In-Memory-Instanz teilweise verändert.
+- **Verbot leerer Ausgangsdateien:** Eine leere 0-Byte-Datei gilt im normalen Speichermodus nicht als gültiger Ausgangsbestand (`isExplicitReinitialization = false`).
 - **Schutzgrenzen:**
   - *Prozessgrenzen:* Die Synchronisierung über `canonicalPath` schützt Threads innerhalb desselben JVM-Prozesses. Für prozessübergreifenden Schutz wären OS-Level File-Locks erforderlich.
   - *Stromausfälle:* Der atomare Austausch über AtomicMove / POSIX rename und `fd.sync()` gewährleistet Dateiintegrität, schützt jedoch nicht vor Verlust ungespeicherter In-Memory-Änderungen bei plötzlichem Spannungsverlust.
@@ -114,17 +115,18 @@ Zur Verhinderung dynamischer Laufzeit-Abweichungen und zur Durchsetzung strikter
 
 ---
 
-## 6. Datenpaket-Validator (`FestivalDataPackageValidator`)
+## 6. Verbindlicher Datenpaket-Validator (`FestivalDataPackageValidator`)
 
-Eigenständige produktive Komponente zur Prüfung vollständiger Festival-Datenpakete vor der Übernahme:
+Verbindlicher strikter Validator für vollständige Festival-Datenpakete vor der Übernahme:
 - **Keine Zustandsänderung (All-or-Nothing):** Liefert entweder ein vollständig verifiziertes Datenpaket (`PackageValidationResult.Success`) oder ein eindeutiges negatives Ergebnis mit konkreten Fehlerursachen (`PackageValidationResult.Error`).
-- **Tatsächlicher SHA-256-Prüfsummenvergleich:** Berechnet die SHA-256-Prüfsumme der Originalbytes ohne vorherige Normalisierung/Deserialisierung und vergleicht das Ergebnis case-insensitiv mit der Manifest-Angabe.
-- **Große Dateien:** Größeneinschränkung vor dem Einlesen großer Dateien (10 MB Limit).
+- **Verpflichtende SHA-256-Prüfsummen:** Strikter Abgleich aller Prüfsummen (`manifest.json` über `expectedManifestSha256`, Paketdateien `bands.json`, `themes.json`, `id_registry.json`, `changelog.json` über `expectedPackageChecksums`, Festivaljahre über Manifest-Prüfsummen).
+- **Strikte UTF-8-Dekodierung:** Standardisierte UTF-8-Dekodierung ohne stillschweigende Ersatzzeichen (`CharacterCodingException`).
+- **Paketgrenzen & Exakte Pfade:** 10 MB pro Datei Limit, 50 MB Paketgesamtgröße, max. 100 Dateien. Exakter Pfadabgleich ohne relative Fallbacks.
 - **Dateiübergreifende Referenzprüfungen:**
-  - **Manifest:** Schema-Version 1, eindeutige Festivaljahre & Festival-IDs, Vorhandensein des `latestYear`, Konsistenz zwischen Manifest-Eintrag und Jahredaten (Festival-ID, Jahr, Revision).
-  - **Bands & Events:** Eindeutigkeit von Band- und Event-IDs über alle geladenen Jahre, Zuordnung aller Events zu existierenden Bands/Registry-Identitäten.
-  - **Themes:** Eindeutigkeit von Theme-IDs, Referenzprüfung gegen `yearData.themePresetId`, Jahreszuordnung (`festivalYearRef`).
-  - **Changelog:** Eindeutige Änderungs-IDs, Prüfung der Band- und Event-Referenzen.
+  - *Manifest:* Schema-Version 1, eindeutige Festivaljahre & Festival-IDs, Vorhandensein des `latestYear`, Konsistenz zwischen Manifest-Eintrag und Jahredaten.
+  - *Bands & Events:* Eindeutigkeit aller IDs, vollständiger Registry-Abgleich aller Bands in `bands.json` und externer Identitäten.
+  - *Themes:* Eindeutigkeit von Theme-IDs, Referenzprüfung gegen `yearData.themePresetId`, Verifikation aller nicht nullwertigen `festivalYearRef` gegen das Manifest.
+  - *Changelog:* Eindeutige `changeId`, Datenrevisionsprüfung (`dataVersion` <= Festivaljahr-Revision), Event-Zugehörigkeit zum angegebenen Festival, Konsistenz zwischen `eventId.bandId` und `entry.bandId`.
 
 ---
 
@@ -148,4 +150,4 @@ UI-unabhängige Methode zur Verifizierung der Alarmfähigkeit eines Events:
 - **Idempotenz:** Mehrfache Ausführung liefert exakt identische Migrationsergebnisse.
 
 > [!NOTE]
-> Die tatsächliche produktive Alarmplanung (`AlarmScheduler`) wird in Phase 09 angebunden. Die produktive SharedPreferences-Migration der Nutzerdaten erfolgt in Phase 02.
+> Die tatsächliche produktive Alarmplanung (`AlarmScheduler`) wird in Phase 09 angebunden. Die produktive SharedPreferences-Migration der Nutzerdaten erfolgt in Phase 02 nach Freigabe des historischen App-Versionsvergleichs (gemeint sind historische App-Releases vor Version 1.4.0-alpha.1, wie v1.3.0).

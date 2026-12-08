@@ -43,20 +43,21 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
     - Mehrinstanzen-Dateisperre in `CentralIdRegistry`.
     - Kontrollierter Migrationsabbruch in `FavoritesMigrationHelper`.
     - `ImportFoundationSafetyTest.kt` (12 Tests).
-  - **Teil C3 (Datenpaket-Validator & Abschluss):**
-    - Produktiver `FestivalDataPackageValidator.kt` für All-or-Nothing-Paketprüfungen.
-    - Tatsächlicher SHA-256-Prüfsummenvergleich der Originalbytes.
-    - `FestivalDataPackageValidatorTest.kt` (21 Tests).
-    - **363 Unit-Tests passed, 100 % GREEN**.
+  - **Teil C3 & C3.1 (Datenpaket-Validator & Finale Absicherung):**
+    - Produktiver `FestivalDataPackageValidator.kt` für verpflichtende All-or-Nothing-Paketprüfungen mit Prüfsummenpflicht für alle Dateien.
+    - Strikte UTF-8-Dekodierung (`CharacterCodingException`).
+    - Tatsächlicher 2026er Running-Order-Test mit allen 96 Einzelterminen und 58 Künstlern.
+    - `FestivalDataPackageFinalSafetyTest.kt` (12 Tests).
+    - **375 Unit-Tests passed, 100 % GREEN**.
 - [ ] **Phase 01b.6 – Theme- und Medienmodelle:** Erweiterte Fachprüfungen für Medien, Bildlizenzen und Theme-Kontraste.
-- [ ] **Phase 01b.7 – Abschlussprüfung:** Gesamtdokumentation, historische Favoritenprüfung vor Phase 02 und finale Verifikation.
+- [ ] **Phase 01b.7 – Abschlussprüfung:** Gesamtdokumentation, historische App-Versionsprüfung vor Phase 02 (App-Releases vor Version 1.4.0-alpha.1) und finale Verifikation.
 
 ---
 
 ### Phase 02 – Lokale JSON-Datenquelle & Favoriten-Migration
 - Umstellung der bisherigen festen Liste `rockharz2026Bands` auf lokale JSON-Assets (`festival_data_2026.json`).
 - Strikte Parsing-Anbindung über `JsonSchemaValidator` und `JsonDataParserValidator`.
-- Verlustfreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema nach Freigabe der historischen Prüfung.
+- Verlustfreie Migration bestehender SharedPreferences-Favoriten (`favorite_bands`) auf das neue Event-ID-Schema nach Freigabe der historischen App-Versionsprüfung.
 
 ---
 
