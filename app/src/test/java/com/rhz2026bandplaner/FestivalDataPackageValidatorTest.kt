@@ -244,6 +244,7 @@ class FestivalDataPackageValidatorTest {
         pkg["bands.json"] = bandsArr.toString(2).toByteArray(Charsets.UTF_8)
         pkg["themes.json"] = themesArr.toString(2).toByteArray(Charsets.UTF_8)
         pkg["id_registry.json"] = seedRegistry.toJsonString().toByteArray(Charsets.UTF_8)
+        pkg["changelog.json"] = JSONArray().toString(2).toByteArray(Charsets.UTF_8)
         pkg["json/festival_2026.json"] = festival2026Bytes
 
         val res = validatePkg(pkg)

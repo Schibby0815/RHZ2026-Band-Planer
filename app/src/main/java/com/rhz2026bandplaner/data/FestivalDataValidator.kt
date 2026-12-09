@@ -572,8 +572,9 @@ object FavoritesMigrationHelper {
         val reg = centralRegistry
         val regBands = reg.getAllBands().associateBy { it.bandId }
         val regEvents = reg.getAllEvents().associateBy { it.eventId }
-        val originalBandsMap = rockharz2026Bands.associateBy { it.id }
         val seedMap = Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
+        val seedEventsMap = Legacy2026IdentitySeed.EVENTS.associateBy { it.eventId }
+        val seedBandsMap = Legacy2026IdentitySeed.BANDS.associateBy { it.bandId }
 
         for (i in entries.indices) {
             val entry = entries[i]
@@ -633,25 +634,26 @@ object FavoritesMigrationHelper {
                 issues.add("Band '$bandId' nicht in CentralIdRegistry gefunden")
             }
 
-            val origBand = originalBandsMap[legacyId]
-            if (origBand == null) {
-                issues.add("Alt-ID '$legacyId' existiert nicht in ursprünglichen rockharz2026Bands-Veranstaltungsdaten")
+            val expectedNewEventId = seedMap[legacyId]
+            if (expectedNewEventId == null) {
+                issues.add("Alt-ID '$legacyId' existiert nicht in ursprünglichen Legacy2026IdentitySeed-Veranstaltungsdaten")
             } else {
-                val expectedCleanedName = cleanBandName(origBand.name)
-                if (cleanedName.isNotBlank() && !cleanedName.equals(expectedCleanedName, ignoreCase = true)) {
+                val seedEvt = seedEventsMap[expectedNewEventId]
+                val seedBand = seedEvt?.let { seedBandsMap[it.bandId] }
+                val expectedCleanedName = seedBand?.canonicalName?.let { cleanBandName(it) } ?: ""
+                if (cleanedName.isNotBlank() && expectedCleanedName.isNotBlank() && !cleanedName.equals(expectedCleanedName, ignoreCase = true)) {
                     issues.add("Künstlername für Alt-ID '$legacyId' weicht von Originaldaten ab: '$cleanedName' vs '$expectedCleanedName'")
                 }
-                if (eventTypeStr.isNotBlank() && eventTypeStr != origBand.type.name) {
-                    issues.add("Veranstaltungstyp für Alt-ID '$legacyId' weicht von Originaldaten ab: '$eventTypeStr' vs '${origBand.type.name}'")
+                if (eventTypeStr.isNotBlank() && seedEvt != null && eventTypeStr != seedEvt.type.name) {
+                    issues.add("Veranstaltungstyp für Alt-ID '$legacyId' weicht von Originaldaten ab: '$eventTypeStr' vs '${seedEvt.type.name}'")
                 }
-                val expectedNewEventId = seedMap[legacyId]
                 if (newEventId.isNotBlank() && newEventId != expectedNewEventId) {
                     issues.add("Abweichende oder vertauschte Ziel-Event-ID für Alt-ID '$legacyId': ist '$newEventId', erwartet wurde '$expectedNewEventId'")
                 }
             }
         }
 
-        val expectedLegacyIds = originalBandsMap.keys
+        val expectedLegacyIds = seedMap.keys
         val missingLegacyIds = expectedLegacyIds - legacySeen
         if (missingLegacyIds.isNotEmpty()) {
             issues.add("Fehlende Alt-IDs im Mapping: $missingLegacyIds")
@@ -666,24 +668,24 @@ object FavoritesMigrationHelper {
     }
 
     fun validateActiveMapping(): List<String> {
-        val originalBandsMap = rockharz2026Bands.associateBy { it.id }
         val reg = centralRegistry
         val regBands = reg.getAllBands().associateBy { it.bandId }
         val regEvents = reg.getAllEvents().associateBy { it.eventId }
+        val seedEventsMap = Legacy2026IdentitySeed.EVENTS.associateBy { it.eventId }
+        val seedBandsMap = Legacy2026IdentitySeed.BANDS.associateBy { it.bandId }
 
         val entries = legacyToNewEventIdMap.map { (legacyId, targetEventId) ->
-            val origBand = originalBandsMap[legacyId]
-            val regEvent = regEvents[targetEventId]
-            val regBand = regEvent?.let { regBands[it.bandId] }
+            val regEvent = regEvents[targetEventId] ?: seedEventsMap[targetEventId]
+            val regBand = regEvent?.let { regBands[it.bandId] ?: seedBandsMap[it.bandId] }
 
             MappingValidationEntry(
                 legacyEventId = legacyId,
                 newEventId = targetEventId,
-                bandId = regEvent?.bandId ?: origBand?.let { StableIdGenerator.generateBandId(cleanBandName(it.name)) } ?: "",
-                cleanedArtistName = regBand?.canonicalName ?: origBand?.let { cleanBandName(it.name) } ?: "",
+                bandId = regEvent?.bandId ?: "",
+                cleanedArtistName = regBand?.canonicalName ?: "",
                 festivalId = regEvent?.festivalId ?: "rhz-2026",
                 festivalYear = 2026,
-                eventTypeStr = regEvent?.type?.name ?: origBand?.type?.name ?: "BAND",
+                eventTypeStr = regEvent?.type?.name ?: "BAND",
             )
         }
 

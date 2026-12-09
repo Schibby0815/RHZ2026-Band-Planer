@@ -202,6 +202,27 @@ class Original2026DataParityTest {
         assertEquals("Exakt 58 Künstler-Berichtszeilen erwartet", 58, parityReport.bandLines.size)
     }
 
+    @Test
+    fun testProductiveAssetRepositoryParity_100PercentSuccess() {
+        val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(
+            assetStreamProvider = { path ->
+                val f = java.io.File("src/main/assets", path)
+                if (f.exists()) f.inputStream() else null
+            }
+        )
+        val res = repository.loadBundledPackage()
+        assertTrue("Produktives Repository muss valide sein: $res", res is com.rhz2026bandplaner.data.RepositoryResult.Success)
+        val success = res as com.rhz2026bandplaner.data.RepositoryResult.Success
+        val (_, events) = success.yearDataList.first()
+
+        val parityReport = performParityComparison(success.bands, events, "repository_parity_report.txt")
+        assertTrue("Repository-Paritätsabgleich muss zu 100% erfolgreich sein. Abweichungen: ${parityReport.mismatches}", parityReport.isParity100Percent)
+        assertEquals(56, parityReport.concertCount)
+        assertEquals(40, parityReport.signingCount)
+        assertEquals(96, parityReport.totalEventsCount)
+        assertEquals(58, parityReport.totalBandsCount)
+    }
+
     // 2. Negativtest: Einzelne Event-Mutation wird von derselben Vergleichsfunktion erkannt
     @Test
     fun testParityCheck_detectsSingleEventMutation() {

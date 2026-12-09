@@ -224,6 +224,25 @@ class AlarmIdRegistry(
     }
 
     /**
+     * Liest ausschließlich eine bereits existierende Alarm-ID aus dem Register/Speicher.
+     * Erzeugt beim Stornieren KEINE neue Alarm-ID im Register.
+     */
+    fun getExistingAlarmId(
+        context: Context?,
+        eventId: String,
+        overrideStorage: AlarmIdStorage? = null,
+    ): Int? = synchronized(globalLock) {
+        if (eventId.isBlank()) return null
+        val activeStorage = overrideStorage ?: storage ?: context?.let { SharedPrefsAlarmIdStorage(it) }
+        return if (activeStorage != null) {
+            val rawMap = activeStorage.loadAll()
+            rawMap[eventId]
+        } else {
+            inMemoryRegistry[eventId]
+        }
+    }
+
+    /**
      * Berechnet eine Kandidaten-ID über CRC32.
      * HINWEIS: Raw-CRC32 allein erzeugt mathematisch nicht garantiert kollisionsfreie Werte.
      * Die echte Kollisionsfreiheit wird erst durch getOrCreateAlarmId() via Registratur garantiert.
@@ -314,6 +333,14 @@ class AlarmIdRegistry(
             storage: AlarmIdStorage? = null,
         ): Int {
             return defaultInstance.getOrCreateAlarmId(context, eventId, candidateGenerator, storage)
+        }
+
+        fun getExistingAlarmId(
+            context: Context?,
+            eventId: String,
+            storage: AlarmIdStorage? = null,
+        ): Int? {
+            return defaultInstance.getExistingAlarmId(context, eventId, storage)
         }
 
         fun computeCandidate(eventId: String): Int = defaultInstance.computeCandidate(eventId)

@@ -52,7 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import com.rhz2026bandplaner.data.rockharz2026Bands
+import com.rhz2026bandplaner.data.FestivalBand
+import com.rhz2026bandplaner.data.FestivalRepositoryManager
 import com.rhz2026bandplaner.logic.DebugTestHelper
 import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
@@ -122,7 +123,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { _ ->
         updatePermissionStates()
-        reconcileAlarms(this)
+        // Keine synchrone Alarmplanung mit null allBands auf dem UI-Thread durchführen
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,7 +131,6 @@ class MainActivity : ComponentActivity() {
         val sharedPreferences = getSharedPreferences("rockharz_prefs", MODE_PRIVATE)
 
         updatePermissionStates()
-        reconcileAlarms(this)
         checkAndRequestNotificationPermission(sharedPreferences)
 
         setContent {
@@ -164,7 +164,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updatePermissionStates()
-        reconcileAlarms(this)
     }
 
     private fun updatePermissionStates() {
@@ -222,16 +221,21 @@ fun RockharzApp(
         mutableStateOf(sharedPreferences.getBoolean("show_signings", true))
     }
 
-    var bandsState by remember {
-        mutableStateOf(
-            run {
-                val savedFavoriteIds = sharedPreferences.getStringSet("favorite_bands", emptySet()) ?: emptySet()
-                val mergedBands = DebugTestHelper.getMergedBandsWithDebugEvents(context, rockharz2026Bands)
-                mergedBands.map { band ->
-                    band.copy(isFavorite = savedFavoriteIds.contains(band.id))
-                }
-            },
-        )
+    var loadResultState by remember { mutableStateOf<FestivalRepositoryManager.LoadResult?>(null) }
+    var bandsState by remember { mutableStateOf<List<FestivalBand>>(emptyList()) }
+    var showConflictBanner by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val res = FestivalRepositoryManager.loadFestivalData(context)
+        loadResultState = res
+        if (res is FestivalRepositoryManager.LoadResult.Success) {
+            bandsState = res.bands
+            showConflictBanner = res.hasConflicts
+            reconcileAlarms(context, allBands = res.bands)
+        } else {
+            // Bei Lade- oder Migrationsfehlern keine Alarmplanung ausführen
+            bandsState = emptyList()
+        }
     }
 
     val appNotifGranted = isAppNotificationGranted()
@@ -246,9 +250,11 @@ fun RockharzApp(
         else -> ReminderStatus.ACTIVE_EXACT
     }
 
-    LaunchedEffect(appNotifGranted, channelBlocked, exactPermitted) {
+    LaunchedEffect(appNotifGranted, channelBlocked, exactPermitted, bandsState, loadResultState) {
         reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
-        reconcileAlarms(context)
+        if (loadResultState is FestivalRepositoryManager.LoadResult.Success && bandsState.isNotEmpty()) {
+            reconcileAlarms(context, allBands = bandsState)
+        }
     }
 
     val handleTimeSelection: (Int) -> Unit = { minutes ->
@@ -257,7 +263,9 @@ fun RockharzApp(
         if (minutes != -1 && !appNotifGranted) {
             onRequestNotificationPermission()
         }
-        reconcileAlarms(context)
+        if (loadResultState is FestivalRepositoryManager.LoadResult.Success && bandsState.isNotEmpty()) {
+            reconcileAlarms(context, allBands = bandsState)
+        }
         showTimeMenu = false
     }
 
@@ -391,6 +399,44 @@ fun RockharzApp(
         }
 
         Column(modifier = Modifier.padding(paddingValues)) {
+            if (loadResultState is FestivalRepositoryManager.LoadResult.Error) {
+                val err = loadResultState as FestivalRepositoryManager.LoadResult.Error
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "⚠️ Fehler beim Laden des Datenpakets:\n" + err.errorMessages.joinToString("\n"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                }
+            }
+
+            if (showConflictBanner) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.tertiaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "ℹ️ Mehrdeutige Favoriten aus einer früheren Version (z. B. Hämatom/Dominum) wurden nicht automatisch zugeordnet. Bitte wähle deine Favoriten manuell aus.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { showConflictBanner = false }) {
+                        Text("OK", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+
             if (reminderMinutes != -1) {
                 if (currentStatus == ReminderStatus.CHANNEL_BLOCKED) {
                     Row(
@@ -472,6 +518,7 @@ fun RockharzApp(
                         bands = filteredBands,
                         sharedPreferences = sharedPreferences,
                     ) { bandId ->
+                        val previousBands = bandsState
                         val updatedBands = bandsState.map { band ->
                             if (band.id == bandId) {
                                 band.copy(isFavorite = !band.isFavorite)
@@ -479,16 +526,20 @@ fun RockharzApp(
                                 band
                             }
                         }
-                        bandsState = updatedBands
                         val favoriteIds = updatedBands.asSequence()
                             .filter { it.isFavorite }
                             .map { it.id }
                             .toSet()
 
-                        sharedPreferences.edit(commit = true) {
-                            putStringSet("favorite_bands", favoriteIds)
+                        val commitSuccess = FestivalRepositoryManager.saveFavorites(sharedPreferences, favoriteIds)
+
+                        if (!commitSuccess) {
+                            // Bei SharedPreferences-Commit-Fehler: RAM-Zustand zurückrollen, um RAM/Disk-Synchronität zu bewahren
+                            bandsState = previousBands
+                        } else {
+                            bandsState = updatedBands
+                            reconcileAlarms(context, allBands = updatedBands)
                         }
-                        reconcileAlarms(context)
                     }
 
                     1 -> FavoritesScreen(

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "latestYear": 2026,
+  "years": [{
+    "dataUrl": "json/festival_2026.json",
+    "festivalId": "rhz-2026",
+    "year": 2026,
+    "dataVersion": 1,
+    "checksumSha256": "eef4bd2845b5c8f636ff7d9855658b943d7f0060e97c06b03e1a2213f6b6467a"
+  }]
+}

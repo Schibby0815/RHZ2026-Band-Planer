@@ -1,6 +1,6 @@
 # Technische Abschlussprüfung D2 & Entwicklungscheckpoint
 
-**Status:** Entwicklungscheckpoint (KEINE produktive Freigabe)
+**Status:** Entwicklungscheckpoint Phase 02A (Produktiver JSON-Datenbestand & Repository)
 **Version:** 1.4.0-alpha.2 (versionCode 16)
 **Branch:** feature/festival-years-dynamic-data
 
@@ -8,9 +8,10 @@
 
 ## 1. Teststatistiken & Nachweise
 
-- **Unit-Tests:** 459 Gesamt (457 bestanden, 2 übersprungen aufgrund von Betriebssystem-Symlink-Restriktionen, 0 fehlgeschlagen)
-- **Android-Instrumentierungstests (Emulator):** 10 Gesamt (10 bestanden, 0 fehlgeschlagen, 0 übersprungen)
-- **Paket-Validierung:** Schema-Validierung aller 6 JSON-Schemata (`MANIFEST`, `BANDS`, `FESTIVAL_YEAR`, `THEMES`, `CHANGELOG`, `ID_REGISTRY`) erfolgreich.
+- **Unit-Tests:** 467 Gesamt in 30 Testklassen (465 bestanden, 2 übersprungen aufgrund von Betriebssystem-Symlink-Restriktionen, 0 fehlgeschlagen)
+- **Builds:** `assembleDebug`, `assembleRelease`, `assembleDebugAndroidTest` erfolgreich gebaut.
+- **Android-Laufzeittests (`connectedDebugAndroidTest`):** Auf verifiziertem Emulator (`emulator-5554`) versucht; blockiert durch Netzwerk/SSL-Zertifikatsfehler beim Herunterladen von AGP UTP dependencies (`org.junit.platform:junit-platform-engine:1.13.3`).
+- **Paket-Validierung:** Strikte Schema- & Paketvalidierung aller 6 JSON-Dateien in `app/src/main/assets/` (`manifest.json`, `bands.json`, `id_registry.json`, `themes.json`, `changelog.json`, `json/festival_2026.json`) 100 % valide.
 
 ---
 

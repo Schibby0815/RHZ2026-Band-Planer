@@ -225,6 +225,11 @@ object FestivalDataPackageValidator {
             if (path.contains("..") || path.startsWith("/") || path.startsWith("\\") || path.contains(":") || path.contains("\\")) {
                 errors.add("Unzulässiger oder mehrdeutiger Dateipfad im Datenpaket: '$path'")
             }
+            try {
+                decodeStrictUtf8(bytes, path)
+            } catch (e: Exception) {
+                errors.add("Datei '$path' enthält ungültige UTF-8-Sequenzen: ${e.message}")
+            }
         }
 
         // 2. Verpflichtende Manifest-Prüfsumme verifizieren
@@ -243,7 +248,7 @@ object FestivalDataPackageValidator {
         }
 
         // 3. Verpflichtende Prüfsummen für gemeinsame Paketdateien verifizieren
-        val requiredFiles = listOf("bands.json", "themes.json", "id_registry.json")
+        val requiredFiles = listOf("bands.json", "themes.json", "id_registry.json", "changelog.json")
         for (reqFile in requiredFiles) {
             val bytes = fileMap[reqFile]
             if (bytes == null) {
@@ -257,19 +262,6 @@ object FestivalDataPackageValidator {
                     if (!actualHash.equals(expectedHash, ignoreCase = true)) {
                         errors.add("Abweichende SHA-256-Prüfsumme für '$reqFile': Erwartet '$expectedHash', berechnet '$actualHash'")
                     }
-                }
-            }
-        }
-
-        val changelogBytes = fileMap["changelog.json"]
-        if (changelogBytes != null) {
-            val expectedHash = expectedPackageChecksums["changelog.json"]
-            if (expectedHash.isNullOrBlank() || !isValidHex64(expectedHash)) {
-                errors.add("Fehlende oder ungültige Paket-Prüfsumme für 'changelog.json' in expectedPackageChecksums.")
-            } else {
-                val actualHash = computeSha256(changelogBytes)
-                if (!actualHash.equals(expectedHash, ignoreCase = true)) {
-                    errors.add("Abweichende SHA-256-Prüfsumme für 'changelog.json': Erwartet '$expectedHash', berechnet '$actualHash'")
                 }
             }
         }
@@ -347,6 +339,7 @@ object FestivalDataPackageValidator {
             }
         } else null
 
+        val changelogBytes = fileMap["changelog.json"]
         val changeLog = if (changelogBytes != null) {
             val changelogText = try {
                 decodeStrictUtf8(changelogBytes, "changelog.json")

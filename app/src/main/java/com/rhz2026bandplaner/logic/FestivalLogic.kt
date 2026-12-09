@@ -16,7 +16,6 @@ import com.rhz2026bandplaner.NotificationReceiver
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FavoriteTimelineItem
 import com.rhz2026bandplaner.data.FestivalBand
-import com.rhz2026bandplaner.data.rockharz2026Bands
 import java.time.Clock
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -94,6 +93,12 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
     override fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
+        val nowMilli = System.currentTimeMillis()
+        if (triggerTimeEpochMilli <= nowMilli) {
+            // Keine neuen Alarme für vergangene Festivalveranstaltungen
+            return
+        }
+
         val startEpochMilli = band.startTime
             .atZone(FESTIVAL_ZONE)
             .toInstant()
@@ -104,11 +109,21 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
             .toInstant()
             .toEpochMilli()
 
+        if (endEpochMilli <= nowMilli) {
+            // Event bereits abgelaufen
+            return
+        }
+
+        val notificationId = com.rhz2026bandplaner.data.AlarmIdRegistry.getOrCreateAlarmId(context, band.id)
+        val dataUri = com.rhz2026bandplaner.data.AlarmIdRegistry.createPendingIntentDataUri(band.id)
+
         val intent = Intent(context, NotificationReceiver::class.java).apply {
+            data = dataUri
             putExtra("BAND_NAME", band.name)
             putExtra("STAGE", if (band.type == EventType.SIGNING) "Autogrammstunde" else band.stage)
             putExtra("MINUTES_BEFORE", minutesBefore)
-            putExtra("NOTIFICATION_ID", band.id.hashCode())
+            putExtra("NOTIFICATION_ID", notificationId)
+            putExtra("EVENT_ID", band.id)
             putExtra("IS_SIGNING", band.type == EventType.SIGNING)
             putExtra("START_TIME_EPOCH", startEpochMilli)
             putExtra("END_TIME_EPOCH", endEpochMilli)
@@ -116,7 +131,7 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
 
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            band.id.hashCode(),
+            notificationId,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -127,7 +142,7 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
         }
         val showPendingIntent = PendingIntent.getActivity(
             context,
-            band.id.hashCode(),
+            notificationId,
             showIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
@@ -153,22 +168,55 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
 
     override fun cancel(band: FestivalBand) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(context, NotificationReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            band.id.hashCode(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        try {
-            if (pendingIntent != null) {
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
+
+        // 1. Storniere den aktuellen Registratur-Alarm (NUR wenn ID bereits in Registry existiert; erzeugt keine neue ID)
+        val existingNotificationId = com.rhz2026bandplaner.data.AlarmIdRegistry.getExistingAlarmId(context, band.id)
+        if (existingNotificationId != null) {
+            val dataUri = com.rhz2026bandplaner.data.AlarmIdRegistry.createPendingIntentDataUri(band.id)
+            val intent = Intent(context, NotificationReceiver::class.java).apply { data = dataUri }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                existingNotificationId,
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            try {
+                if (pendingIntent != null) {
+                    alarmManager.cancel(pendingIntent)
+                    pendingIntent.cancel()
+                }
+            } catch (e: SecurityException) {
+                e.printStackTrace()
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
-        } catch (e: SecurityException) {
-            e.printStackTrace()
-        } catch (e: Exception) {
-            e.printStackTrace()
+        }
+
+        // 2. Tatsächliche alte Alt-IDs über das verifizierte Legacy-Mapping ermitteln
+        val seedMapping = com.rhz2026bandplaner.data.Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
+        val reverseMapping = seedMapping.entries.associate { (legacyId, newId) -> newId to legacyId }
+
+        val legacyId = reverseMapping[band.id] ?: if (seedMapping.containsKey(band.id)) band.id else null
+
+        // 3. Stornieren alter PendingIntents ausschließlich mit FLAG_NO_CREATE (keine neuen PendingIntents erzeugen)
+        // Unbekannte oder mehrdeutige Alt-Alarme (HISTORICAL_CONFLICT_IDS) nicht unkontrolliert löschen
+        if (legacyId != null && !com.rhz2026bandplaner.data.FavoritesMigrationHelper.HISTORICAL_CONFLICT_IDS.contains(legacyId)) {
+            val legacyNotificationId = com.rhz2026bandplaner.data.AlarmIdRegistry.getLegacyNotificationId(legacyId)
+            val legacyIntent = Intent(context, NotificationReceiver::class.java)
+            val legacyPendingIntent = PendingIntent.getBroadcast(
+                context,
+                legacyNotificationId,
+                legacyIntent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            try {
+                if (legacyPendingIntent != null) {
+                    alarmManager.cancel(legacyPendingIntent)
+                    legacyPendingIntent.cancel()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 }
@@ -209,10 +257,31 @@ class AlarmScheduler(
 fun reconcileAlarms(
     context: Context,
     clock: Clock = Clock.system(FESTIVAL_ZONE),
-    allBands: List<FestivalBand> = DebugTestHelper.getMergedBandsWithDebugEvents(context, rockharz2026Bands),
+    allBands: List<FestivalBand>? = null,
 ) {
+    if (com.rhz2026bandplaner.data.FestivalRepositoryManager.isLocked()) {
+        // Bei gesperrtem Favoritenspeicher: Keine Alarmänderungen ausführen!
+        return
+    }
+
     val sharedPreferences = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
-    val favoriteIds = sharedPreferences.getStringSet("favorite_bands", emptySet()) ?: emptySet()
+
+    val bandsToReconcile = allBands ?: run {
+        val loadResult = com.rhz2026bandplaner.data.FestivalRepositoryManager.loadFestivalDataSync(context)
+        if (loadResult is com.rhz2026bandplaner.data.FestivalRepositoryManager.LoadResult.Success) {
+            loadResult.bands
+        } else {
+            // Bei Ladefehler: Keine Alarmänderungen durchführen!
+            return
+        }
+    }
+
+    val favoriteIds = if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
+        sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
+    } else {
+        sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
+    }
+
     val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
 
     val isNotifPermitted = checkNotificationPermission(context)
@@ -221,7 +290,7 @@ fun reconcileAlarms(
     val delegate = AndroidAlarmDelegate(context)
     val scheduler = AlarmScheduler(delegate, clock)
     scheduler.reconcile(
-        allBands = allBands,
+        allBands = bandsToReconcile,
         favoriteBandIds = favoriteIds,
         reminderMinutes = reminderMinutes,
         isNotificationPermitted = isNotifPermitted,

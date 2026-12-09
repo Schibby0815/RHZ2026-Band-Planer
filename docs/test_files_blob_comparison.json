@@ -1,0 +1,253 @@
+{
+  "base_commit": "a43d401f0d42c676e0ddc6fcd86af14c0ef4607f",
+  "head_commit": "5f2c2a87ff2e47c3a7a653995c6022925d921394",
+  "summary": {
+    "unchanged": 27,
+    "modified": 5,
+    "added": 8,
+    "deleted": 0,
+    "total": 40
+  },
+  "files": [
+    {
+      "path": "app/src/androidTest/java/com/rhz2026bandplaner/DataPackageSecurityAndroidTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "6431cd4a8550da4713707fc51f77c42259a9d5c2eaebf266904c584680f9cae7"
+    },
+    {
+      "path": "app/src/androidTest/java/com/rhz2026bandplaner/ExampleInstrumentedTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "f46d97ea216915120658fb9e76e402bc3b688663637599f72e67198eb7b316bf",
+      "sha256_head": "f46d97ea216915120658fb9e76e402bc3b688663637599f72e67198eb7b316bf"
+    },
+    {
+      "path": "app/src/androidTest/java/com/rhz2026bandplaner/JsonSchemaValidatorAndroidTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "9bb886df6c18a16f5c5363120cb57d9d7eb39f6c4694261bfabf990541763fe2",
+      "sha256_head": "9bb886df6c18a16f5c5363120cb57d9d7eb39f6c4694261bfabf990541763fe2"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/AlarmIdRegistryAdapterRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "55784bd357ec5ddc9f47f9fb0987bd2c345d831f28db9adc045b1fc3f2b078b1",
+      "sha256_head": "55784bd357ec5ddc9f47f9fb0987bd2c345d831f28db9adc045b1fc3f2b078b1"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/AlarmIdRegistryFinalRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "ce4c3a2dfcd1f630e67244d23640944642e27f44db637cd504b081d705110e91",
+      "sha256_head": "ce4c3a2dfcd1f630e67244d23640944642e27f44db637cd504b081d705110e91"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/AlarmIdRegistryPersistenceTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "e1c19ef564a52d8d77728edc5d1b4f022134ca43dda44de4e2c1d547ad6c064c",
+      "sha256_head": "e1c19ef564a52d8d77728edc5d1b4f022134ca43dda44de4e2c1d547ad6c064c"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/AlarmIdRegistryRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "b2085c567710fdf25c36f71bd2d68e2f8f8a2050acd064434033e8a443e982c3",
+      "sha256_head": "b2085c567710fdf25c36f71bd2d68e2f8f8a2050acd064434033e8a443e982c3"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/AlarmIdRegistrySafetyTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "582285f667cb4fc719e7a81d92117cb676c7c5223990267faf0f01b45ee13480",
+      "sha256_head": "582285f667cb4fc719e7a81d92117cb676c7c5223990267faf0f01b45ee13480"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/AlarmSchedulerTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "81a12df6920bc6a76f484fc0684251188efc047cf833c3c3cfeefa15502cff76",
+      "sha256_head": "81a12df6920bc6a76f484fc0684251188efc047cf833c3c3cfeefa15502cff76"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/CentralIdRegistryImportSafetyTest.kt",
+      "status": "MODIFIED",
+      "sha256_a43d401f": "dd0c0c60d5ee6840e244433b749d719adc3142dcaeac3ad3c96764542b180fd2",
+      "sha256_head": "147bf5931b8b71b47704860c2c1f3688d64d47ceaa215bdabd41b94e80c8dc54"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/CentralIdRegistryRegressionTest.kt",
+      "status": "MODIFIED",
+      "sha256_a43d401f": "13cd1ebe4b842058786e93f3ef02753bd8fd173294090c7cc5f956f1dc47d06f",
+      "sha256_head": "0392628cdd92ef204b496f1128d86e8183774c4a7fd53f13ed7b1a1fb2a9a8a6"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/ExampleUnitTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "cc24cd265607af9fad27fed17aa3e7238d6c7910c3aaeea19ff108a2da5b71c9",
+      "sha256_head": "cc24cd265607af9fad27fed17aa3e7238d6c7910c3aaeea19ff108a2da5b71c9"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FavoritesMigrationFinalRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "fa8e6bd8fd3989c55866bc820fc1356c50fa6e0671a9f6d5f7f78423f6b50a99",
+      "sha256_head": "fa8e6bd8fd3989c55866bc820fc1356c50fa6e0671a9f6d5f7f78423f6b50a99"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FavoritesMigrationRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "9b5aa24e768610694f8c21c17a9c5db137069dbf6fd708520fff8251fc1a81b3",
+      "sha256_head": "9b5aa24e768610694f8c21c17a9c5db137069dbf6fd708520fff8251fc1a81b3"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FavoritesMigrationSafetyTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "0f1aca3803ff762f4041f5ab6e732ff4f2a48cf65455bb019d73d7954e71bde0",
+      "sha256_head": "0f1aca3803ff762f4041f5ab6e732ff4f2a48cf65455bb019d73d7954e71bde0"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalDataModelTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "d5fc80e34efd10beb3b93b7d4d1f7423268e5865526ae362c0fb5b9a9595c480",
+      "sha256_head": "d5fc80e34efd10beb3b93b7d4d1f7423268e5865526ae362c0fb5b9a9595c480"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalDataPackageFinalSafetyTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "5f69a6f029ea98cd503f8c4d531dbc33db543f99eec61f89d85d8e665d7c02da",
+      "sha256_head": "5f69a6f029ea98cd503f8c4d531dbc33db543f99eec61f89d85d8e665d7c02da"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalDataPackageValidatorTest.kt",
+      "status": "MODIFIED",
+      "sha256_a43d401f": "bb63792b0cad28b2ad98000a3383013fb35bffc45877d0791d8d3c618522e7ff",
+      "sha256_head": "360b276434dac7a58190729171ea27979f3c93bcf39381ff6b4a9bef2e0b14f7"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalDataValidatorImportSafetyTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "773a2f3c5d6f03f6aa47bfbf59dcd163f5a4203ae92e83bb721f7d23186d5310",
+      "sha256_head": "773a2f3c5d6f03f6aa47bfbf59dcd163f5a4203ae92e83bb721f7d23186d5310"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalDataValidatorRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "23dce94083cd4250b676f8dad6f48ac22caff7b034933353cb7abe99485e8791",
+      "sha256_head": "23dce94083cd4250b676f8dad6f48ac22caff7b034933353cb7abe99485e8791"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalImportFinalSafetyTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "7bbfaeb173e68d58ee265a636d8e4b46f702c5d8221215cd60c5b97f67c32d60"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FestivalTimeZoneSafetyTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "2f58cdabcd2b38e6e0b7490a36922af2e62898ab499f8355e769641ff42935c9"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/FinalReleaseGateTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "6d8da448599f7868c3f5e4736a0a86acc52cd3fc1dd8398a2d7674a8ea4beeaf"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/HistoricalFavoritesSafetyTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "f4d9f53b4b834b3eafeb432e22b65b5d12293b87a859b4bce0f2cd964f589fa5"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/ImportFoundationSafetyTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "530fadbaaffc20b9351a3ca7dab1bb7e03258d3a10dce3b80999ef1c12eba2cb",
+      "sha256_head": "530fadbaaffc20b9351a3ca7dab1bb7e03258d3a10dce3b80999ef1c12eba2cb"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/ImportReleaseGateTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "b20bf93da1e0e28dd6be2c18d44d4c3c008e125e327225924a85a94bca3e6198"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/JsonParserIntegrationTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "e9cda6fde48c5ed95f8d46c823b120346fe9e993c183f152c7a3b0083e1b91cc",
+      "sha256_head": "e9cda6fde48c5ed95f8d46c823b120346fe9e993c183f152c7a3b0083e1b91cc"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/JsonSchemaValidationRegressionTest.kt",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "181265f5079bf3ad428ab2a4a704172be9b8ab01def99c6e8e1f1b7e0480d35b",
+      "sha256_head": "181265f5079bf3ad428ab2a4a704172be9b8ab01def99c6e8e1f1b7e0480d35b"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/MediaValidationTest.kt",
+      "status": "MODIFIED",
+      "sha256_a43d401f": "a9162f2ca04b0c0ab70bfd9fe067fc13050270bb72d4221d7474a6678835e010",
+      "sha256_head": "f39cbfe9e612ec3bf578482070e5c217c10e65d7d05c6ca48e6a1f639383f064"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/Original2026DataParityTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "769083e310ff72c91d100b2935e88658692a9b4c9da5dfa45e4959f74ccd9df8"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/ThemeMediaFinalSafetyTest.kt",
+      "status": "ADDED",
+      "sha256_a43d401f": null,
+      "sha256_head": "2587e5386ede70437119a75e2969fc28d7182fd18931918c68621db7513da69c"
+    },
+    {
+      "path": "app/src/test/java/com/rhz2026bandplaner/ThemeValidationTest.kt",
+      "status": "MODIFIED",
+      "sha256_a43d401f": "ea15103f2cb0955cb935465d5e7849ec7461b087f2943d62b24fb9d10ca2ab42",
+      "sha256_head": "6bef097ff6539ad191fa8c5e6f12388bd375f00204aa1b682f630e617bc61467"
+    },
+    {
+      "path": "app/src/test/resources/json/bands.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "237bd3bff2a55a0882f85569fe152487d0555e402c9112d734367bdf60f55fae",
+      "sha256_head": "237bd3bff2a55a0882f85569fe152487d0555e402c9112d734367bdf60f55fae"
+    },
+    {
+      "path": "app/src/test/resources/json/changelog_2027.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "68a2cf141b5eca0895c271b37479c8e6eca1f1249e7e43fb19c7be56977fce6d",
+      "sha256_head": "68a2cf141b5eca0895c271b37479c8e6eca1f1249e7e43fb19c7be56977fce6d"
+    },
+    {
+      "path": "app/src/test/resources/json/festival_2026.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "3747157fbf5a6b0a78db89657ac1b995e1cc094886f73e0c1109a37e84be5fec",
+      "sha256_head": "3747157fbf5a6b0a78db89657ac1b995e1cc094886f73e0c1109a37e84be5fec"
+    },
+    {
+      "path": "app/src/test/resources/json/festival_2027.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "631c733a4acb520a4c441d858302bc427598636e2fe9edb9f99ab99597349f9c",
+      "sha256_head": "631c733a4acb520a4c441d858302bc427598636e2fe9edb9f99ab99597349f9c"
+    },
+    {
+      "path": "app/src/test/resources/json/id_registry.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "444e853d7c5fc5e309a25b89a26a9a79909f5a6ab602fd241458f39219aaa5c6",
+      "sha256_head": "444e853d7c5fc5e309a25b89a26a9a79909f5a6ab602fd241458f39219aaa5c6"
+    },
+    {
+      "path": "app/src/test/resources/json/manifest.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "9af05a65d2a7ba048afe71a9719cb442a13a598b7fa5ab54fee8a851f62cd2bf",
+      "sha256_head": "9af05a65d2a7ba048afe71a9719cb442a13a598b7fa5ab54fee8a851f62cd2bf"
+    },
+    {
+      "path": "app/src/test/resources/json/migration_mapping_2026.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "b82626e827c5315bd65c062d9a963e46eb6bb5b644a8eeed25418309fe65331c",
+      "sha256_head": "b82626e827c5315bd65c062d9a963e46eb6bb5b644a8eeed25418309fe65331c"
+    },
+    {
+      "path": "app/src/test/resources/json/themes.json",
+      "status": "UNCHANGED",
+      "sha256_a43d401f": "9633b48155a27f10704b7e60b641e36c61794a860d72e052414ef698dd52bc89",
+      "sha256_head": "9633b48155a27f10704b7e60b641e36c61794a860d72e052414ef698dd52bc89"
+    }
+  ]
+}

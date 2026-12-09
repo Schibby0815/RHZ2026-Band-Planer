@@ -4,9 +4,64 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
-## [1.4.0-alpha.2] - 07.12.2026 (Phase 01: Datenmodell und stabile IDs)
+## [1.4.0-alpha.3] - 07.12.2026 (Phase 02B: Produktive App-Umstellung auf JSON)
 
-### 🚀 Parallele Datenmodelle, ID-Strategie & Validator
+### 🚀 Phase 02B – Produktive App-Umstellung auf JSON
+
+1. **Restarbeiten aus Phase 02A abgeschlossen:**
+   - Explizite Datenerzeugung (`ExplicitAssetGenerationTask`) neu ausgeführt; alle 6 produktiven JSON-Dateien neu erzeugt und verifiziert.
+   - Fest hinterlegte Soll-Prüfsummen in `BundledPackageChecksums.kt` auf den neuen Stand aktualisiert.
+   - Nachgewiesene unterschiedliche Hell-/Dunkelfarben in `themes.json` (`#F4F6F4` vs `#121812`).
+   - Leeres initiales Daten-Changelog (`[]`) und Abwesenheit von erfundenem `publishedAt` Zeitstempel nachgewiesen.
+   - Vollständiger Paritätsbericht (`original_parity_report.txt` und `repository_parity_report.txt`) mit 96 Events (56 Konzerte, 40 Autogrammstunden) und 58 Künstlern ausgegeben.
+   - Schutz vor Überschreiben von Assets in normalen Unit-Tests durch triggergeführte Generierung.
+   - `testRepository_invalidFilePath_rejected` gehärtet: Unzulässiger Pfad (`../secret.json`) führt strikt zu `RepositoryResult.Error` und wird durch `assetStreamProvider` niemals geöffnet.
+   - Strikte UTF-8-Dekodierungsprüfung unabhängig von Prüfsummenfehlern implementiert.
+   - Alle 6 Paketdateien als verpflichtend definiert (`manifest.json`, `bands.json`, `themes.json`, `id_registry.json`, `changelog.json`, `json/festival_2026.json`).
+
+2. **Gemeinsame produktive Datenquelle (`FestivalRepositoryManager.kt`):**
+   - Einbindung von `AssetFestivalRepository` über den zentralen `FestivalRepositoryManager`.
+   - `MainActivity`, `FestivalLogic`, `BootReceiver` und `NotificationReceiver` nutzen konsistent dieselben validierten Festivaldaten.
+   - Vollständige Ablösung der produktiven Nutzung der hartcodierten `rockharz2026Bands`-Liste unter Beibehaltung als unabhängige Testreferenz.
+   - Asynchrones Laden aus den Assets außerhalb des UI-Hauptthreads (`Dispatchers.IO`).
+   - Verständliche Fehleranzeige in der UI bei ungültigem Datenbestand; keine Änderung an Favoriten, Einstellungen oder Alarmen bei Ladefehlern.
+
+3. **Favoriten-Migration & UI-Hinweise:**
+   - Verlustfreie, einmalige und wiederholsichere Favoriten-Migration in `favorite_bands_2026`.
+   - Strikte Isolierung der historischen Konflikte 21 & 24 (Hämatom / Dominum) als `conflict_favorite_ids` sowie Erfassung unbekannter Alt-IDs in `unknown_favorite_ids`.
+   - Anzeige eines informativen Hinweises in der UI bei Vorhandensein mehrdeutiger Favoriten ohne erzwingende Falschzuordnung.
+   - Ursprüngliche `favorite_bands`-Menge als unveränderte Sicherung erhalten.
+
+4. **Alarmkompatibilität & Sicherheit:**
+   - Keine Erzeugung neuer Alarme für vergangene Veranstaltungen aus 2026.
+   - Erhalt aller Erinnerungsoptionen und volle Unterstützung von Debug-Testalarmen über `DebugTestHelper`.
+   - Neutralisierung des lokalen Benutzerpfads im Kommentar der `proguard-rules.pro`.
+   - OSV-Sicherheitsbericht als Teilprüfung gekennzeichnet; Abdeckung der Schwachstelle GHSA-ghc9-756g-vrcv und Jackson-Transitivitäten durch Offline-Isolierung, 10 MB Payload-Limit und 64 Nesting-Limit dokumentiert.
+
+---
+
+## [1.4.0-alpha.2] - 07.12.2026 (Phase 01 & Phase 02A: Lokales Datenrepository & Produktives JSON-Paket)
+
+### 🚀 Phase 02A – Produktiver JSON-Datenbestand und lokales Datenrepository
+
+1. **Produktiver JSON-Datenbestand in Android-Assets (`app/src/main/assets/`):**
+   - `manifest.json`: Paketmanifest (schemaVersion 1, latestYear 2026, SHA-256 Prüfsummen).
+   - `bands.json`: Stammkatalog aller 58 Künstleridentitäten (Namen, Herkunft, ISO-Codes, Genres, Gründungsjahre, Aliases).
+   - `id_registry.json`: Zentrales versioniertes ID-Register (`CentralIdRegistry`).
+   - `themes.json`: Standard-Farbdesign `theme_rockharz_2026`.
+   - `changelog.json`: Initiale Änderungsverfolgung `chg_001`.
+   - `json/festival_2026.json`: Vollständige Running Order mit allen 96 Veranstaltungen (56 Konzerte, 40 Autogrammstunden).
+   - Verlustfreie Datenübernahme, Auswertung der 06:00-Uhr-Festivaltagesgrenze, strikte Trennung von Debug-Events.
+2. **Reproduzierbare Datenerzeugung (`FestivalDataPackageGenerator.kt`):**
+   - Wiederverwendbare Generierungsroutine zur konsistenten Paketerzeugung, SHA-256-Berechnung und Schema-Validierung.
+3. **Lokales Datenrepository (`AssetFestivalRepository.kt`):**
+   - Sicheres Laden und strikte All-or-Nothing Validierung über `FestivalDataPackageValidator`.
+   - Explizite Fehlerbehandlung bei fehlenden oder beschädigten Asset-Dateien / Prüfsummenfehlern.
+   - Kein Netzwerkzugriff, keine Bilddownloads, keine UI- und Favoriten/Alarm-Seiteneffekte.
+4. **Ergänzte Unit-Tests & Originaldatenparität (`AssetFestivalRepositoryTest.kt`):**
+   - 8 gezielte Unit-Tests für gebündelte Assets, 100% Originaldatenparität, 96 stabile Event-IDs, 58 Künstler, beschädigte Assets, fehlerhafte Prüfsummen und Abwesenheit von Debug-Events.
+   - **Unit-Tests:** **467 Tests in 30 Testklassen passed, 100 % GREEN**.
+   - Builds: `assembleDebug`, `assembleRelease`, `assembleDebugAndroidTest` erfolgreich.
 
 1. **Versionserhöhung:**
    - Versionsanhebung auf `1.4.0-alpha.2` (`versionCode = 16`).
