@@ -1,0 +1,92 @@
+{
+  "generatedAt": "2026-12-09T10:16:17.606179+00:00",
+  "totalTagsAnalyzed": 10,
+  "verifiedTags": [
+    "v1.0",
+    "v1.0.1",
+    "v1.1",
+    "v1.1.1",
+    "v1.1.2",
+    "v1.2.1",
+    "v1.3.0-beta.1",
+    "v1.3.0-beta.2"
+  ],
+  "unverifiedTags": [
+    "v1.0.2",
+    "v1.0.3"
+  ],
+  "mappingComparisons": {
+    "v1.0": {
+      "constructorsFound": 55,
+      "successfullyParsed": 55,
+      "concertCount": 55,
+      "signingCount": 0,
+      "debugCount": 0,
+      "mappingMatchCount": 53,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.0.1": {
+      "constructorsFound": 55,
+      "successfullyParsed": 55,
+      "concertCount": 55,
+      "signingCount": 0,
+      "debugCount": 0,
+      "mappingMatchCount": 53,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.1": {
+      "constructorsFound": 59,
+      "successfullyParsed": 59,
+      "concertCount": 55,
+      "signingCount": 0,
+      "debugCount": 4,
+      "mappingMatchCount": 53,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.1.1": {
+      "constructorsFound": 96,
+      "successfullyParsed": 96,
+      "concertCount": 56,
+      "signingCount": 40,
+      "debugCount": 0,
+      "mappingMatchCount": 94,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.1.2": {
+      "constructorsFound": 96,
+      "successfullyParsed": 96,
+      "concertCount": 56,
+      "signingCount": 40,
+      "debugCount": 0,
+      "mappingMatchCount": 96,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.2.1": {
+      "constructorsFound": 59,
+      "successfullyParsed": 59,
+      "concertCount": 55,
+      "signingCount": 0,
+      "debugCount": 4,
+      "mappingMatchCount": 53,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.3.0-beta.1": {
+      "constructorsFound": 96,
+      "successfullyParsed": 96,
+      "concertCount": 56,
+      "signingCount": 40,
+      "debugCount": 0,
+      "mappingMatchCount": 96,
+      "status": "VERIFIED_SOURCE"
+    },
+    "v1.3.0-beta.2": {
+      "constructorsFound": 96,
+      "successfullyParsed": 96,
+      "concertCount": 56,
+      "signingCount": 40,
+      "debugCount": 0,
+      "mappingMatchCount": 96,
+      "status": "VERIFIED_SOURCE"
+    }
+  }
+}

@@ -26,6 +26,7 @@ data class BandImage(
     val sourceUrl: String? = null,
     val license: LicenseInfo? = null,
     val checksum: String? = null,
+    val isApproved: Boolean = false,
 )
 
 data class DataSourceRef(
@@ -140,18 +141,18 @@ data class ThemePreset(
                 surface = "#FFFFFF",
                 primaryText = "#1A241A",
                 secondaryText = "#4A5D4A",
-                accent = "#2E7D32",
-                warning = "#D84315",
-                error = "#D32F2F"
+                accent = "#1B5E20",
+                warning = "#A02000",
+                error = "#B71C1C"
             ),
             darkColors = ColorSet(
                 background = "#121812",
                 surface = "#1E261E",
                 primaryText = "#E8F0E8",
                 secondaryText = "#A0B2A0",
-                accent = "#4CAF50",
+                accent = "#66BB6A",
                 warning = "#FFB74D",
-                error = "#F44336"
+                error = "#FF5252"
             )
         )
     }
@@ -172,10 +173,99 @@ enum class ThemeSelectionMode {
 data class UserThemeSettings(
     val selectionMode: ThemeSelectionMode = ThemeSelectionMode.AUTOMATIC,
     val manualPresetId: String? = null,
+    val manualPresetSnapshot: ThemePreset? = null,
     val customLightColors: ColorSet? = null,
     val customDarkColors: ColorSet? = null,
     val darkThemeMode: DarkThemeMode = DarkThemeMode.SYSTEM,
 )
+
+object UserThemeSettingsSerializer {
+    fun toJson(settings: UserThemeSettings): String {
+        val root = org.json.JSONObject()
+        root.put("selectionMode", settings.selectionMode.name)
+        if (settings.manualPresetId != null) root.put("manualPresetId", settings.manualPresetId)
+        if (settings.manualPresetSnapshot != null) {
+            root.put("manualPresetSnapshot", themePresetToJson(settings.manualPresetSnapshot))
+        }
+        if (settings.customLightColors != null) {
+            root.put("customLightColors", colorSetToJson(settings.customLightColors))
+        }
+        if (settings.customDarkColors != null) {
+            root.put("customDarkColors", colorSetToJson(settings.customDarkColors))
+        }
+        root.put("darkThemeMode", settings.darkThemeMode.name)
+        return root.toString(2)
+    }
+
+    fun fromJson(jsonString: String): UserThemeSettings {
+        val root = org.json.JSONObject(jsonString)
+        val selectionMode = ThemeSelectionMode.valueOf(root.getString("selectionMode"))
+        val manualPresetId = if (root.has("manualPresetId") && !root.isNull("manualPresetId")) root.getString("manualPresetId") else null
+        val manualPresetSnapshot = if (root.has("manualPresetSnapshot") && !root.isNull("manualPresetSnapshot")) {
+            jsonToThemePreset(root.getJSONObject("manualPresetSnapshot"))
+        } else null
+        val customLightColors = if (root.has("customLightColors") && !root.isNull("customLightColors")) {
+            jsonToColorSet(root.getJSONObject("customLightColors"))
+        } else null
+        val customDarkColors = if (root.has("customDarkColors") && !root.isNull("customDarkColors")) {
+            jsonToColorSet(root.getJSONObject("customDarkColors"))
+        } else null
+        val darkThemeMode = DarkThemeMode.valueOf(root.optString("darkThemeMode", "SYSTEM"))
+
+        return UserThemeSettings(
+            selectionMode = selectionMode,
+            manualPresetId = manualPresetId,
+            manualPresetSnapshot = manualPresetSnapshot,
+            customLightColors = customLightColors,
+            customDarkColors = customDarkColors,
+            darkThemeMode = darkThemeMode
+        )
+    }
+
+    private fun colorSetToJson(colors: ColorSet): org.json.JSONObject {
+        return org.json.JSONObject().apply {
+            put("background", colors.background)
+            put("surface", colors.surface)
+            put("primaryText", colors.primaryText)
+            put("secondaryText", colors.secondaryText)
+            put("accent", colors.accent)
+            put("warning", colors.warning)
+            put("error", colors.error)
+        }
+    }
+
+    private fun jsonToColorSet(obj: org.json.JSONObject): ColorSet {
+        return ColorSet(
+            background = obj.getString("background"),
+            surface = obj.getString("surface"),
+            primaryText = obj.getString("primaryText"),
+            secondaryText = obj.getString("secondaryText"),
+            accent = obj.getString("accent"),
+            warning = obj.getString("warning"),
+            error = obj.getString("error")
+        )
+    }
+
+    private fun themePresetToJson(preset: ThemePreset): org.json.JSONObject {
+        return org.json.JSONObject().apply {
+            put("themeId", preset.themeId)
+            put("name", preset.name)
+            if (preset.festivalYearRef != null) put("festivalYearRef", preset.festivalYearRef)
+            put("lightColors", colorSetToJson(preset.lightColors))
+            put("darkColors", colorSetToJson(preset.darkColors))
+        }
+    }
+
+    private fun jsonToThemePreset(obj: org.json.JSONObject): ThemePreset {
+        return ThemePreset(
+            themeId = obj.getString("themeId"),
+            name = obj.getString("name"),
+            festivalYearRef = if (obj.has("festivalYearRef") && !obj.isNull("festivalYearRef")) obj.getInt("festivalYearRef") else null,
+            lightColors = jsonToColorSet(obj.getJSONObject("lightColors")),
+            darkColors = jsonToColorSet(obj.getJSONObject("darkColors"))
+        )
+    }
+}
 
 enum class ChangeType {
     NEW_BAND,

@@ -32,7 +32,8 @@ class MediaValidationTest {
             author = "Designer",
             sourceUrl = "https://example.com/official",
             license = validLicense,
-            checksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            checksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            isApproved = true
         )
 
         val photoImg = BandImage(
@@ -43,7 +44,8 @@ class MediaValidationTest {
             author = "Photographer",
             sourceUrl = "https://example.com/live",
             license = validLicense,
-            checksum = "f4ab888c43ff039e6f7dd413665c56e21e8cbde99f973946a21ab9f45c19a1f8"
+            checksum = "f4ab888c43ff039e6f7dd413665c56e21e8cbde99f973946a21ab9f45c19a1f8",
+            isApproved = true
         )
 
         val res = MediaValidator.validateBandImages(listOf(logoImg, photoImg), "band_heavysaurus")
@@ -68,7 +70,7 @@ class MediaValidationTest {
         assertTrue("Sollte nicht hart als Error scheitern, sondern als Success mit Unapproved gelten", res is MediaValidationResult.Success)
         val success = res as MediaValidationResult.Success
         assertEquals("Bild ohne Lizenz wird als unapproved erfasst", 1, success.unapprovedImages.size)
-        assertTrue("Warnung muss fehlende Lizenz erwähnen", success.warnings.any { it.contains("Keine vollständigen Lizenzinformationen") })
+        assertTrue("Warnung muss fehlende Lizenz erwähnen", success.warnings.any { it.contains("Ungeklärte Lizenzen") })
     }
 
     // 3. Ungültige Medien-URLs
@@ -144,21 +146,21 @@ class MediaValidationTest {
             bandId = "band_heavysaurus",
             imageId = "img_1",
             sourceUrl = "https://cdn.example.com/v1.png",
-            contentChecksum = "checksum_v1_hash_64_characters_long_hash_string_test_value_12345678"
+            contentChecksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         )
 
         val key2 = ImageCacheKeyGenerator.generateCacheKey(
             bandId = "band_heavysaurus",
             imageId = "img_1",
             sourceUrl = "https://cdn.example.com/v2.png", // Geänderte URL!
-            contentChecksum = "checksum_v1_hash_64_characters_long_hash_string_test_value_12345678"
+            contentChecksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         )
 
         val key3 = ImageCacheKeyGenerator.generateCacheKey(
             bandId = "band_heavysaurus",
             imageId = "img_1",
             sourceUrl = "https://cdn.example.com/v1.png",
-            contentChecksum = "checksum_v2_hash_64_characters_long_hash_string_test_value_87654321" // Geänderter Hash!
+            contentChecksum = "f4ab888c43ff039e6f7dd413665c56e21e8cbde99f973946a21ab9f45c19a1f8" // Geänderter Hash!
         )
 
         assertNotEquals("Geänderte URL muss neuen Cache-Schlüssel erzeugen", key1, key2)

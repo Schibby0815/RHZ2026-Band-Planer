@@ -23,7 +23,11 @@ data class RegisteredBandIdentity(
     val knownAliases: List<String> = emptyList(),
     val requiresManualReview: Boolean = false,
     val reviewReason: String? = null,
-)
+) {
+    init {
+        require(bandId.matches(Regex("^[a-zA-Z0-9_\\-]+$"))) { "Ungültige Band-ID: $bandId" }
+    }
+}
 
 data class RegisteredEventIdentity(
     val eventId: String,
@@ -31,7 +35,13 @@ data class RegisteredEventIdentity(
     val bandId: String,
     val type: EventType,
     val slotIndex: Int = 1,
-)
+) {
+    init {
+        require(eventId.matches(Regex("^[a-zA-Z0-9_\\-]+$"))) { "Ungültige Event-ID: $eventId" }
+        require(festivalId.matches(Regex("^[a-zA-Z0-9_\\-]+$"))) { "Ungültige Festival-ID: $festivalId" }
+        require(bandId.matches(Regex("^[a-zA-Z0-9_\\-]+$"))) { "Ungültige Band-ID: $bandId" }
+    }
+}
 
 data class EventIdentityKey(
     val festivalId: String,
@@ -84,10 +94,13 @@ class CentralIdRegistry(
         disambiguation: String? = null,
     ): RegisteredBandIdentity {
         val cleanName = name.trim()
-        val cleanCountry = countryCode?.trim()?.uppercase()
+        val cleanCountry = countryCode?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+        val cleanInt = internalSourceKey?.trim()?.takeIf { it.isNotBlank() }
+        val cleanMb = musicBrainzId?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+        val cleanSp = spotifyId?.trim()?.takeIf { it.isNotBlank() }
+        val cleanWd = wikidataId?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
 
-        val hasAnyId = !internalSourceKey.isNullOrBlank() || !musicBrainzId.isNullOrBlank() ||
-            !spotifyId.isNullOrBlank() || !wikidataId.isNullOrBlank()
+        val hasAnyId = cleanInt != null || cleanMb != null || cleanSp != null || cleanWd != null
 
         if (!hasAnyId) {
             return RegisteredBandIdentity(
@@ -101,10 +114,10 @@ class CentralIdRegistry(
 
         // 1. Suche nach verifizierten externen & internen IDs
         val idMatches = bandsMap.values.filter { band ->
-            (!musicBrainzId.isNullOrBlank() && band.musicBrainzId == musicBrainzId) ||
-                (!spotifyId.isNullOrBlank() && band.spotifyId == spotifyId) ||
-                (!wikidataId.isNullOrBlank() && band.wikidataId == wikidataId) ||
-                (!internalSourceKey.isNullOrBlank() && band.internalSourceKey == internalSourceKey)
+            (cleanMb != null && band.musicBrainzId == cleanMb) ||
+                (cleanSp != null && band.spotifyId == cleanSp) ||
+                (cleanWd != null && band.wikidataId == cleanWd) ||
+                (cleanInt != null && band.internalSourceKey == cleanInt)
         }.distinctBy { it.bandId }
 
         // Widersprüchliche Identitäten prüfen
@@ -113,10 +126,10 @@ class CentralIdRegistry(
                 bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
                 canonicalName = cleanName,
                 countryCode = cleanCountry,
-                internalSourceKey = internalSourceKey,
-                musicBrainzId = musicBrainzId,
-                spotifyId = spotifyId,
-                wikidataId = wikidataId,
+                internalSourceKey = cleanInt,
+                musicBrainzId = cleanMb,
+                spotifyId = cleanSp,
+                wikidataId = cleanWd,
                 knownAliases = Collections.unmodifiableList(listOf(cleanName)),
                 requiresManualReview = true,
                 reviewReason = "Widersprüchliche externe/interne Identitäten erkannt (gleicher Datensatz matcht unterschiedliche Bestandskunden)",
@@ -126,20 +139,20 @@ class CentralIdRegistry(
         if (idMatches.size == 1) {
             val match = idMatches.first()
 
-            val contradictsMb = !musicBrainzId.isNullOrBlank() && !match.musicBrainzId.isNullOrBlank() && match.musicBrainzId != musicBrainzId
-            val contradictsSp = !spotifyId.isNullOrBlank() && !match.spotifyId.isNullOrBlank() && match.spotifyId != spotifyId
-            val contradictsWd = !wikidataId.isNullOrBlank() && !match.wikidataId.isNullOrBlank() && match.wikidataId != wikidataId
-            val contradictsInt = !internalSourceKey.isNullOrBlank() && !match.internalSourceKey.isNullOrBlank() && match.internalSourceKey != internalSourceKey
+            val contradictsMb = cleanMb != null && !match.musicBrainzId.isNullOrBlank() && match.musicBrainzId != cleanMb
+            val contradictsSp = cleanSp != null && !match.spotifyId.isNullOrBlank() && match.spotifyId != cleanSp
+            val contradictsWd = cleanWd != null && !match.wikidataId.isNullOrBlank() && match.wikidataId != cleanWd
+            val contradictsInt = cleanInt != null && !match.internalSourceKey.isNullOrBlank() && match.internalSourceKey != cleanInt
 
             if (contradictsMb || contradictsSp || contradictsWd || contradictsInt) {
                 return RegisteredBandIdentity(
                     bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
                     canonicalName = cleanName,
                     countryCode = cleanCountry,
-                    internalSourceKey = internalSourceKey,
-                    musicBrainzId = musicBrainzId,
-                    spotifyId = spotifyId,
-                    wikidataId = wikidataId,
+                    internalSourceKey = cleanInt,
+                    musicBrainzId = cleanMb,
+                    spotifyId = cleanSp,
+                    wikidataId = cleanWd,
                     knownAliases = Collections.unmodifiableList(listOf(cleanName)),
                     requiresManualReview = true,
                     reviewReason = "Widersprüchliche Identitäten innerhalb eines bekannten Datensatzes.",
@@ -154,10 +167,10 @@ class CentralIdRegistry(
 
             val updated = match.copy(
                 knownAliases = Collections.unmodifiableList(ArrayList(newAliasesList)),
-                musicBrainzId = match.musicBrainzId ?: musicBrainzId,
-                spotifyId = match.spotifyId ?: spotifyId,
-                wikidataId = match.wikidataId ?: wikidataId,
-                internalSourceKey = match.internalSourceKey ?: internalSourceKey,
+                musicBrainzId = match.musicBrainzId ?: cleanMb,
+                spotifyId = match.spotifyId ?: cleanSp,
+                wikidataId = match.wikidataId ?: cleanWd,
+                internalSourceKey = match.internalSourceKey ?: cleanInt,
                 countryCode = match.countryCode ?: cleanCountry,
             )
             bandsMap[updated.bandId] = updated
@@ -171,7 +184,7 @@ class CentralIdRegistry(
         }
 
         val conflictingNameMatches = nameMatches.filter { match ->
-            val hasDifferentIntKey = !internalSourceKey.isNullOrBlank() && !match.internalSourceKey.isNullOrBlank() && internalSourceKey != match.internalSourceKey
+            val hasDifferentIntKey = cleanInt != null && !match.internalSourceKey.isNullOrBlank() && cleanInt != match.internalSourceKey
             !hasDifferentIntKey
         }
 
@@ -180,10 +193,10 @@ class CentralIdRegistry(
                 bandId = "conflict_" + StableIdGenerator.generateBandId(cleanName, disambiguation),
                 canonicalName = cleanName,
                 countryCode = cleanCountry,
-                internalSourceKey = internalSourceKey,
-                musicBrainzId = musicBrainzId,
-                spotifyId = spotifyId,
-                wikidataId = wikidataId,
+                internalSourceKey = cleanInt,
+                musicBrainzId = cleanMb,
+                spotifyId = cleanSp,
+                wikidataId = cleanWd,
                 knownAliases = Collections.unmodifiableList(listOf(cleanName)),
                 requiresManualReview = true,
                 reviewReason = "Gleichnamiger Name gefunden, aber keine eindeutige Identitätszuordnung möglich.",
@@ -204,10 +217,10 @@ class CentralIdRegistry(
             bandId = candidateId,
             canonicalName = cleanName,
             countryCode = cleanCountry,
-            internalSourceKey = internalSourceKey,
-            musicBrainzId = musicBrainzId,
-            spotifyId = spotifyId,
-            wikidataId = wikidataId,
+            internalSourceKey = cleanInt,
+            musicBrainzId = cleanMb,
+            spotifyId = cleanSp,
+            wikidataId = cleanWd,
             knownAliases = Collections.unmodifiableList(listOf(cleanName)),
             requiresManualReview = false,
         )
@@ -308,25 +321,25 @@ class CentralIdRegistry(
                             if (localBand == null) {
                                 candidateBandsMap[diskBand.bandId] = diskBand
                             } else {
-                                val localMb = localBand.musicBrainzId?.trim()
-                                val diskMb = diskBand.musicBrainzId?.trim()
-                                val localSp = localBand.spotifyId?.trim()
-                                val diskSp = diskBand.spotifyId?.trim()
-                                val localWd = localBand.wikidataId?.trim()
-                                val diskWd = diskBand.wikidataId?.trim()
-                                val localInt = localBand.internalSourceKey?.trim()
-                                val diskInt = diskBand.internalSourceKey?.trim()
+                                val localMb = localBand.musicBrainzId?.takeIf { it.isNotBlank() }
+                                val diskMb = diskBand.musicBrainzId?.takeIf { it.isNotBlank() }
+                                val localSp = localBand.spotifyId?.takeIf { it.isNotBlank() }
+                                val diskSp = diskBand.spotifyId?.takeIf { it.isNotBlank() }
+                                val localWd = localBand.wikidataId?.takeIf { it.isNotBlank() }
+                                val diskWd = diskBand.wikidataId?.takeIf { it.isNotBlank() }
+                                val localInt = localBand.internalSourceKey?.takeIf { it.isNotBlank() }
+                                val diskInt = diskBand.internalSourceKey?.takeIf { it.isNotBlank() }
 
-                                if (!localMb.isNullOrBlank() && !diskMb.isNullOrBlank() && localMb != diskMb) {
+                                if (localMb != null && diskMb != null && localMb != diskMb) {
                                     throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': MusicBrainz-ID '$localMb' vs '$diskMb'")
                                 }
-                                if (!localSp.isNullOrBlank() && !diskSp.isNullOrBlank() && localSp != diskSp) {
+                                if (localSp != null && diskSp != null && localSp != diskSp) {
                                     throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': Spotify-ID '$localSp' vs '$diskSp'")
                                 }
-                                if (!localWd.isNullOrBlank() && !diskWd.isNullOrBlank() && localWd != diskWd) {
+                                if (localWd != null && diskWd != null && localWd != diskWd) {
                                     throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': Wikidata-ID '$localWd' vs '$diskWd'")
                                 }
-                                if (!localInt.isNullOrBlank() && !diskInt.isNullOrBlank() && localInt != diskInt) {
+                                if (localInt != null && diskInt != null && localInt != diskInt) {
                                     throw IllegalStateException("Widersprüchliche Registry-Identität für Band '${diskBand.bandId}': interner Schlüssel '$localInt' vs '$diskInt'")
                                 }
 
@@ -338,11 +351,11 @@ class CentralIdRegistry(
                                 val mergedBand = RegisteredBandIdentity(
                                     bandId = localBand.bandId,
                                     canonicalName = localBand.canonicalName,
-                                    countryCode = (localBand.countryCode ?: diskBand.countryCode)?.trim()?.uppercase(),
-                                    internalSourceKey = (localBand.internalSourceKey ?: diskBand.internalSourceKey)?.trim(),
-                                    musicBrainzId = (localBand.musicBrainzId ?: diskBand.musicBrainzId)?.trim(),
-                                    spotifyId = (localBand.spotifyId ?: diskBand.spotifyId)?.trim(),
-                                    wikidataId = (localBand.wikidataId ?: diskBand.wikidataId)?.trim(),
+                                    countryCode = (localBand.countryCode?.takeIf { it.isNotBlank() } ?: diskBand.countryCode?.takeIf { it.isNotBlank() })?.uppercase(),
+                                    internalSourceKey = localInt ?: diskInt,
+                                    musicBrainzId = localMb ?: diskMb,
+                                    spotifyId = localSp ?: diskSp,
+                                    wikidataId = localWd ?: diskWd,
                                     knownAliases = Collections.unmodifiableList(mergedAliases),
                                     requiresManualReview = localBand.requiresManualReview || diskBand.requiresManualReview,
                                     reviewReason = localBand.reviewReason ?: diskBand.reviewReason
@@ -488,10 +501,10 @@ class CentralIdRegistry(
                 if (bandIdsSeen.contains(b.bandId)) issues.add("Doppelte Band-ID '${b.bandId}' im Register.")
                 bandIdsSeen.add(b.bandId)
 
-                val cleanMbId = b.musicBrainzId?.trim()
-                val cleanSpId = b.spotifyId?.trim()
-                val cleanWdId = b.wikidataId?.trim()
-                val cleanIntKey = b.internalSourceKey?.trim()
+                val cleanMbId = b.musicBrainzId?.trim()?.lowercase()?.takeIf { it.isNotBlank() }
+                val cleanSpId = b.spotifyId?.trim()?.takeIf { it.isNotBlank() }
+                val cleanWdId = b.wikidataId?.trim()?.uppercase()?.takeIf { it.isNotBlank() }
+                val cleanIntKey = b.internalSourceKey?.trim()?.takeIf { it.isNotBlank() }
 
                 val hasAnyId = !cleanIntKey.isNullOrBlank() || !cleanMbId.isNullOrBlank() ||
                     !cleanSpId.isNullOrBlank() || !cleanWdId.isNullOrBlank()
@@ -581,15 +594,15 @@ class CentralIdRegistry(
                     bandsList.add(
                         RegisteredBandIdentity(
                             bandId = bObj.get("bandId").asText(),
-                            canonicalName = bObj.get("canonicalName").asText(),
-                            countryCode = bObj.get("countryCode")?.takeIf { !it.isNull }?.asText(),
-                            internalSourceKey = bObj.get("internalSourceKey")?.takeIf { !it.isNull }?.asText(),
-                            musicBrainzId = bObj.get("musicBrainzId")?.takeIf { !it.isNull }?.asText(),
-                            spotifyId = bObj.get("spotifyId")?.takeIf { !it.isNull }?.asText(),
-                            wikidataId = bObj.get("wikidataId")?.takeIf { !it.isNull }?.asText(),
-                            knownAliases = Collections.unmodifiableList(ArrayList(aliases)),
+                            canonicalName = bObj.get("canonicalName").asText().trim(),
+                            countryCode = bObj.get("countryCode")?.takeIf { !it.isNull }?.asText()?.trim()?.uppercase()?.takeIf { it.isNotBlank() },
+                            internalSourceKey = bObj.get("internalSourceKey")?.takeIf { !it.isNull }?.asText()?.trim()?.takeIf { it.isNotBlank() },
+                            musicBrainzId = bObj.get("musicBrainzId")?.takeIf { !it.isNull }?.asText()?.trim()?.lowercase()?.takeIf { it.isNotBlank() },
+                            spotifyId = bObj.get("spotifyId")?.takeIf { !it.isNull }?.asText()?.trim()?.takeIf { it.isNotBlank() },
+                            wikidataId = bObj.get("wikidataId")?.takeIf { !it.isNull }?.asText()?.trim()?.uppercase()?.takeIf { it.isNotBlank() },
+                            knownAliases = Collections.unmodifiableList(ArrayList(aliases.map { it.trim() }.filter { it.isNotBlank() })),
                             requiresManualReview = bObj.get("requiresManualReview")?.asBoolean() ?: false,
-                            reviewReason = bObj.get("reviewReason")?.takeIf { !it.isNull }?.asText(),
+                            reviewReason = bObj.get("reviewReason")?.takeIf { !it.isNull }?.asText()?.trim(),
                         )
                     )
                 }

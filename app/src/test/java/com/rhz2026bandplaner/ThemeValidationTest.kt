@@ -20,8 +20,8 @@ class ThemeValidationTest {
         assertTrue(ThemeValidator.isValidHexColor("#FFFFFF"))
         assertTrue(ThemeValidator.isValidHexColor("#000000"))
         assertTrue(ThemeValidator.isValidHexColor("#1A241A"))
-        assertTrue(ThemeValidator.isValidHexColor("#FF0000FF")) // 8-digit ARGB/RGBA
 
+        assertFalse(ThemeValidator.isValidHexColor("#FF0000FF")) // 8-stelliges ARGB ist ungültig (nur #RRGGBB erlaubt)
         assertFalse(ThemeValidator.isValidHexColor("FFFFFF")) // Missing '#'
         assertFalse(ThemeValidator.isValidHexColor("#FFF")) // 3-digit short hex not allowed
         assertFalse(ThemeValidator.isValidHexColor("#12345")) // 5 digits

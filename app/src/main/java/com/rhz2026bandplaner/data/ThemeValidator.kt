@@ -1,5 +1,6 @@
 package com.rhz2026bandplaner.data
 
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
@@ -18,36 +19,29 @@ sealed class ThemeValidationResult {
 /**
  * UI-unabhängige Theme-Validierung und Kontrastberechnung nach WCAG (Relative Luminanz).
  *
- * Kontrastverhältnis-Formel (WCAG 2.1):
- * (L1 + 0.05) / (L2 + 0.05), wobei L1 die hellere und L2 die dunklere relative Luminanz ist.
- * Zielkontrast für normalen Text: mindestens 4.5:1.
- *
- * Unterscheidung:
- * - Fehler (Error): Ungültige Hex-Codes, fehlende Pflichtfelder, doppelte Theme-IDs.
- * - Warnung (Warning): Kontrast unter 4.5:1. Warnungen beeinträchtigen die Nutzbarkeit nicht.
+ * Vorgaben:
+ * - Hex-Farbformat: Ausschließlich 6-stelliges #RRGGBB-Format.
+ * - Kontrastverhältnis-Formel (WCAG 2.1): (L1 + 0.05) / (L2 + 0.05).
+ * - Zielkontrast für normalen Text: mindestens 4.5:1.
+ * - Kontrastverhältnisse werden für den Vergleich mit 4,5 NICHT gerundet; Rundung erfolgt nur für die Anzeige.
+ * - Unterscheidung: Formale Farbfehler führen zu Error, während Kontrastunterschreitungen nur Warning erzeugen.
  */
 object ThemeValidator {
 
-    private val HEX_COLOR_REGEX = Regex("^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+    private val STRICT_HEX_6_REGEX = Regex("^#[0-9a-fA-F]{6}$")
 
     fun isValidHexColor(color: String?): Boolean {
-        if (color.isNullOrBlank()) return false
-        return HEX_COLOR_REGEX.matches(color)
+        if (color == null) return false
+        return STRICT_HEX_6_REGEX.matches(color)
     }
 
     private fun parseRgbNormalized(colorHex: String): Triple<Double, Double, Double> {
-        require(isValidHexColor(colorHex)) { "Ungültiger Hex-Farbwert: '$colorHex'" }
         val clean = colorHex.removePrefix("#")
-        val (rHex, gHex, bHex) = if (clean.length == 6) {
-            Triple(clean.substring(0, 2), clean.substring(2, 4), clean.substring(4, 6))
-        } else {
-            Triple(clean.substring(2, 4), clean.substring(4, 6), clean.substring(6, 8))
-        }
-        return Triple(
-            rHex.toInt(16) / 255.0,
-            gHex.toInt(16) / 255.0,
-            bHex.toInt(16) / 255.0
-        )
+        require(clean.length == 6) { "Ungültiger Hex-Farbwert: '$colorHex' (erwartet: #RRGGBB)" }
+        val r = clean.substring(0, 2).toInt(16) / 255.0
+        val g = clean.substring(2, 4).toInt(16) / 255.0
+        val b = clean.substring(4, 6).toInt(16) / 255.0
+        return Triple(r, g, b)
     }
 
     fun calculateRelativeLuminance(colorHex: String): Double {
@@ -66,9 +60,8 @@ object ThemeValidator {
         val l2 = calculateRelativeLuminance(color2Hex)
         val maxL = max(l1, l2)
         val minL = min(l1, l2)
-        val ratio = (maxL + 0.05) / (minL + 0.05)
-        // Runden auf 2 Nachkommastellen für präzise WCAG-Vergleiche
-        return Math.round(ratio * 100.0) / 100.0
+        // Exakter ungerundeter Double-Wert für Vergleiche
+        return (maxL + 0.05) / (minL + 0.05)
     }
 
     fun validateColorSet(
@@ -107,7 +100,8 @@ object ThemeValidator {
                 val bgHex = colorsMap[bgRole]!!
                 val ratio = calculateContrastRatio(tHex, bgHex)
                 if (ratio < 4.5) {
-                    warnings.add("[$paletteName] Niedriger WCAG-Kontrast ($ratio:1 < 4.5:1) für '$tRole' ($tHex) auf '$bgRole' ($bgHex).")
+                    val formattedRatio = String.format(Locale.US, "%.2f", ratio)
+                    warnings.add("[$paletteName] Niedriger WCAG-Kontrast ($formattedRatio:1 < 4.5:1) für '$tRole' ($tHex) auf '$bgRole' ($bgHex).")
                 }
             }
         }
@@ -164,30 +158,56 @@ object ThemeValidator {
         viewedYear: Int,
         availableThemes: List<ThemePreset>,
         defaultTheme: ThemePreset = ThemePreset.DEFAULT_ROCKHARZ,
+        yearThemePresetId: String? = null,
     ): ThemePreset {
+        val duplicateThemeIds = availableThemes.map { it.themeId }.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
+        val validThemes = availableThemes.filter { it.themeId !in duplicateThemeIds && validateTheme(it) is ThemeValidationResult.Success }
+
         return when (settings.selectionMode) {
             ThemeSelectionMode.CUSTOM_COLORS -> {
-                if (settings.customLightColors != null && settings.customDarkColors != null) {
-                    ThemePreset(
-                        themeId = "theme_custom_user",
-                        name = "Benutzerdefiniert",
-                        festivalYearRef = null,
-                        lightColors = settings.customLightColors,
-                        darkColors = settings.customDarkColors
-                    )
-                } else {
-                    defaultTheme
-                }
+                val resolvedLight = if (settings.customLightColors != null) {
+                    val (lErr, _) = validateColorSet(settings.customLightColors, "Custom Light")
+                    if (lErr.isEmpty()) settings.customLightColors else defaultTheme.lightColors
+                } else defaultTheme.lightColors
+
+                val resolvedDark = if (settings.customDarkColors != null) {
+                    val (dErr, _) = validateColorSet(settings.customDarkColors, "Custom Dark")
+                    if (dErr.isEmpty()) settings.customDarkColors else defaultTheme.darkColors
+                } else defaultTheme.darkColors
+
+                ThemePreset(
+                    themeId = "theme_custom_user",
+                    name = "Benutzerdefiniert",
+                    festivalYearRef = null,
+                    lightColors = resolvedLight,
+                    darkColors = resolvedDark
+                )
             }
             ThemeSelectionMode.MANUAL_PRESET -> {
                 if (!settings.manualPresetId.isNullOrBlank()) {
-                    availableThemes.find { it.themeId == settings.manualPresetId } ?: defaultTheme
+                    if (settings.manualPresetSnapshot != null &&
+                        settings.manualPresetSnapshot.themeId == settings.manualPresetId &&
+                        validateTheme(settings.manualPresetSnapshot) is ThemeValidationResult.Success
+                    ) {
+                        settings.manualPresetSnapshot
+                    } else {
+                        validThemes.find { it.themeId == settings.manualPresetId } ?: defaultTheme
+                    }
                 } else {
                     defaultTheme
                 }
             }
             ThemeSelectionMode.AUTOMATIC -> {
-                availableThemes.find { it.festivalYearRef == viewedYear } ?: defaultTheme
+                if (!yearThemePresetId.isNullOrBlank()) {
+                    val explicitTheme = validThemes.find { it.themeId == yearThemePresetId }
+                    if (explicitTheme != null) return explicitTheme
+                }
+                val matching = validThemes.filter { it.festivalYearRef == viewedYear }
+                if (matching.size == 1) {
+                    matching.first()
+                } else {
+                    defaultTheme
+                }
             }
         }
     }

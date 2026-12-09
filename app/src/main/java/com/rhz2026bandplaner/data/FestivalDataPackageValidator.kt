@@ -5,6 +5,7 @@ import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.security.MessageDigest
 
 sealed class PackageValidationResult {
@@ -16,6 +17,9 @@ sealed class PackageValidationResult {
         val changeLog: List<ChangeLogEntry>,
         val registry: CentralIdRegistry,
         val warnings: List<String> = emptyList(),
+        val approvedImagesMap: Map<String, List<BandImage>> = emptyMap(),
+        val unapprovedImagesMap: Map<String, List<BandImage>> = emptyMap(),
+        val invalidImagesMap: Map<String, List<BandImage>> = emptyMap(),
     ) : PackageValidationResult()
 
     data class Error(
@@ -38,9 +42,11 @@ sealed class PackageValidationResult {
  * Schutz- und Integritätsmechanismen:
  * - Verpflichtende SHA-256-Prüfsummen für alle Paketdateien (Manifest-Prüfsumme von extern bereitgestellt, Paketdateien in expectedPackageChecksums).
  * - Strikte UTF-8-Dekodierung ohne stillschweigende Ersatzzeichen (CharacterCodingException bei ungültigen Sequenzen).
+ * - Leere oder ausschließlich aus Leerzeichen bestehende JSON-Dateien werden strikt abgelehnt.
  * - Maximale Dateigröße: 10 MB pro Datei; Maximale Paketgröße: 50 MB; Maximale Dateianzahl: 100 Dateien.
  * - Exakte Pfadübereinstimmung ohne relative Fallbacks oder Path-Traversal (`..`).
  * - Keine symbolischen Links oder verzeichnisexternen Dateien.
+ * - Medienisolierung: Ungültige/ungeklärte Bilder werden im Erfolgsfall isoliert bereitgestellt, ohne das Gesamtpaket abzubrechen.
  *
  * Hinweis zur Authentizität:
  * Ein SHA-256-Hash beweist ausschließlich die technische Datei-Integrität (Schutz vor Übertragungs- und Speicherfehlern),
@@ -68,14 +74,21 @@ object FestivalDataPackageValidator {
     }
 
     private fun decodeStrictUtf8(bytes: ByteArray, fileName: String): String {
+        if (bytes.isEmpty()) {
+            throw IllegalArgumentException("Datei '$fileName' ist leer.")
+        }
         val decoder = Charsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
-        return try {
+        val text = try {
             decoder.decode(ByteBuffer.wrap(bytes)).toString()
         } catch (e: CharacterCodingException) {
             throw IllegalArgumentException("Datei '$fileName' enthält ungültige UTF-8-Sequenzen: ${e.message}", e)
         }
+        if (text.isBlank()) {
+            throw IllegalArgumentException("Datei '$fileName' ist leer oder enthält nur Leerzeichen.")
+        }
+        return text
     }
 
     fun validatePackageDirectory(
@@ -87,30 +100,97 @@ object FestivalDataPackageValidator {
             return PackageValidationResult.Error(listOf("Datenpaket-Verzeichnis '${packageDir.absolutePath}' existiert nicht oder ist kein Ordner."))
         }
 
+        if (Files.isSymbolicLink(packageDir.toPath()) || !Files.isDirectory(packageDir.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            return PackageValidationResult.Error(listOf("Das Paketwurzelverzeichnis ist ein unzulässiger symbolischer Link oder kein regulärer Ordner."))
+        }
+
+        val canonicalBasePath = packageDir.canonicalFile.toPath()
+        val normalizedBasePath = packageDir.toPath().normalize()
         val fileMap = mutableMapOf<String, ByteArray>()
         val readErrors = mutableListOf<String>()
 
-        packageDir.walkTopDown().forEach { file ->
+        var totalSize = 0L
+        var fileCount = 0
+        var limitExceeded = false
+
+        val iterator = packageDir.walkTopDown().onEnter { dir ->
+            if (Files.isSymbolicLink(dir.toPath()) || !Files.isDirectory(dir.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                readErrors.add("Symbolischer Verzeichnislink '${dir.name}' im Datenpaket ist unzulässig.")
+                false // Enter abgelehnt
+            } else {
+                true
+            }
+        }.iterator()
+
+        while (iterator.hasNext()) {
+            if (limitExceeded) break
+            val file = iterator.next()
+
             if (file.isFile) {
-                if (Files.isSymbolicLink(file.toPath())) {
-                    readErrors.add("Symbolischer Link '${file.name}' im Datenpaket ist unzulässig.")
-                    return@forEach
+                val filePath = file.toPath()
+                if (Files.isSymbolicLink(filePath)) {
+                    readErrors.add("Symbolischer Dateilink '${file.name}' im Datenpaket ist unzulässig.")
+                    continue
                 }
 
-                val relPath = packageDir.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-                if (file.length() > MAX_FILE_SIZE_BYTES) {
-                    readErrors.add("Datei '$relPath' überschreitet die maximale Größenbegrenzung von 10 MB (${file.length()} Bytes).")
-                } else {
-                    try {
-                        fileMap[relPath] = file.readBytes()
-                    } catch (e: Exception) {
-                        readErrors.add("Datei '$relPath' konnte nicht gelesen werden: ${e.message}")
+                if (!Files.isRegularFile(filePath, LinkOption.NOFOLLOW_LINKS)) {
+                    readErrors.add("Nicht-reguläre Datei '${file.name}' im Datenpaket ist unzulässig.")
+                    continue
+                }
+
+                val canonicalFilePath = file.canonicalFile.toPath()
+                val normalizedFilePath = filePath.normalize()
+                if (!canonicalFilePath.startsWith(canonicalBasePath) || !normalizedFilePath.startsWith(normalizedBasePath)) {
+                    readErrors.add("Datei '${file.name}' liegt außerhalb des Datenpaket-Verzeichnisses.")
+                    continue
+                }
+
+                fileCount++
+                if (fileCount > MAX_PACKAGE_FILE_COUNT) {
+                    readErrors.add("Die Dateianzahl im Paket ($fileCount) überschreitet das Maximum von $MAX_PACKAGE_FILE_COUNT.")
+                    limitExceeded = true
+                    break
+                }
+
+                val relPath = packageDir.toPath().relativize(filePath).toString().replace('\\', '/')
+                val outStream = java.io.ByteArrayOutputStream()
+                var currentFileBytesRead = 0L
+
+                try {
+                    file.inputStream().use { input ->
+                        val buffer = ByteArray(8192)
+                        var bytesRead: Int
+                        while (input.read(buffer).also { bytesRead = it } != -1) {
+                            currentFileBytesRead += bytesRead
+                            if (currentFileBytesRead > MAX_FILE_SIZE_BYTES) {
+                                readErrors.add("Datei '$relPath' überschreitet die maximale Einzeldateigröße von 10 MB ($currentFileBytesRead Bytes).")
+                                limitExceeded = true
+                                break
+                            }
+                            totalSize += bytesRead
+                            if (totalSize > MAX_TOTAL_PACKAGE_SIZE_BYTES) {
+                                readErrors.add("Die Gesamtgröße des Datenpakets ($totalSize Bytes) überschreitet das Limit von 50 MB.")
+                                limitExceeded = true
+                                break
+                            }
+                            outStream.write(buffer, 0, bytesRead)
+                        }
                     }
+                    if (!limitExceeded) {
+                        val bytes = outStream.toByteArray()
+                        if (bytes.isEmpty()) {
+                            readErrors.add("Datei '$relPath' ist leer.")
+                        } else {
+                            fileMap[relPath] = bytes
+                        }
+                    }
+                } catch (e: Exception) {
+                    readErrors.add("Datei '$relPath' konnte nicht gelesen werden: ${e.message}")
                 }
             }
         }
 
-        if (readErrors.isNotEmpty()) {
+        if (limitExceeded || readErrors.isNotEmpty()) {
             return PackageValidationResult.Error(readErrors)
         }
 
@@ -136,6 +216,9 @@ object FestivalDataPackageValidator {
         }
 
         for ((path, bytes) in fileMap) {
+            if (bytes.isEmpty()) {
+                errors.add("Datei '$path' ist leer oder enthält nur Leerzeichen.")
+            }
             if (bytes.size > MAX_FILE_SIZE_BYTES) {
                 errors.add("Datei '$path' überschreitet das Größeneinzellimit von 10 MB (${bytes.size} Bytes).")
             }
@@ -188,6 +271,13 @@ object FestivalDataPackageValidator {
                 if (!actualHash.equals(expectedHash, ignoreCase = true)) {
                     errors.add("Abweichende SHA-256-Prüfsumme für 'changelog.json': Erwartet '$expectedHash', berechnet '$actualHash'")
                 }
+            }
+        }
+
+        // Prüfe ob expectedPackageChecksums Einträge für nicht existierende Dateien enthält
+        for (checkPath in expectedPackageChecksums.keys) {
+            if (!fileMap.containsKey(checkPath)) {
+                errors.add("In expectedPackageChecksums angegebene Datei '$checkPath' existiert nicht im Datenpaket.")
             }
         }
 
@@ -278,7 +368,7 @@ object FestivalDataPackageValidator {
             return PackageValidationResult.Error(errors, warnings)
         }
 
-        // 5. Manifest-Strukturprüfungen
+        // 5. Manifest-Struktur- & Deklarationsprüfungen
         val yearsList = manifest.years
         val duplicateYears = yearsList.map { it.year }.groupingBy { it }.eachCount().filter { it.value > 1 }
         if (duplicateYears.isNotEmpty()) {
@@ -295,13 +385,23 @@ object FestivalDataPackageValidator {
             errors.add("Das im Manifest als 'latestYear' deklarierte Jahr (${manifest.latestYear}) ist nicht im 'years'-Array enthalten.")
         }
 
+        // Prüfe auf undeclarierte Paketdateien
+        val allowedFiles = mutableSetOf("manifest.json", "bands.json", "themes.json", "id_registry.json")
+        if (changelogBytes != null) allowedFiles.add("changelog.json")
+        manifest.years.forEach { allowedFiles.add(it.dataUrl) }
+
+        val extraFiles = fileMap.keys.filter { it !in allowedFiles }
+        if (extraFiles.isNotEmpty()) {
+            errors.add("Nicht deklarierte Datei(en) im Datenpaket gefunden: ${extraFiles.joinToString(", ")}")
+        }
+
         val yearDataList = mutableListOf<Pair<FestivalYearData, List<FestivalEvent>>>()
         val allEventsList = mutableListOf<FestivalEvent>()
         val loadedFestivalIds = mutableSetOf<String>()
 
         // 6. Festivaljahr-Dateien verifizieren
         for (yearEntry in manifest.years) {
-            val dataUrl = yearEntry.dataUrl.trim()
+            val dataUrl = yearEntry.dataUrl // Keinesfalls trim()!
             if (dataUrl.isBlank()) {
                 errors.add("Leere 'dataUrl' im Manifest für Jahr ${yearEntry.year}.")
                 continue
@@ -312,7 +412,6 @@ object FestivalDataPackageValidator {
                 continue
             }
 
-            // Exakte Pfadsuche ohne relative Fallbacks
             val yearFileBytes = fileMap[dataUrl]
             if (yearFileBytes == null) {
                 errors.add("Referenzierte Festivaljahresdatei '$dataUrl' für Jahr ${yearEntry.year} fehlt im Datenpaket.")
@@ -326,6 +425,12 @@ object FestivalDataPackageValidator {
                 val computedSha = computeSha256(yearFileBytes)
                 if (!computedSha.equals(expectedSha, ignoreCase = true)) {
                     errors.add("Abweichende SHA-256-Prüfsumme für '$dataUrl': Erwartet '$expectedSha', berechnet '$computedSha'")
+                }
+
+                // Prüfe auch ob expectedPackageChecksums einen abweichenden Wert für dieselbe Datei deklariert
+                val pkgExpectedHash = expectedPackageChecksums[dataUrl]
+                if (pkgExpectedHash != null && !pkgExpectedHash.equals(expectedSha, ignoreCase = true)) {
+                    errors.add("Widersprüchliche Prüfsummenangaben für '$dataUrl': Manifest deklariert '$expectedSha', expectedPackageChecksums deklariert '$pkgExpectedHash'.")
                 }
             }
 
@@ -366,11 +471,70 @@ object FestivalDataPackageValidator {
             }
         }
 
-        // 7. Vollständige Referenzen & Registry-Abgleich (Item 4)
+        // 7. Theme- & Medienvalidierung mit Isolierung (Task 2 & 5)
+        val themeIssues = ThemeValidator.validateThemes(themes)
+        warnings.addAll(themeIssues) // Kontrastwarnungen invalidieren nicht das Paket
+
+        val approvedImagesMap = mutableMapOf<String, List<BandImage>>()
+        val unapprovedImagesMap = mutableMapOf<String, List<BandImage>>()
+        val invalidImagesMap = mutableMapOf<String, List<BandImage>>()
+
+        val sanitizedBands = mutableListOf<Band>()
+
+        for (band in bands) {
+            val (bMediaErrors, bMediaWarnings) = MediaValidator.validateBandMedia(band)
+            if (bMediaErrors.isNotEmpty()) {
+                warnings.addAll(bMediaErrors.map { "Logo/Quell-Fehler gesperrt für Band '${band.bandId}': $it" })
+            }
+            warnings.addAll(bMediaWarnings)
+
+            val mediaDetailed = MediaValidator.validateBandImagesDetailed(band.images, band.bandId)
+            if (mediaDetailed.errors.isNotEmpty()) {
+                errors.addAll(mediaDetailed.errors)
+            }
+            if (mediaDetailed.approvedImages.isNotEmpty()) {
+                approvedImagesMap[band.bandId] = mediaDetailed.approvedImages
+            }
+            if (mediaDetailed.unapprovedImages.isNotEmpty()) {
+                unapprovedImagesMap[band.bandId] = mediaDetailed.unapprovedImages
+            }
+            if (mediaDetailed.invalidImages.isNotEmpty()) {
+                invalidImagesMap[band.bandId] = mediaDetailed.invalidImages
+            }
+            warnings.addAll(mediaDetailed.warnings)
+
+            val safeLogoUrl = if (MediaValidator.isSecureUrl(band.logoUrl)) band.logoUrl else null
+            val safeSources = band.sources.mapNotNull { src ->
+                if (src.sourceId.isBlank() || src.sourceName.isBlank()) return@mapNotNull null
+                val safeUrl = if (MediaValidator.isSecureUrl(src.url)) src.url else null
+                val safeLicUrl = if (src.license != null && MediaValidator.isSecureUrl(src.license.url)) src.license.url else null
+                val safeLic = src.license?.let { lic ->
+                    if (lic.licenseName.isBlank()) null else lic.copy(url = safeLicUrl)
+                }
+                src.copy(url = safeUrl, license = safeLic)
+            }
+            sanitizedBands.add(band.copy(images = mediaDetailed.approvedImages, logoUrl = safeLogoUrl, sources = safeSources))
+        }
+
+        for ((yData, events) in yearDataList) {
+            for (src in yData.sources) {
+                val (sErr, sWarn) = MediaValidator.validateDataSourceRef(src, "FestivalJahr ${yData.year}")
+                warnings.addAll(sErr)
+                warnings.addAll(sWarn)
+            }
+            for (evt in events) {
+                for (src in evt.sources) {
+                    val (sErr, sWarn) = MediaValidator.validateDataSourceRef(src, "Event '${evt.eventId}'")
+                    warnings.addAll(sErr)
+                    warnings.addAll(sWarn)
+                }
+            }
+        }
+
+        // 8. Registrierungs- & Referenzabgleich
         val regBandsMap = registry.getAllBands().associateBy { it.bandId }
         val regEventsMap = registry.getAllEvents().associateBy { it.eventId }
 
-        // A. Registry-Zuordnung sämtlicher globaler Künstlerstammdaten (bands.json)
         for (band in bands) {
             val regBand = regBandsMap[band.bandId]
             if (regBand == null) {
@@ -388,7 +552,6 @@ object FestivalDataPackageValidator {
             }
         }
 
-        // B. Theme-Jahresreferenzen prüfen
         for (theme in themes) {
             if (theme.festivalYearRef != null) {
                 val yearExists = manifest.years.any { it.year == theme.festivalYearRef }
@@ -398,7 +561,6 @@ object FestivalDataPackageValidator {
             }
         }
 
-        // C. Validierung der einzelnen Festivaljahre im strictMode
         for ((yData, events) in yearDataList) {
             val valRes = FestivalDataValidator.validate(
                 yearData = yData,
@@ -420,7 +582,6 @@ object FestivalDataPackageValidator {
             }
         }
 
-        // D. Changelog Prüfungen
         val changeIdCounts = changeLog.map { it.changeId }.groupingBy { it }.eachCount()
         changeIdCounts.filter { it.value > 1 }.forEach { (id, count) ->
             errors.add("Doppelte Change-ID im Changelog: '$id' ($count Mal)")
@@ -439,6 +600,12 @@ object FestivalDataPackageValidator {
                 if (!bandExists) {
                     errors.add("Changelog-Eintrag '${entry.changeId}' verweist auf nicht existierende Band '${entry.bandId}'.")
                 }
+            }
+
+            if (entry.source != null) {
+                val (sErr, sWarn) = MediaValidator.validateDataSourceRef(entry.source, "Changelog '${entry.changeId}'")
+                warnings.addAll(sErr)
+                warnings.addAll(sWarn)
             }
 
             val targetEvent = allEventsList.find { it.eventId == entry.eventId } ?: regEventsMap[entry.eventId]?.let { regEvt ->
@@ -475,12 +642,15 @@ object FestivalDataPackageValidator {
         } else {
             PackageValidationResult.Success(
                 manifest = manifest,
-                bands = bands,
+                bands = sanitizedBands,
                 yearDataList = yearDataList,
                 themes = themes,
                 changeLog = changeLog,
                 registry = registry,
-                warnings = warnings
+                warnings = warnings,
+                approvedImagesMap = approvedImagesMap,
+                unapprovedImagesMap = unapprovedImagesMap,
+                invalidImagesMap = invalidImagesMap
             )
         }
     }

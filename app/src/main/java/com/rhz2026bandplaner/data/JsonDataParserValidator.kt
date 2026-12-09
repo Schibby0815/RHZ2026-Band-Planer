@@ -84,7 +84,8 @@ object JsonDataParserValidator {
                             author = imgNode.get("author")?.takeIf { !it.isNull }?.asText(),
                             sourceUrl = imgNode.get("sourceUrl")?.takeIf { !it.isNull }?.asText(),
                             checksum = imgNode.get("checksum")?.takeIf { !it.isNull }?.asText(),
-                            license = parseStrictLicenseInfo(imgNode.get("license"))
+                            license = parseStrictLicenseInfo(imgNode.get("license")),
+                            isApproved = false // MUST NOT be read from untrusted JSON
                         )
                     )
                 }
@@ -356,7 +357,8 @@ object JsonDataParserValidator {
                             author = imgObj.optString("author", null),
                             sourceUrl = imgObj.optString("sourceUrl", null),
                             license = if (imgObj.has("license") && !imgObj.isNull("license")) parseLicenseInfo(imgObj.optJSONObject("license")) else null,
-                            checksum = imgObj.optString("checksum", null)
+                            checksum = imgObj.optString("checksum", null),
+                            isApproved = false // MUST NOT be read from untrusted JSON
                         )
                     )
                 }

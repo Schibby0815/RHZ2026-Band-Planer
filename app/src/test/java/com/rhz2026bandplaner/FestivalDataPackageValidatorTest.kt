@@ -615,4 +615,31 @@ class FestivalDataPackageValidatorTest {
         // Verification: originalRegistry state is unaffected
         assertEquals("Bisheriger Registry-Bestand muss unverändert bleiben", originalBandsCount, originalRegistry.getAllBands().size)
     }
+
+    // 22. Echter Test für symbolische Verzeichnislinks
+    @Test
+    fun testDirectoryValidation_rejectsSymbolicDirectoryLinks() {
+        val tempDir = java.nio.file.Files.createTempDirectory("test_pkg_dir").toFile()
+        val subDir = java.io.File(tempDir, "sub_folder").apply { mkdirs() }
+        val symlinkDir = java.io.File(tempDir, "symlink_dir")
+
+        var symlinkCreated = false
+        try {
+            java.nio.file.Files.createSymbolicLink(symlinkDir.toPath(), subDir.toPath())
+            symlinkCreated = true
+        } catch (e: Exception) {
+            println("[SKIPPED] Windows oder OS verweigert Erstellung symbolischer Verzeichnislinks: ${e.message}")
+            org.junit.Assume.assumeTrue("OS verweigert die Erstellung symbolischer Links: ${e.message}", false)
+        }
+
+        assertTrue("Symbolischer Link musste erstellt worden sein um die Prüfung auszuführen", symlinkCreated)
+
+        val manifestSha = "0000000000000000000000000000000000000000000000000000000000000000"
+        val res = FestivalDataPackageValidator.validatePackageDirectory(tempDir, manifestSha, emptyMap())
+        assertTrue("Paket mit symbolischem Verzeichnislink muss abgelehnt werden", res is PackageValidationResult.Error)
+        val err = res as PackageValidationResult.Error
+        assertTrue("Fehlermeldung muss symbolischen Verzeichnislink erwähnen", err.errors.any { it.contains("Symbolischer Verzeichnislink") || it.contains("unzulässiger symbolischer Link") })
+
+        tempDir.deleteRecursively()
+    }
 }

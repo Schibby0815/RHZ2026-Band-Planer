@@ -34,14 +34,12 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - [x] **Phase 01b.5 – JSON-Schemas und Integration:**
   - Strikte Schema-Validierung, Mehrinstanzen-Garantie, All-or-Nothing Paketimport.
 - [x] **Phase 01b.6 – Theme- und Medienmodelle:**
-  - WCAG-Kontrastberechnung nach relativer Luminanz (`ThemeValidator.kt`).
-  - Theme-Auswahl- und Prioritätsmodell (`UserThemeSettings` & `resolveActiveTheme`).
-  - Sicheres Standarddesign `ThemePreset.DEFAULT_ROCKHARZ`.
-  - Medien- & Quellenvalidierung mit HTTPS-Pflicht und Unapproved-Status (`MediaValidator.kt`).
-  - Offline-Cache-Modell und kollisionsfreie Cache-Schlüssel (`ImageCacheModels.kt`).
-  - `ThemeValidationTest.kt` (10 Tests) & `MediaValidationTest.kt` (8 Tests).
-  - **393 Unit-Tests passed, 100 % GREEN**.
-- [ ] **Phase 01b.7 – Abschlussprüfung:** Gesamtdokumentation, historische App-Versionsprüfung vor Version 1.4.0-alpha.1 (App-Releases vor v1.4.0-alpha.1) und finale Verifikation.
+  - WCAG-Kontrastberechnung (`ThemeValidator.kt`), Theme-Auswahlmodell (`UserThemeSettings`), Medien- & Quellenvalidierung (`MediaValidator.kt`), Offline-Cache-Schlüssel (`ImageCacheKeyGenerator`).
+- [x] **Phase 01b.7 – Teil C2: Tatsächlichen Originaldatenvergleich abschließen:**
+  - Originaldatenabgleich (`Original2026DataParityTest.kt`), maschinelles Git-Tag-Skript (`scripts/analyze_historical_tags.py`), Favoriten-Migrationstest (`HistoricalFavoritesSafetyTest.kt`), Zeitzonentest (`FestivalTimeZoneSafetyTest.kt`).
+  - **451 Unit-Tests passed, 100 % GREEN**.
+- [ ] **Phase 01b.7 – Teil D: Finale Verifikation & GitHub-Sicherung:**
+  - Bibliotheks- & Laufzeitprüfungen, Datenschutz & GitHub-Sicherung.
 
 ---
 

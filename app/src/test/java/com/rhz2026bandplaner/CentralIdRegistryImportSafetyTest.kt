@@ -358,7 +358,7 @@ class CentralIdRegistryImportSafetyTest {
 
         val foundBand = reloaded.getAllBands().find { it.bandId == newBand.bandId }
         assertNotNull("Neu registrierte Band muss geladen werden können", foundBand)
-        assertEquals("MB-NEW-TEST-99", foundBand!!.musicBrainzId)
+        assertEquals("mb-new-test-99", foundBand!!.musicBrainzId)
 
         val foundEvent = reloaded.getAllEvents().find { it.eventId == newEvent.eventId }
         assertNotNull("Neu registriertes Event muss geladen werden können", foundEvent)

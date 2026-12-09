@@ -1,0 +1,7 @@
+{
+  "changed_files": [
+    "app/src/test/java/com/rhz2026bandplaner/FestivalImportFinalSafetyTest.kt",
+    "app/src/test/java/com/rhz2026bandplaner/FinalReleaseGateTest.kt",
+    "app/src/test/java/com/rhz2026bandplaner/Original2026DataParityTest.kt"
+  ]
+}

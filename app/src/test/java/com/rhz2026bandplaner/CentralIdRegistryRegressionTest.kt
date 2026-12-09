@@ -58,16 +58,16 @@ class CentralIdRegistryRegressionTest {
         )
 
         assertEquals("Band-ID muss unverändert bleiben", bandInitial.bandId, bandUpdated.bandId)
-        assertEquals("Neue MB-ID muss dauerhaft gespeichert werden", "MB-NEW-VERIFIED", bandUpdated.musicBrainzId)
+        assertEquals("Neue MB-ID muss dauerhaft gespeichert werden", "mb-new-verified", bandUpdated.musicBrainzId)
 
         val jsonStr = registry.toJsonString()
         val reloadedRegistry = CentralIdRegistry.fromJsonString(jsonStr)
 
         val savedBand = reloadedRegistry.getAllBands().find { it.bandId == bandInitial.bandId }
         assertNotNull(savedBand)
-        assertEquals("MB-NEW-VERIFIED", savedBand!!.musicBrainzId)
+        assertEquals("mb-new-verified", savedBand!!.musicBrainzId)
 
-        val loadedBand = reloadedRegistry.getOrRegisterBand("Different Name Now", musicBrainzId = "MB-NEW-VERIFIED")
+        val loadedBand = reloadedRegistry.getOrRegisterBand("Different Name Now", musicBrainzId = "mb-new-verified")
 
         assertEquals("Band muss allein über diese externe Identität wiedergefunden werden", bandInitial.bandId, loadedBand.bandId)
     }
@@ -347,7 +347,7 @@ class CentralIdRegistryRegressionTest {
 
             val loadedB1 = loadedRegistry.getAllBands().find { it.bandId == b1.bandId }
             assertNotNull(loadedB1)
-            assertEquals("MB-FILE-1", loadedB1!!.musicBrainzId)
+            assertEquals("mb-file-1", loadedB1!!.musicBrainzId)
             assertEquals("SP-FILE-1", loadedB1.spotifyId)
 
             val loadedB2 = loadedRegistry.getAllBands().find { it.bandId == b2.bandId }

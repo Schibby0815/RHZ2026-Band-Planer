@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle, Stabile IDs, Theme- & Medienarchitektur (Phase 01b.6)
+# Datenarchitektur: Datenmodelle, Stabile IDs, Theme- & Medienarchitektur (Phase 01b.7 Teil C2)
 
-Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Theme- und Medienvalidierung sowie das Migrationskonzept für Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Medienisolierung sowie das Migrationskonzept für Favoriten.
 
 ---
 
@@ -89,30 +89,29 @@ data class FestivalYearData(
 ## 3. Theme-Architektur & Kontrastprüfung (`ThemeValidator`)
 
 - **UI-unabhängige WCAG-Kontrastberechnung:**
-  - Berechnung der relativen Luminanz für sRGB-Farben.
+  - Berechnung der relativen Luminanz für strikt 6-stellige `#RRGGBB`-Hex-Farben.
   - Formel für Kontrastverhältnis: $(L_1 + 0.05) / (L_2 + 0.05)$.
-  - Zielkontrast für normalen Text: mindestens 4,5:1 (WCAG 2.1 AA).
-  - Reiner Schwarz-Weiß-Kontrast (`#000000` / `#FFFFFF`) beträgt exakt **21:1**; identische Farben liefern **1:1**.
+  - Zielkontrast für normalen Text: mindestens 4,5:1 (WCAG 2.1 AA). Un gerundeter Vergleich verhindert fälschliche Freigaben.
   - Unterscheidung: Ungültige Hex-Codes erzeugen Fehler (`Error`), während niedriger Kontrast Warnungen (`Warning`) erzeugt, um das Theme verwendbar zu halten.
 - **Sicheres Standarddesign (`ThemePreset.DEFAULT_ROCKHARZ`):**
-  - Stellt bei fehlendem oder ungültigem Jahres-Preset ein hochkontrastreiches Fallback-Theme bereit.
-- **Theme-Auswahlmodell (`UserThemeSettings` & `ThemeValidator.resolveActiveTheme`):**
-  - **Automatik-Modus:** Wählt automatisch das Theme des aktuell betrachteten Festivaljahres.
-  - **Manuelles Preset & Custom-Farben:** Gelten jahresübergreifend und werden durch Jahreswechsel oder Datenupdates nicht überschrieben.
-  - **Rückkehr zu Automatik:** Stellt die automatische Jahreszuordnung wieder her.
-  - Unabhängige Hell-/Dunkel-Modi (`SYSTEM`, `LIGHT`, `DARK`).
+  - Stellt bei fehlendem oder ungültigem Jahres-Preset ein hochkontrastreiches Fallback-Theme bereit. Alle Farbpaare erreichen mindestens 4.5:1.
+- **Theme-Auswahlmodell & Serialisierung (`UserThemeSettings` & `UserThemeSettingsSerializer`):**
+  - **Automatik-Modus:** Wählt automatisch das Theme des aktuell betrachteten Festivaljahres (`yearThemePresetId` / `festivalYearRef`).
+  - **Manuelles Preset & Custom-Farben:** Gelten jahresübergreifend. Priorisiert lokale Snapshots (`manualPresetSnapshot`), falls Online-Presets entfernt werden.
+  - **Kollektiver Serialisierer:** `UserThemeSettingsSerializer` speichert und lädt Einstellungen, Farbschemata und Snapshots vollumfänglich und verlustfrei.
 
 ---
 
-## 4. Medien- & Quellenvalidierung (`MediaValidator`)
+## 4. Medien- & Paketisolierung (`MediaValidator` & `FestivalDataPackageValidator`)
 
 - **Medientypen:** Bandlogos (`LOGO`), Fotos (`PHOTO`, `BANNER`), Beschreibungen (`caption`), Autoren (`author`) und Quell-URLs (`sourceUrl`).
 - **Sicherheitsvorgaben:**
-  - Ausschließlich sichere HTTPS-URLs (`https://...`) für externe Medien.
+  - Ausschließlich sichere HTTPS-URLs (`https://...`) mit `java.net.URI` ohne eingebettete Zugangsdaten (`rawUserInfo != null`) oder Leerzeichen.
   - Striktes Verbot von `file://`, `content://`, `javascript:`, `data:` und unsicheren `http://`-URLs in importierten Festivaldaten.
-  - Optionale SHA-256-Inhaltsprüfsummen (64 Hex-Zeichen).
-  - Eindeutigkeit der `imageId` innerhalb einer Band.
-- **Umgang mit ungeklärten Lizenzen:** Fehlen Lizenzangaben, wird das Bild als `unapprovedImage` mit Warnung erfasst. Ungeklärte Medien machen die übrigen Künstlerdaten nicht unbrauchbar.
+  - Prüfsummen: Fehlende Prüfsumme (`null`) erlaubt; ausdrücklich leere (`""`) oder ungültige Prüfsummen werden abgelehnt.
+- **Differenzierte Medienisolierung:**
+  - `MediaValidator.validateBandImagesDetailed` unterscheidet `approvedImages`, `unapprovedImages` und `invalidImages`.
+  - Bei formell und fachlich valide importierten Paketen werden ungültige Medien isoliert in `invalidImagesMap` bzw. `unapprovedImagesMap` abgelegt, während valide Künstlerstammdaten und geeignete Medien erhalten und voll nutzbar bleiben.
 
 ---
 
@@ -121,27 +120,17 @@ data class FestivalYearData(
 - **UI-unabhängiges Cache-Modell (`ImageCacheEntry` & `CacheStatus`):**
   - Enthält `bandId`, `imageId`, `sourceUrl`, `contentChecksum`, `localCacheKey`, `fileSizeBytes`, `lastFetchedAtEpochMilli` und `availabilityStatus`.
 - **Eindeutige Cache-Identität:**
-  - `ImageCacheKeyGenerator.generateCacheKey` erzeugt rein alphanumerische Schlüssel (`cache_${bandId}_${imageId}_${hash}`).
-  - Der Hash kombiniert Quell-URL und Inhaltsprüfsumme; bei geänderten URLs oder aktualisierten Bildinhalten ändert sich die Cache-Identität automatisch.
-- **Sicherheit:** Keinerlei Bilddownloads und keine direkte Übernahme externer Dateipfade in dieser Phase.
+  - `ImageCacheKeyGenerator.generateCacheKey` erzeugt rein alphanumerische Schlüssel (`cache_${cleanBand}_${cleanImage}_${fullSha256}`).
+  - Der 64-stellige SHA-256-Hash kombiniert längencodierte ursprüngliche Eingaben (unter Erhalt der Groß/Kleinschreibung); schließt Pfadkollisionen (`band_a-b` vs `band_a_b`) aus.
 
 ---
 
-## 6. Verbindliche offene Punkte für Phase 01b.7 (Abschlussprüfung)
+## 6. Verbindliche offene Punkte für Teil D (Abschlussprüfung)
 
-Folgende Prüfpunkte sind für Phase 01b.7 voreingesteuert und werden vor Beginn von Phase 02 verifiziert:
-1. Leere oder ausschließlich aus Leerzeichen bestehende JSON-Dokumente im Paketimport ablehnen.
-2. Vollständige Übereinstimmung zwischen geladenen und im Manifest angegebenen Festivaljahren erzwingen.
-3. Paketgrößen und Dateianzahl bereits während des Verzeichnisimports begrenzen.
-4. Symbolische Verzeichnislinks und nicht deklarierte Paketdateien ablehnen.
-5. Widersprüchliche Prüfsummenangaben erkennen.
-6. Konsistente Normalisierung der Registry-Identitäten.
-7. Verlustfreier Merge auch bei leeren statt nullwertigen Identitätsfeldern.
-8. Vollständige Einzelprüfung der tatsächlich importierten 96 Originalevents und Künstlerstammdaten einschließlich Länderinformationen, Genre und Gründungsjahr.
-9. Historische App-Versionsprüfung vor Version 1.4.0-alpha.1 (gemeint sind historische App-Releases wie v1.3.0) einschließlich Alt-IDs 21 und 24.
-10. Offene DST-Regressionsprüfungen.
-11. Sicherheitsprüfung der eingebundenen Bibliotheken (Jackson, networknt).
-12. Tatsächliche Android-Laufzeitprüfung auf einem Testgerät.
+Folgende Prüfpunkte verbleiben für Teil D:
+1. Bibliotheks-Sicherheitsprüfung (Jackson, networknt).
+2. Tatsächliche Android-Laufzeitprüfung auf einem Testgerät.
+3. Abschließende Dokumentations- & Datenschutzprüfung sowie GitHub-Sicherung.
 
 > [!CAUTION]
 > Keine produktive JSON-Umstellung oder SharedPreferences-Migration, solange diese Freigabepunkte offen sind.
