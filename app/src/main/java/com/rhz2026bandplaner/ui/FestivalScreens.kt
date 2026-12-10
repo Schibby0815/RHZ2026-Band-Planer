@@ -11,8 +11,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -22,6 +20,7 @@ import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FavoriteTimelineItem
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.logic.buildFavoriteTimeline
+import com.rhz2026bandplaner.ui.theme.LocalExtendedFestivalColors
 import java.time.Duration
 import java.time.LocalDateTime
 import java.util.*
@@ -39,7 +38,7 @@ fun RunningOrderScreen(
                 band.dayDate
             } else if (band.startTime != null) {
                 val st = band.startTime
-                if (st.hour < 5) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
+                if (st.hour < 6) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
             } else {
                 "Unbekannter Tag"
             }
@@ -49,8 +48,8 @@ fun RunningOrderScreen(
                     val aTime = a.startTime
                     val bTime = b.startTime
                     if (aTime != null && bTime != null) {
-                        val aSort = if (aTime.hour < 5) aTime.plusDays(1) else aTime
-                        val bSort = if (bTime.hour < 5) bTime.plusDays(1) else bTime
+                        val aSort = if (aTime.hour < 6) aTime.plusDays(1) else aTime
+                        val bSort = if (bTime.hour < 6) bTime.plusDays(1) else bTime
                         aSort.compareTo(bSort)
                     } else if (aTime != null) {
                         -1
@@ -191,7 +190,7 @@ fun FavoritesScreen(
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = "Noch keine Favoriten markiert.\nTippe auf das Herz bei deinen Bands!",
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 16.sp,
                 textAlign = TextAlign.Center,
             )
@@ -220,7 +219,7 @@ fun FavoritesScreen(
             visibleFavorites.groupBy { band ->
                 val st = band.startTime
                 if (st != null) {
-                    if (st.hour < 5) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
+                    if (st.hour < 6) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
                 } else if (band.dayDate != null) {
                     band.dayDate
                 } else {
@@ -237,9 +236,9 @@ fun FavoritesScreen(
             .filter { it.isNotEmpty() }
             .toSet()
 
-        val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
-        val pauseBackground = if (isLightTheme) Color(0xFF1B5E20) else Color(0xFF141F14)
-        val pauseText = Color.White
+        val ext = LocalExtendedFestivalColors.current
+        val pauseBackground = ext.pauseContainer
+        val pauseText = ext.onPauseContainer
 
         LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
             if (hiddenSigningFavoritesCount > 0) {
@@ -276,7 +275,7 @@ fun FavoritesScreen(
                 val bandsInDay = visibleFavorites.filter { band ->
                     val st = band.startTime
                     val bandDateKey = if (st != null) {
-                        if (st.hour < 5) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
+                        if (st.hour < 6) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
                     } else if (band.dayDate != null) {
                         band.dayDate
                     } else {

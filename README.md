@@ -69,12 +69,12 @@ Der **Rockharz 2026 Band Planer** ist ein inoffizielles, privates Fan-Projekt zu
 
 ## ℹ️ Technische Versionsangaben & Repository-Stand
 
-- **`versionName` (in [app/build.gradle.kts](app/build.gradle.kts)):** `1.3.0-beta.2`
-- **`versionCode`:** `14`
+- **`versionName` (in [app/build.gradle.kts](app/build.gradle.kts)):** `1.4.0-alpha.7` *(Phase 06 – Jahresdesigns & Theme-Editor)*
+- **`versionCode`:** `21`
 - **`compileSdk` / `targetSdk`:** `37`
 - **`minSdk`:** `26`
-- **Review-Branch:** `review/korrekturen-1-4`
-- **Prüfstand Git-Tag:** `v1.3.0-beta.2` *(Unverändert)*
+- **Aktiver Entwicklungs-Branch:** `feature/festival-years-dynamic-data`
+- **Letzter stabiler Git-Tag (historisch):** `v1.3.0-beta.2` (`versionCode = 14`, unverändert)
 
 ---
 

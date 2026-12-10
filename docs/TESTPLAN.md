@@ -23,38 +23,25 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 - [x] **Offline-Cache-Schlüssel (`ImageCacheKeyGenerator`):** Kollisionsfreie 64-stellige SHA-256-Hashes mit NUL-Bytes und Längencodierung.
 - [x] **451 Unit-Tests passed (100 % GREEN)**; 25 geschützte bisherige Testdateien aus Phase 01b.7 Teil B2 mit identischen SHA-256-Prüfsummen.
 
+### C. Jahresdesigns, Theme-Editor & Produktions-Härtung (Phase 06 / 1.4.0-alpha.7)
+- [x] **Automatische Jahresdesign-Auswahl & globale manuelle Überschreibung (`Phase06ThemeAndMigrationTest.kt`):** Automatisches Umschalten beim Jahreswechsel (2025/2026/2027) sowie unveränderter Erhalt globaler manueller Presets und eigener Farben über Jahreswechsel hinweg.
+- [x] **Unterschiedliche Hell-/Dunkelpaletten & WCAG-Prüfung:** Nachweis distincter Hell- und Dunkelpaletten aller 7 Presets (einschließlich aller Jahres- und Alternativ-Presets) mit 0 WCAG-Fehlern und 0 Warnungen ($\ge 4{,}5:1$).
+- [x] **Eigene Farben, Speicherung, Neustart, Abbrechen & Rückkehr zur Automatik:** Blockierung ungültiger HEX-Werte und unlesbarer Kontraste beim Speichern; verlustfreie Übernahme von `is_dark_mode`; Persistenz über Neustart; unveränderter Zustand bei Abbrechen; saubere Rückkehr zur Automatik; sicherer Fallback auf `DEFAULT_ROCKHARZ` bei beschädigten SharedPreferences.
+- [x] **Favoritenmigration, serialisierte Speicherung, Speicherfehler & Alarm-Stabilität (`Phase06ThemeAndMigrationTest.kt` & `FavoriteSaveCoordinatorRegressionTest.kt`):** Abgesicherte Interim-ID-Migration für 2025/2026/2027 inkl. bereits migrierter 2026er Bestände; strikte FIFO-Persistierung schneller aufeinanderfolgender Favoritenänderungen; Ablehnung veralteter Schreibvorgänge pro Jahr; korrekte Jahreszuordnung bei Jahreswechseln; dauerhafter Erhalt unbekannter/nicht mehr zuordenbarer Favoriten ohne Wiederherstellung bewusst entfernter bekannter Favoriten; Alarmabgleich erst nach erfolgreichem Commit; Speichersperre bei Commit-Fehler; strikte `bandId`-Bindung bei Spotify-Links; einheitliche 06:00-Uhr-Tagesgrenze und Nachweis unveränderter Alarme bei Theme-Wechseln.
+
 ---
 
 ## 2. Test-Durchführung & Test-Suites
-- **Automatisierte Unit-Tests:** Begleiten jede Phase (`./gradlew testDebugUnitTest`).
-- **Aktueller Teststand (Phase 01b.7 Teil C2): 451 Unit-Tests passed, 0 failed:**
-  - `FestivalDataValidatorRegressionTest.kt` (57 Tests)
-  - `JsonSchemaValidationRegressionTest.kt` (49 Tests)
-  - `FestivalDataModelTest.kt` (33 Tests)
-  - `JsonParserIntegrationTest.kt` (31 Tests)
-  - `FestivalDataValidatorImportSafetyTest.kt` (29 Tests)
-  - `FestivalDataPackageValidatorTest.kt` (21 Tests)
-  - `FavoritesMigrationFinalRegressionTest.kt` (19 Tests)
-  - `ThemeMediaFinalSafetyTest.kt` (19 Tests)
-  - `CentralIdRegistryRegressionTest.kt` (18 Tests)
-  - `AlarmSchedulerTest.kt` (15 Tests)
-  - `FavoritesMigrationRegressionTest.kt` (14 Tests)
-  - `FavoritesMigrationSafetyTest.kt` (14 Tests)
-  - `FestivalImportFinalSafetyTest.kt` (13 Tests)
-  - `FestivalDataPackageFinalSafetyTest.kt` (12 Tests)
-  - `ImportFoundationSafetyTest.kt` (12 Tests)
-  - `ImportReleaseGateTest.kt` (12 Tests)
-  - `CentralIdRegistryImportSafetyTest.kt` (11 Tests)
-  - `AlarmIdRegistrySafetyTest.kt` (10 Tests)
-  - `ThemeValidationTest.kt` (10 Tests)
-  - `AlarmIdRegistryPersistenceTest.kt` (9 Tests)
-  - `FestivalTimeZoneSafetyTest.kt` (8 Tests)
-  - `MediaValidationTest.kt` (8 Tests)
-  - `AlarmIdRegistryAdapterRegressionTest.kt` (7 Tests)
-  - `AlarmIdRegistryRegressionTest.kt` (7 Tests)
-  - `AlarmIdRegistryFinalRegressionTest.kt` (6 Tests)
-  - `HistoricalFavoritesSafetyTest.kt` (3 Tests)
-  - `Original2026DataParityTest.kt` (3 Tests)
-  - `ExampleUnitTest.kt` (1 Test)
-- **Build-Varianten-Tests:** `./gradlew app:assembleDebug app:assembleRelease app:assembleDebugAndroidTest`.
-- **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten Testgeräten in Phase 10.
+- **Automatisierte Unit-Tests:** `./gradlew :app:testDebugUnitTest --rerun-tasks` (mit anschließender Auswertung der JUnit-XML-Dateien und SHA-256-Asset-Prüfsummenvergleich vor/nach dem Testlauf).
+- **Aktueller Teststand (Phase 06 / `1.4.0-alpha.7` / `versionCode = 21`):**
+  - **Unit-Tests (`testDebugUnitTest`):** **522 passed, 2 skipped, 0 failed** (524 gesamt in 39 XML-Test-Suites, XML-verifiziert).
+  - **Gründe für die 2 übersprungenen Tests (tatsächliche JUnit-XML-Auswertung):**
+    1. `FestivalDataPackageValidatorTest#testDirectoryValidation_rejectsSymbolicDirectoryLinks` — `AssumptionViolatedException` (*OS verweigert die Erstellung symbolischer Links* unter Windows ohne Entwicklermodus/Admin-Recht).
+    2. `FinalReleaseGateTest#testReleaseGate_symbolicLinksRejection` — `AssumptionViolatedException` (*OS verweigert symbolische Links* unter Windows ohne entsprechende Berechtigung).
+  - **Neu in Phase 06:** `Phase06ThemeAndMigrationTest.kt` (11 Tests) und `FavoriteSaveCoordinatorRegressionTest.kt` (5 Tests).
+  - **Asset-Prüfsummenvergleich vor/nach Testlauf:** 15 Asset-Dateien (Main + ArchiveTest), 0 Abweichungen, 0 Triggerdateien; 100 % Band-/Event-ID-Parität gegenüber `1.4.0-alpha.6`.
+  - **Android-Instrumentierungstests (`connectedDebugAndroidTest` auf `emulator-5554`):** **12 passed, 0 failed**.
+  - **Build-Varianten-Tests:** `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleArchiveTest :app:assembleDebugAndroidTest` — alle 4 Builds erfolgreich.
+  - **Manuelle Abnahmetests:** Alle **9/9 manuellen Abnahmetests** durch den Nutzer erfolgreich bestanden (inkl. anschließender Verifikation der mehrzeiligen Modusauswahl im Theme-Editor).
+- **Historischer Zwischenstand (Phase 01b.7 Teil C2):** 451 Unit-Tests passed, 0 failed (inkl. 25 geschützter Kerntestdateien).
+- **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten physischen Testgeräten in Phase 10.

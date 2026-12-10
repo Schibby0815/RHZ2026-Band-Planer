@@ -27,18 +27,18 @@ object SpotifyHelper {
     fun resolveSpotifyLink(bandId: String, bandName: String, spotifyId: String? = null): SpotifyLinkResult {
         val cleanBandId = bandId.trim()
         val cleanName = bandName.removeSuffix(" (Signing)").trim()
-        val cleanSpId = spotifyId?.trim()
+        val cleanSpId = spotifyId?.trim()?.takeIf { it.isNotEmpty() }
 
-        val expectedSpId = VERIFIED_ARTIST_MAP[cleanBandId]
-
-        if (expectedSpId != null && (cleanSpId == null || cleanSpId == expectedSpId)) {
-            return SpotifyLinkResult(
-                url = "https://open.spotify.com/artist/$expectedSpId",
-                isVerified = true
-            )
-        }
-
-        if (cleanSpId != null && isVerifiedArtistCombination(cleanName, cleanSpId)) {
+        if (cleanBandId.isNotEmpty()) {
+            val expectedSpId = VERIFIED_ARTIST_MAP[cleanBandId]
+            if (expectedSpId != null && (cleanSpId == null || cleanSpId == expectedSpId)) {
+                return SpotifyLinkResult(
+                    url = "https://open.spotify.com/artist/$expectedSpId",
+                    isVerified = true
+                )
+            }
+        } else if (cleanSpId != null && isVerifiedArtistCombination(cleanName, cleanSpId)) {
+            // Nur wenn keine stabile bandId vorliegt, darf eine exakt verifizierte Name+Spotify-ID-Kombination greifen.
             return SpotifyLinkResult(
                 url = "https://open.spotify.com/artist/$cleanSpId",
                 isVerified = true

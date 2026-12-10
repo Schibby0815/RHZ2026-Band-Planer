@@ -1,5 +1,6 @@
 package com.rhz2026bandplaner.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,7 +21,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -36,16 +36,26 @@ import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.data.ImageCacheManager
 import com.rhz2026bandplaner.data.SpotifyHelper
+import com.rhz2026bandplaner.ui.theme.LocalExtendedFestivalColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun InfoDialog(onDismiss: () -> Unit) {
+fun InfoDialog(
+    onOpenThemeEditor: (() -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
     val uriHandler = LocalUriHandler.current
+    val ext = LocalExtendedFestivalColors.current
     val paypalUrl = "https://paypal.me/andreasvolkhausen"
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
         title = {
             Text(text = "Willkommen!", fontWeight = FontWeight.Bold)
         },
@@ -58,13 +68,30 @@ fun InfoDialog(onDismiss: () -> Unit) {
                 )
                 Text(
                     text = "🍻 Bier spendieren (PayPal)🍻",
-                    color = Color(0xFF2196F3),
+                    color = ext.linkColor,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier
                         .clickable { uriHandler.openUri(paypalUrl) }
                         .padding(vertical = 4.dp),
                 )
+                if (onOpenThemeEditor != null) {
+                    HorizontalDivider()
+                    OutlinedButton(
+                        onClick = onOpenThemeEditor,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = "🎨 Design & Theme-Editor öffnen",
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Text(
+                        text = "Tipp: Langes Drücken auf das Sonne-/Mond-Symbol oben rechts öffnet den Theme-Editor jederzeit direkt.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         },
         confirmButton = {
@@ -84,15 +111,17 @@ fun BandDetailDialog(
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val stageTextColor = if (isLightTheme) Color(0xFF1B5E20) else Color(0xFF81C784)
-    val textColor = if (isLightTheme) Color.Black else Color.White
+    val ext = LocalExtendedFestivalColors.current
+    val stageTextColor = MaterialTheme.colorScheme.primary
+    val textColor = MaterialTheme.colorScheme.onSurface
     val isSigning = band.type == EventType.SIGNING
     val isScheduled = band.startTime != null
     val displayName = if (isSigning) band.name.removeSuffix(" (Signing)") else band.name
 
-    val bandBitmap = remember(band) {
-        ImageCacheManager.getOrLoadBandImageBitmap(context, band)
+    val bandBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = band.bandId, key2 = band.images) {
+        value = withContext(Dispatchers.IO) {
+            ImageCacheManager.getOrLoadBandImageBitmap(context, band)
+        }
     }
 
     var showFullscreenZoom by remember { mutableStateOf(false) }
@@ -139,7 +168,7 @@ fun BandDetailDialog(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Zurück",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     },
@@ -149,13 +178,15 @@ fun BandDetailDialog(
                                 Icon(
                                     imageVector = if (band.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                                     contentDescription = "Favorit",
-                                    tint = if (band.isFavorite) MaterialTheme.colorScheme.primary else Color.Gray
+                                    tint = if (band.isFavorite) MaterialTheme.colorScheme.primary else ext.inactiveIcon
                                 )
                             }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 )
 
@@ -180,9 +211,10 @@ fun BandDetailDialog(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (bandBitmap != null) {
+                            val loadedBitmap = bandBitmap
+                            if (loadedBitmap != null) {
                                 Image(
-                                    bitmap = bandBitmap,
+                                    bitmap = loadedBitmap,
                                     contentDescription = displayName,
                                     modifier = Modifier.fillMaxSize(),
                                     contentScale = ContentScale.Crop
@@ -341,7 +373,7 @@ fun BandDetailDialog(
                                     Text(
                                         text = "Dauer: $duration Minuten",
                                         fontSize = 13.sp,
-                                        color = Color.Gray
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
@@ -402,7 +434,11 @@ fun BandDetailDialog(
                     }
 
                     // Spotify-Verlinkung Button
-                    val spotifyResult = SpotifyHelper.resolveSpotifyLink(band.id, band.name, band.spotifyId)
+                    val spotifyResult = SpotifyHelper.resolveSpotifyLink(
+                        bandId = band.bandId.ifBlank { band.id },
+                        bandName = band.name,
+                        spotifyId = band.spotifyId,
+                    )
                     val isVerified = spotifyResult.isVerified
                     val spotifyTargetUrl = spotifyResult.url
 
@@ -414,14 +450,21 @@ fun BandDetailDialog(
                         Button(
                             onClick = { uriHandler.openUri(spotifyTargetUrl) },
                             modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ext.spotifyBrand,
+                                contentColor = ext.onSpotifyBrand,
+                            )
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(text = "🎧", fontSize = 18.sp)
-                                Text(text = "Auf Spotify reinhören", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text(
+                                    text = "Auf Spotify reinhören",
+                                    fontWeight = FontWeight.Bold,
+                                    color = ext.onSpotifyBrand,
+                                )
                             }
                         }
                         if (!isVerified) {
@@ -577,18 +620,14 @@ fun BandRow(
     onToggleFavorite: (String) -> Unit,
     onCardClick: () -> Unit
 ) {
-    val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val stageTextColor = if (isLightTheme) Color(0xFF1B5E20) else Color(0xFF81C784)
-    val textColor = if (isLightTheme) Color.Black else Color.White
+    val ext = LocalExtendedFestivalColors.current
+    val stageTextColor = MaterialTheme.colorScheme.primary
     val uriHandler = LocalUriHandler.current
 
     val isSigning = band.type == EventType.SIGNING
     val isScheduled = band.startTime != null
-    val cardBgColor = if (isSigning) {
-        if (isLightTheme) Color(0xFFF5F5F5) else Color(0xFF2C2C2C)
-    } else {
-        if (isLightTheme) Color.White else MaterialTheme.colorScheme.surfaceVariant
-    }
+    val cardBgColor = if (isSigning) ext.signingSurface else MaterialTheme.colorScheme.surface
+    val textColor = if (isSigning) ext.onSigningSurface else MaterialTheme.colorScheme.onSurface
 
     val displayName = if (isSigning) band.name.removeSuffix(" (Signing)") else band.name
 
@@ -637,7 +676,7 @@ fun BandRow(
                     Text(
                         text = "Auftrittszeit noch offen",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -649,7 +688,11 @@ fun BandRow(
                     fontSize = 22.sp,
                     modifier = Modifier
                         .clickable {
-                            val spotifyTargetUrl = SpotifyHelper.resolveSpotifyLink(band.id, band.name, band.spotifyId).url
+                            val spotifyTargetUrl = SpotifyHelper.resolveSpotifyLink(
+                                bandId = band.bandId.ifBlank { band.id },
+                                bandName = band.name,
+                                spotifyId = band.spotifyId,
+                            ).url
                             uriHandler.openUri(spotifyTargetUrl)
                         }
                         .padding(horizontal = 12.dp)
@@ -669,7 +712,7 @@ fun BandRow(
                     Icon(
                         imageVector = if (band.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = "Favorit",
-                        tint = if (band.isFavorite) MaterialTheme.colorScheme.primary else Color.Gray,
+                        tint = if (band.isFavorite) MaterialTheme.colorScheme.primary else ext.inactiveIcon,
                     )
                 }
             }
@@ -684,17 +727,13 @@ fun CompactBandCard(
     isConflict: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val isLightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    val stageTextColor = if (isLightTheme) Color(0xFF1B5E20) else Color(0xFF81C784)
-    val textColor = if (isLightTheme) Color.Black else Color.White
+    val ext = LocalExtendedFestivalColors.current
+    val stageTextColor = MaterialTheme.colorScheme.primary
     val uriHandler = LocalUriHandler.current
     val isSigning = band.type == EventType.SIGNING
     val isScheduled = band.startTime != null
-    val cardBgColor = if (isSigning) {
-        if (isLightTheme) Color(0xFFF5F5F5) else Color(0xFF2C2C2C)
-    } else {
-        if (isLightTheme) Color.White else MaterialTheme.colorScheme.surfaceVariant
-    }
+    val cardBgColor = if (isSigning) ext.signingSurface else MaterialTheme.colorScheme.surface
+    val textColor = if (isSigning) ext.onSigningSurface else MaterialTheme.colorScheme.onSurface
 
     val displayName = if (isSigning) band.name.removeSuffix(" (Signing)") else band.name
 
@@ -702,6 +741,7 @@ fun CompactBandCard(
         modifier = (if (isConflict) modifier else modifier.padding(vertical = 4.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = cardBgColor),
+        border = if (isConflict) BorderStroke(1.dp, ext.conflictBorder.copy(alpha = 0.75f)) else null,
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -743,7 +783,7 @@ fun CompactBandCard(
                     Text(
                         text = "Auftrittszeit noch offen",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
@@ -762,7 +802,11 @@ fun CompactBandCard(
                         .fillMaxHeight()
                         .width(if (isConflict) 40.dp else 50.dp)
                         .clickable {
-                            val spotifyTargetUrl = SpotifyHelper.resolveSpotifyLink(band.id, band.name, band.spotifyId).url
+                            val spotifyTargetUrl = SpotifyHelper.resolveSpotifyLink(
+                                bandId = band.bandId.ifBlank { band.id },
+                                bandName = band.name,
+                                spotifyId = band.spotifyId,
+                            ).url
                             uriHandler.openUri(spotifyTargetUrl)
                         },
                     contentAlignment = Alignment.Center

@@ -3,6 +3,7 @@ package com.rhz2026bandplaner.generator
 import com.rhz2026bandplaner.data.CentralIdRegistry
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FestivalDataPackageValidator
+import com.rhz2026bandplaner.data.FestivalThemeCatalog
 import com.rhz2026bandplaner.data.Legacy2026IdentitySeed
 import com.rhz2026bandplaner.data.RegisteredBandIdentity
 import com.rhz2026bandplaner.data.RegisteredEventIdentity
@@ -422,7 +423,7 @@ object FestivalDataPackageGenerator {
         year2027Obj.put("programStatus", "PARTIALLY_SCHEDULED")
         year2027Obj.put("bandIds", JSONArray(bandIds2027))
         year2027Obj.put("eventIds", JSONArray(eventIds2027))
-        year2027Obj.put("themePresetId", JSONObject.NULL)
+        year2027Obj.put("themePresetId", FestivalThemeCatalog.ROCKHARZ_2027.themeId)
         year2027Obj.put("dataVersion", 1)
         year2027Obj.put("publishedAt", "2026-11-19T00:00:00Z")
         year2027Obj.put("sources", officialSources2027)
@@ -456,32 +457,8 @@ object FestivalDataPackageGenerator {
         manifestObj.put("years", yearsArr)
         val manifestJson = manifestObj.toString(2)
 
-        // 7. Themes
-        val defaultPreset = ThemePreset.DEFAULT_ROCKHARZ
-        val themesArr = JSONArray()
-        val themeObj = JSONObject()
-        themeObj.put("themeId", "theme_rockharz_2026")
-        themeObj.put("name", "ROCKHARZ 2026 Theme")
-        themeObj.put("festivalYearRef", 2026)
-        themeObj.put("lightColors", JSONObject().apply {
-            put("background", defaultPreset.lightColors.background)
-            put("surface", defaultPreset.lightColors.surface)
-            put("primaryText", defaultPreset.lightColors.primaryText)
-            put("secondaryText", defaultPreset.lightColors.secondaryText)
-            put("accent", defaultPreset.lightColors.accent)
-            put("warning", defaultPreset.lightColors.warning)
-            put("error", defaultPreset.lightColors.error)
-        })
-        themeObj.put("darkColors", JSONObject().apply {
-            put("background", defaultPreset.darkColors.background)
-            put("surface", defaultPreset.darkColors.surface)
-            put("primaryText", defaultPreset.darkColors.primaryText)
-            put("secondaryText", defaultPreset.darkColors.secondaryText)
-            put("accent", defaultPreset.darkColors.accent)
-            put("warning", defaultPreset.darkColors.warning)
-            put("error", defaultPreset.darkColors.error)
-        })
-        themesArr.put(themeObj)
+        // 7. Themes (Jahresdesigns 2027, 2026 + 4 alternative Presets)
+        val themesArr = serializeThemePresets(FestivalThemeCatalog.mainPackagePresets())
         val themesJson = themesArr.toString(2)
 
         // 8. Changelog
@@ -503,6 +480,40 @@ object FestivalDataPackageGenerator {
         val checksumsMap = filesMap.mapValues { FestivalDataPackageValidator.computeSha256(it.value) }
 
         return GeneratedPackage(files = filesMap, checksums = checksumsMap)
+    }
+
+    fun serializeThemePresets(presets: List<ThemePreset>): JSONArray {
+        val themesArr = JSONArray()
+        for (preset in presets) {
+            val themeObj = JSONObject()
+            themeObj.put("themeId", preset.themeId)
+            themeObj.put("name", preset.name)
+            if (preset.festivalYearRef != null) {
+                themeObj.put("festivalYearRef", preset.festivalYearRef)
+            } else {
+                themeObj.put("festivalYearRef", JSONObject.NULL)
+            }
+            themeObj.put("lightColors", JSONObject().apply {
+                put("background", preset.lightColors.background)
+                put("surface", preset.lightColors.surface)
+                put("primaryText", preset.lightColors.primaryText)
+                put("secondaryText", preset.lightColors.secondaryText)
+                put("accent", preset.lightColors.accent)
+                put("warning", preset.lightColors.warning)
+                put("error", preset.lightColors.error)
+            })
+            themeObj.put("darkColors", JSONObject().apply {
+                put("background", preset.darkColors.background)
+                put("surface", preset.darkColors.surface)
+                put("primaryText", preset.darkColors.primaryText)
+                put("secondaryText", preset.darkColors.secondaryText)
+                put("accent", preset.darkColors.accent)
+                put("warning", preset.darkColors.warning)
+                put("error", preset.darkColors.error)
+            })
+            themesArr.put(themeObj)
+        }
+        return themesArr
     }
 
     fun writePackageToAssetsDir(assetsDir: File) {

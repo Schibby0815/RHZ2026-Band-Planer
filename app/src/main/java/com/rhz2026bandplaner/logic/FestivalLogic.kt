@@ -268,6 +268,7 @@ fun reconcileAlarms(
     clock: Clock = Clock.system(FESTIVAL_ZONE),
     allBands: List<FestivalBand>? = null,
     selectedYear: Int? = null,
+    isArchived: Boolean? = null,
 ) {
     if (com.rhz2026bandplaner.data.FestivalRepositoryManager.isLocked()) {
         // Bei gesperrtem Favoritenspeicher: Keine Alarmänderungen ausführen!
@@ -288,16 +289,18 @@ fun reconcileAlarms(
         val delegate = AndroidAlarmDelegate(context)
         val scheduler = AlarmScheduler(delegate, clock)
 
-        val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(context)
-        val repoResult = repository.loadBundledPackage()
-        val isArchived = if (repoResult is com.rhz2026bandplaner.data.RepositoryResult.Success) {
-            val yrData = repoResult.yearDataList.firstOrNull { it.first.year == currentYear }?.first
-            if (yrData != null) com.rhz2026bandplaner.data.FestivalRepositoryManager.isYearArchived(yrData, clock) else false
-        } else {
-            false
+        val effectiveIsArchived = isArchived ?: run {
+            val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(context)
+            val repoResult = repository.loadBundledPackage()
+            if (repoResult is com.rhz2026bandplaner.data.RepositoryResult.Success) {
+                val yrData = repoResult.yearDataList.firstOrNull { it.first.year == currentYear }?.first
+                if (yrData != null) com.rhz2026bandplaner.data.FestivalRepositoryManager.isYearArchived(yrData, clock) else false
+            } else {
+                false
+            }
         }
 
-        if (isArchived) {
+        if (effectiveIsArchived) {
             for (band in allBands) {
                 delegate.cancel(band)
             }
@@ -393,10 +396,10 @@ fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimeline
     val bandsWithTime = bandsInDay.filter { it.startTime != null }
     val bandsWithoutTime = bandsInDay.filter { it.startTime == null }.sortedBy { it.name.lowercase() }
 
-    // 1. Sortieren
+    // 1. Sortieren (Festivaltagesgrenze einheitlich 06:00 Uhr)
     val sortedBands = bandsWithTime.sortedBy { band ->
         val st = band.startTime!!
-        if (st.hour < 5) st.plusDays(1) else st
+        if (st.hour < 6) st.plusDays(1) else st
     }
 
     // 2. Cluster bilden (Alle Events, die sich zeitlich überschneiden)

@@ -86,11 +86,13 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 06 – Theme-Editor & Jahresdesigns
-- Erweiterung von `RockharzPlanerTheme` um dynamische Farbschemata.
-- Erstellung von Jahres-Presets passend zum Webseitendesign von 2026 und 2027.
-- Implementierung des Theme-Editors (geöffnet per langem Druck auf das Sonne/Mond-Icon).
-- Farb-Presets, Custom-Color-Picker mit Live-Vorschau und Automatik-Modus.
+### Phase 06 – Theme-Editor & Jahresdesigns (1.4.0-alpha.7)
+- [x] Erweiterung von `RockharzPlanerTheme` um dynamische Farbschemata (`ExtendedFestivalColors`, Status-/Navigationsleiste, vollständige Ersetzung fest hinterlegter Oberflächenfarben).
+- [x] Erstellung verifizierter Jahres-Presets für 2025, 2026 und 2027 (Wayback Machine & Live-Webseite) sowie 4 alternativer Presets (*ROCKHARZ Standard – Grün*, *Inferno – Rot/Orange*, *Steel – Blau/Stahlgrau*, *Purple Metal – Violett*) mit jeweils eigenen Hell- und Dunkelpaletten.
+- [x] Implementierung des Theme-Editors (`ThemeEditorDialog`, geöffnet per langem Druck auf das Sonne/Mond-Icon sowie über den Info-Dialog) mit mehrzeiliger, unmittelbar sichtbarer Modusauswahl (`FlowRow`, kein horizontales Scrollen).
+- [x] Automatik-Modus (Jahreswechsel aktualisiert Design), globale manuelle Presets, Custom-Color-Picker (HSV + HEX) für alle 7 `ColorSet`-Rollen getrennt für Hell/Dunkel, Live-Vorschau, Echtzeit-WCAG-Prüfung und sichere Persistenz (`ThemeSettingsManager`).
+- [x] Gezielte Qualitätsvorarbeiten & abgesicherte serialisierte Favoritenspeicherung (`FavoriteSaveCoordinator` + `FestivalRepositoryManager.saveFavorites` mit Erhalt unbekannter Favoriten, `bandId`-gebundener Spotify-Prüfung, einheitlicher 06:00-Uhr-Tagesgrenze und IO-Auslagerung).
+- [x] **522 Unit-Tests passed (2 skipped wegen OS-Symlink-Rechten unter Windows, 0 failed), 12 Android-Instrumentierungstests passed, alle 4 Builds erfolgreich, 9/9 manuelle Abnahmetests bestanden.**
 
 ---
 

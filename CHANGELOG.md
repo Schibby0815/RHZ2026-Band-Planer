@@ -4,6 +4,42 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.7] - 10.12.2026 (Phase 06: Jahresdesigns und Theme-Editor)
+
+### 🚀 Phase 06 – Jahresdesigns und Theme-Editor (`versionCode = 21`)
+
+1. **Gezielte Vorarbeiten aus der Qualitätsprüfung:**
+   - **Interim-Favoritenmigration abgesichert:** `FestivalRepositoryManager.migrateOrGetYearFavorites` und `migrateOrGetFavorites` migrieren Interim-IDs (2025, 2026, 2027) synchronisiert mit geprüftem `.commit()`, Schutz bereits migrierter 2026er Favoriten, Erhalt bestehender/unbekannter Favoriten und Speichersperre bei Fehlern. Mehrdeutige Alt-IDs werden nicht automatisch zugeordnet; bewusst entfernte Favoriten werden nicht wiederhergestellt.
+   - **Spotify-Zuordnung gehärtet:** `SpotifyHelper` bindet verifizierte Künstler-IDs strikt an stabile `bandId`-Werte ohne falsche Künstlerzuordnungen über Namens-Fallbacks; alle UI-Aufrufe übergeben `band.bandId`.
+   - **Clock & Festivaltagesgrenze vereinheitlicht:** Injizierte `Clock` durchgängig in `isYearArchived` berücksichtigt; Festivaltagesgrenze einheitlich auf `06:00 Uhr` Ortszeit umgestellt (`FestivalLogic.kt`, `FestivalScreens.kt`, `ArchiveTestAssetGenerator.kt`).
+   - **Performance & UI-Thread-Entlastung:** Redundante synchrone Asset-Neuladungen in `reconcileAlarms` vermieden (`isArchived`-Parameter); Speicher-, Alarm- und Bildoperationen (`ImageCacheManager.getOrLoadBandImageBitmap` via `produceState` + `Dispatchers.IO`) vom UI-Thread ausgelagert.
+   - **Flaggen-Vorgabe:** Länderflaggen ausschließlich in der Band-Detailansicht (`BandDetailDialog`), nicht in Running Order oder Favoriten.
+
+2. **Dynamisches Theme-System & Jahresdesigns (2025, 2026, 2027):**
+   - Weiterverwendung der bestehenden Architektur (`ColorSet`, `ThemePreset`, `UserThemeSettings`, `UserThemeSettingsSerializer`, `ThemeValidator`) mit zentraler Verwaltung in `ThemeSettingsManager` und `FestivalThemeCatalog`.
+   - Alle UI-Flächen leiten ihre Farben dynamisch aus dem aktiven Theme ab (App-Hintergrund, Titelleiste, Dropdowns, Tabs, Tagesüberschriften, Bandkarten, Favoritenherzen, Autogrammstunden, Pausen, Überschneidungen, Band-Detailansicht, Dialoge, Warnmeldungen, Status- und Navigationsleiste). Spotify-Markenfarbe bleibt kontrastgeprüft erhalten.
+   - **Verifizierte historische ROCKHARZ-Jahresdesigns** (jeweils eigenständige, deutlich unterscheidbare Hell- und Dunkelpaletten mit WCAG-AA-Kontrast $\ge 4{,}87:1$):
+     - **ROCKHARZ 2025 (`theme_rockharz_2025`):** Tiefes Karmesinrot, Pergament & Glut-Gold (Quelle: Wayback Machine Snapshot `20250617102559` von `rockharz-festival.com`).
+     - **ROCKHARZ 2026 (`theme_rockharz_2026`):** Moos-/Kiefernwaldgrün, warmes Elfenbein & Salbei-Gold (Quelle: Wayback Machine Snapshot `20260604103146` von `rockharz-festival.com`).
+     - **ROCKHARZ 2027 (`theme_rockharz_2027`):** Tiefes Mitternachts-Petrol, warmes Pergament & Bernstein-Gold (Quelle: Live-Webseite `rockharz-festival.com`, Header `header2027-1200x276.jpg`, abgerufen 10.12.2026).
+   - **Vier alternative globale Presets** mit eigenständigen Hell- und Dunkelpaletten:
+     - `ROCKHARZ Standard – Grün` (`theme_rockharz_default`)
+     - `Inferno – Rot/Orange` (`theme_inferno`)
+     - `Steel – Blau/Stahlgrau` (`theme_steel`)
+     - `Purple Metal – Violett` (`theme_purple_metal`)
+
+3. **Interaktiver Theme-Editor & Automatik:**
+   - **Bedienung:** Kurzes Antippen des Sonne/Mond-Icons schaltet Hell-/Dunkelmodus um; langes Drücken öffnet den Vollbild-Theme-Editor (`ThemeEditorDialog`); zusätzlicher Einstieg direkt im Info-Dialog (`InfoDialog`).
+   - **Funktionen:** Modi *Jahresdesign automatisch*, *Vorgefertigte Designs* (mit Hell-/Dunkel-Farbvorschau) und *Eigene Farben* (alle 7 `ColorSet`-Rollen getrennt für Hell- und Dunkelmodus bearbeitbar). Alle drei Design-Modi werden mehrzeilig (`FlowRow`) ohne horizontales Scrollen unmittelbar sichtbar dargestellt. Visueller HSV-Farbwähler, Schnellauswahl-Farbfelder, optionale `#RRGGBB`-HEX-Eingabe, Echtzeit-WCAG-Kontrastprüfung (blockiert Speichern bei ungültigen/unlesbaren Kombinationen) sowie Live-Vorschau (Tagesüberschrift, Bandkarte, Favoritenherz, Warnmeldung).
+   - **Aktionen & Persistenz:** *Speichern*, *Abbrechen* (verwirft ungespeicherte Vorschauänderungen vollständig), *Jahresdesign wiederherstellen*. Verlustfreie Übernahme von `is_dark_mode`, geprüfte Persistenz in SharedPreferences, automatischer Fallback auf `DEFAULT_ROCKHARZ` bei beschädigten Einstellungen. Theme-Wechsel verändern weder Alarme noch Favoriten, Scrollpositionen, Filter, Festivaljahr oder aufgeklappte Tage.
+
+4. **Serialisierte Favoritenspeicherung & Abschlussprüfung:**
+   - **Race-Condition-Absicherung (`FavoriteSaveCoordinator`):** Schnelle aufeinanderfolgende Favoritenänderungen werden über eine strikt sequenzielle FIFO-IO-Warteschlange mit jahresbezogenen Sequenznummern verarbeitet. Veraltete Schreibvorgänge werden verworfen, ohne neuere Änderungen zu überschreiben; Jahreswechsel warten per `awaitIdle()` auf ausstehende Commits; unbekannte/nicht mehr zuordenbare Favoriten bleiben dauerhaft erhalten, während bewusst entfernte bekannte Favoriten nicht wiederhergestellt werden; Alarmplanung erfolgt erst nach nachweislich erfolgreichem Commit; Speicherfehler werden sichtbar gemeldet.
+   - **Datenintegrität:** Validierte Regenerierung über doppelte Generatorfreigabe (zuerst `main/assets`, danach `archiveTest/assets`); identische gemeinsame Jahresdateien (`festival_2026.json`, `festival_2027.json`) und 100 % unveränderte Band-/Event-IDs gegenüber `1.4.0-alpha.6`. Aktualisierung von `BundledPackageChecksums.kt` (Debug, Release, ArchiveTest).
+   - **Tests & Abnahme:** **522 passed Unit-Tests (524 gesamt, 2 skipped, 0 failed)** in 39 XML-Suites mit `--rerun-tasks` (die 2 übersprungenen Tests betreffen Symlink-Erstellung unter Windows ohne entsprechende OS-Berechtigung: `FestivalDataPackageValidatorTest#testDirectoryValidation_rejectsSymbolicDirectoryLinks` und `FinalReleaseGateTest#testReleaseGate_symbolicLinksRejection`); 0 Asset-Prüfsummenabweichungen vor/nach dem Testlauf. Alle 4 Build-Ziele (`assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`) erfolgreich; **12/12 Android-Instrumentierungstests** auf `emulator-5554` bestanden; **9/9 manuelle Abnahmetests** durch den Nutzer erfolgreich abgeschlossen.
+
+---
+
 ## [1.4.0-alpha.6] - 10.12.2026 (Phase 05: Bandprofile, Herkunftsflaggen und Bandbilder)
 
 ### 🚀 Phase 05 – Bandprofile, Herkunftsflaggen und Bandbilder

@@ -13,18 +13,23 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,9 +42,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,15 +55,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import com.rhz2026bandplaner.data.FavoriteSaveCoordinator
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.data.FestivalRepositoryManager
-import com.rhz2026bandplaner.logic.DebugTestHelper
+import com.rhz2026bandplaner.data.ThemePreset
+import com.rhz2026bandplaner.data.ThemeSelectionMode
+import com.rhz2026bandplaner.data.ThemeSettingsManager
+import com.rhz2026bandplaner.data.UserThemeSettings
 import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
 import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
@@ -67,8 +77,12 @@ import com.rhz2026bandplaner.logic.reconcileAlarms
 import com.rhz2026bandplaner.ui.FavoritesScreen
 import com.rhz2026bandplaner.ui.InfoDialog
 import com.rhz2026bandplaner.ui.RunningOrderScreen
+import com.rhz2026bandplaner.ui.ThemeEditorDialog
+import com.rhz2026bandplaner.ui.theme.LocalExtendedFestivalColors
 import com.rhz2026bandplaner.ui.theme.RockharzPlanerTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class ReminderStatus {
     OFF,
@@ -128,7 +142,6 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission(),
     ) { _ ->
         updatePermissionStates()
-        // Keine synchrone Alarmplanung mit null allBands auf dem UI-Thread durchführen
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,17 +152,51 @@ class MainActivity : ComponentActivity() {
         checkAndRequestNotificationPermission(sharedPreferences)
 
         setContent {
-            var isDarkMode by remember {
-                mutableStateOf(sharedPreferences.getBoolean("is_dark_mode", true))
+            val initialThemeLoad = remember {
+                ThemeSettingsManager.loadSettings(sharedPreferences)
+            }
+            var themeSettings by remember { mutableStateOf(initialThemeLoad.settings) }
+            var hadCorruptedThemeSettings by remember { mutableStateOf(initialThemeLoad.hadCorruptedSettings) }
+            var availableThemes by remember { mutableStateOf<List<ThemePreset>>(emptyList()) }
+            var activeThemeYear by remember { mutableIntStateOf(2026) }
+            var activeYearThemePresetId by remember { mutableStateOf<String?>(null) }
+
+            val systemIsDark = isSystemInDarkTheme()
+            val isDarkMode = ThemeSettingsManager.isEffectiveDarkMode(themeSettings, systemIsDark)
+            val activeThemePreset = remember(
+                themeSettings,
+                activeThemeYear,
+                availableThemes,
+                activeYearThemePresetId,
+                hadCorruptedThemeSettings,
+            ) {
+                ThemeSettingsManager.resolveThemeForDisplay(
+                    settings = themeSettings,
+                    viewedYear = activeThemeYear,
+                    availableThemes = availableThemes,
+                    yearThemePresetId = activeYearThemePresetId,
+                    hadCorruptedSettings = hadCorruptedThemeSettings,
+                )
             }
 
-            RockharzPlanerTheme(darkTheme = isDarkMode) {
+            RockharzPlanerTheme(
+                themePreset = activeThemePreset,
+                darkTheme = isDarkMode,
+            ) {
                 RockharzApp(
                     sharedPreferences = sharedPreferences,
+                    themeSettings = themeSettings,
                     isDarkMode = isDarkMode,
-                    onToggleTheme = {
-                        isDarkMode = !isDarkMode
-                        sharedPreferences.edit(commit = true) { putBoolean("is_dark_mode", isDarkMode) }
+                    hadCorruptedThemeSettings = hadCorruptedThemeSettings,
+                    onDismissCorruptedThemeBanner = { hadCorruptedThemeSettings = false },
+                    onThemeContextUpdated = { year, themes, yearThemePresetId ->
+                        activeThemeYear = year
+                        availableThemes = themes
+                        activeYearThemePresetId = yearThemePresetId
+                    },
+                    onThemeSettingsCommitted = { newSettings ->
+                        themeSettings = newSettings
+                        hadCorruptedThemeSettings = false
                     },
                     isAppNotificationGranted = { appNotificationsGranted },
                     isChannelBlocked = { notificationChannelBlocked },
@@ -204,12 +251,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun RockharzApp(
     sharedPreferences: SharedPreferences,
+    themeSettings: UserThemeSettings,
     isDarkMode: Boolean,
-    onToggleTheme: () -> Unit,
+    hadCorruptedThemeSettings: Boolean,
+    onDismissCorruptedThemeBanner: () -> Unit,
+    onThemeContextUpdated: (Int, List<ThemePreset>, String?) -> Unit,
+    onThemeSettingsCommitted: (UserThemeSettings) -> Unit,
     isAppNotificationGranted: () -> Boolean,
     isChannelBlocked: () -> Boolean,
     hasExactAlarmPermission: () -> Boolean,
@@ -217,6 +268,7 @@ fun RockharzApp(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val extColors = LocalExtendedFestivalColors.current
 
     var reminderMinutes by remember {
         mutableIntStateOf(sharedPreferences.getInt("reminder_minutes", 5))
@@ -225,12 +277,46 @@ fun RockharzApp(
     var showSignings by remember {
         mutableStateOf(sharedPreferences.getBoolean("show_signings", true))
     }
+    var showThemeEditor by remember { mutableStateOf(false) }
+    var storageErrorMessage by remember { mutableStateOf<String?>(null) }
 
     var activeLoadRequestId by remember { mutableLongStateOf(0L) }
     var targetSelectedYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var loadResultState by remember { mutableStateOf<FestivalRepositoryManager.LoadResult?>(null) }
     var bandsState by remember { mutableStateOf<List<FestivalBand>>(emptyList()) }
     var showConflictBanner by remember { mutableStateOf(false) }
+
+    val favoriteSaveCoordinator = remember(sharedPreferences) {
+        FavoriteSaveCoordinator(
+            scope = coroutineScope,
+            prefs = sharedPreferences,
+            alarmReconciler = { bandsSnapshot, year, isArchived ->
+                reconcileAlarms(
+                    context = context,
+                    allBands = bandsSnapshot,
+                    selectedYear = year,
+                    isArchived = isArchived,
+                )
+            },
+            onResult = { result ->
+                if (!result.committed && !result.skippedAsStale) {
+                    coroutineScope.launch(Dispatchers.Main) {
+                        storageErrorMessage = "Favorit konnte nicht gespeichert werden (Speicher gesperrt oder Schreibfehler)."
+                        val displayedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear
+                        if (displayedYear == result.year) {
+                            bandsState = bandsState.map { band ->
+                                band.copy(isFavorite = band.id in result.persistedFavoriteIds)
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    DisposableEffect(favoriteSaveCoordinator) {
+        onDispose { favoriteSaveCoordinator.close() }
+    }
 
     LaunchedEffect(Unit) {
         val res = FestivalRepositoryManager.loadFestivalData(context, targetYear = targetSelectedYear)
@@ -239,11 +325,18 @@ fun RockharzApp(
             bandsState = res.bands
             showConflictBanner = res.hasConflicts
             targetSelectedYear = res.selectedYear
+            onThemeContextUpdated(res.selectedYear, res.themes, res.selectedYearThemePresetId)
             if (!res.isArchived) {
-                reconcileAlarms(context, allBands = res.bands, selectedYear = res.selectedYear)
+                withContext(Dispatchers.IO) {
+                    reconcileAlarms(
+                        context = context,
+                        allBands = res.bands,
+                        selectedYear = res.selectedYear,
+                        isArchived = res.isArchived,
+                    )
+                }
             }
         } else {
-            // Bei Lade- oder Migrationsfehlern keine Alarmplanung ausführen
             bandsState = emptyList()
         }
     }
@@ -264,21 +357,63 @@ fun RockharzApp(
         reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
         val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
         if (currentSuccess != null && bandsState.isNotEmpty() && !currentSuccess.isArchived) {
-            reconcileAlarms(context, allBands = bandsState, selectedYear = currentSuccess.selectedYear)
+            val snapshotBands = bandsState
+            withContext(Dispatchers.IO) {
+                reconcileAlarms(
+                    context = context,
+                    allBands = snapshotBands,
+                    selectedYear = currentSuccess.selectedYear,
+                    isArchived = currentSuccess.isArchived,
+                )
+            }
         }
     }
 
     val handleTimeSelection: (Int) -> Unit = { minutes ->
         reminderMinutes = minutes
-        sharedPreferences.edit(commit = true) { putInt("reminder_minutes", minutes) }
+        showTimeMenu = false
         if (minutes != -1 && !appNotifGranted) {
             onRequestNotificationPermission()
         }
         val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
-        if (currentSuccess != null && bandsState.isNotEmpty() && !currentSuccess.isArchived) {
-            reconcileAlarms(context, allBands = bandsState, selectedYear = currentSuccess.selectedYear)
+        val snapshotBands = bandsState
+        coroutineScope.launch(Dispatchers.IO) {
+            val saved = try {
+                sharedPreferences.edit().putInt("reminder_minutes", minutes).commit()
+            } catch (_: Exception) {
+                false
+            }
+            if (!saved) {
+                withContext(Dispatchers.Main) {
+                    storageErrorMessage = "Erinnerungszeit konnte nicht gespeichert werden."
+                }
+            } else if (currentSuccess != null && snapshotBands.isNotEmpty() && !currentSuccess.isArchived) {
+                reconcileAlarms(
+                    context = context,
+                    allBands = snapshotBands,
+                    selectedYear = currentSuccess.selectedYear,
+                    isArchived = currentSuccess.isArchived,
+                )
+            }
         }
-        showTimeMenu = false
+    }
+
+    val currentSuccessForTheme = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+    val availableThemes = currentSuccessForTheme?.themes ?: emptyList()
+
+    val handleToggleDarkMode: () -> Unit = {
+        val nextSettings = ThemeSettingsManager.toggleDarkMode(themeSettings, isDarkMode)
+        coroutineScope.launch(Dispatchers.IO) {
+            val saved = ThemeSettingsManager.saveSettings(sharedPreferences, nextSettings, availableThemes)
+            withContext(Dispatchers.Main) {
+                if (saved) {
+                    onThemeSettingsCommitted(nextSettings)
+                    storageErrorMessage = null
+                } else {
+                    storageErrorMessage = "Hell-/Dunkelmodus konnte nicht gespeichert werden."
+                }
+            }
+        }
     }
 
     val tabs = listOf("Running Order", "Meine Favoriten")
@@ -289,15 +424,28 @@ fun RockharzApp(
     }
 
     if (showInfoDialog) {
-        InfoDialog {
-            showInfoDialog = false
-            sharedPreferences.edit { putBoolean("first_start_done", true) }
-        }
+        InfoDialog(
+            onOpenThemeEditor = {
+                showInfoDialog = false
+                sharedPreferences.edit { putBoolean("first_start_done", true) }
+                showThemeEditor = true
+            },
+            onDismiss = {
+                showInfoDialog = false
+                sharedPreferences.edit { putBoolean("first_start_done", true) }
+            },
+        )
     }
 
     var yearSwitchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
-    Scaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -326,7 +474,7 @@ fun RockharzApp(
                         )
                     }
 
-                    // Zweite Zeile: Von links nach rechts: Dropdown, Wecker, Signings, Info, Theme
+                    // Zweite Zeile: Dropdown, Wecker, Signings, Info, Theme (Short: Hell/Dunkel, Long: Editor)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -368,9 +516,17 @@ fun RockharzApp(
                             DropdownMenu(
                                 expanded = showYearMenu,
                                 onDismissRequest = { showYearMenu = false },
+                                containerColor = MaterialTheme.colorScheme.surface,
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Festivaljahr auswählen", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                    text = {
+                                        Text(
+                                            "Festivaljahr auswählen",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    },
                                     onClick = {},
                                     enabled = false,
                                 )
@@ -389,9 +545,14 @@ fun RockharzApp(
                                                 Text(
                                                     text = itemText,
                                                     fontWeight = if (yr == selectedYear) FontWeight.Bold else FontWeight.Normal,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                 )
                                                 if (yr == selectedYear) {
-                                                    Text(text = " ✓", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                                    Text(
+                                                        text = " ✓",
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                    )
                                                 }
                                             }
                                         },
@@ -399,29 +560,49 @@ fun RockharzApp(
                                             showYearMenu = false
                                             activeLoadRequestId++
                                             val requestId = activeLoadRequestId
-                                            targetSelectedYear = yr
                                             yearSwitchJob?.cancel()
                                             yearSwitchJob = coroutineScope.launch {
-                                                val newRes = FestivalRepositoryManager.loadFestivalData(context, targetYear = yr, saveSelectedYear = false)
+                                                favoriteSaveCoordinator.awaitIdle()
+                                                val newRes = FestivalRepositoryManager.loadFestivalData(
+                                                    context = context,
+                                                    targetYear = yr,
+                                                    saveSelectedYear = false,
+                                                )
                                                 if (requestId == activeLoadRequestId) {
                                                     if (newRes is FestivalRepositoryManager.LoadResult.Success) {
-                                                        val prefs = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
-                                                        val commitSuccess = try {
-                                                            prefs.edit().putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, newRes.selectedYear).commit()
-                                                        } catch (e: Exception) {
-                                                            e.printStackTrace()
-                                                            false
+                                                        val commitSuccess = withContext(Dispatchers.IO) {
+                                                            if (FestivalRepositoryManager.isLocked()) {
+                                                                false
+                                                            } else {
+                                                                try {
+                                                                    sharedPreferences.edit()
+                                                                        .putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, newRes.selectedYear)
+                                                                        .commit()
+                                                                } catch (e: Exception) {
+                                                                    e.printStackTrace()
+                                                                    false
+                                                                }
+                                                            }
                                                         }
                                                         if (!commitSuccess) {
                                                             FestivalRepositoryManager.lockStorage("rockharz_prefs")
+                                                            storageErrorMessage = "Jahresauswahl (${newRes.selectedYear}) konnte nicht dauerhaft gespeichert werden."
                                                         } else {
                                                             loadResultState = newRes
                                                             bandsState = newRes.bands
                                                             showConflictBanner = newRes.hasConflicts
                                                             targetSelectedYear = newRes.selectedYear
+                                                            storageErrorMessage = null
+                                                            onThemeContextUpdated(
+                                                                newRes.selectedYear,
+                                                                newRes.themes,
+                                                                newRes.selectedYearThemePresetId,
+                                                            )
                                                         }
+                                                    } else if (newRes is FestivalRepositoryManager.LoadResult.Error) {
+                                                        storageErrorMessage = newRes.errorMessages.firstOrNull()
+                                                            ?: "Fehler beim Wechseln auf Festivaljahr $yr."
                                                     }
-                                                    // Bei Ladefehlern: Bisherigen gültigen Zustand erhalten, ohne unkontrollierten erneuten Ladevorgang
                                                 }
                                             }
                                         },
@@ -460,6 +641,7 @@ fun RockharzApp(
                                 DropdownMenu(
                                     expanded = showTimeMenu,
                                     onDismissRequest = { showTimeMenu = false },
+                                    containerColor = MaterialTheme.colorScheme.surface,
                                 ) {
                                     val statusHeader = when (currentStatus) {
                                         ReminderStatus.OFF -> "Status: Wecker deaktiviert ❌"
@@ -469,14 +651,21 @@ fun RockharzApp(
                                         ReminderStatus.ACTIVE_EXACT -> "Status: Exakte Erinnerungen aktiv ⏱️"
                                     }
                                     DropdownMenuItem(
-                                        text = { Text(statusHeader, fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                        text = {
+                                            Text(
+                                                statusHeader,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
                                         onClick = {},
                                         enabled = false,
                                     )
 
                                     if (currentStatus == ReminderStatus.CHANNEL_BLOCKED) {
                                         DropdownMenuItem(
-                                            text = { Text("Kanal 'Festival Wecker' in Einstellungen freigeben ⚙️") },
+                                            text = { Text("Kanal 'Festival Wecker' in Einstellungen freigeben ⚙️", color = MaterialTheme.colorScheme.onSurface) },
                                             onClick = {
                                                 showTimeMenu = false
                                                 openNotificationChannelSettings(context)
@@ -485,7 +674,7 @@ fun RockharzApp(
                                     }
                                     if (currentStatus == ReminderStatus.NOTIFICATIONS_BLOCKED) {
                                         DropdownMenuItem(
-                                            text = { Text("Benachrichtigungen im System freigeben ⚙️") },
+                                            text = { Text("Benachrichtigungen im System freigeben ⚙️", color = MaterialTheme.colorScheme.onSurface) },
                                             onClick = {
                                                 showTimeMenu = false
                                                 openNotificationSettings(context)
@@ -494,7 +683,7 @@ fun RockharzApp(
                                     }
                                     if (currentStatus == ReminderStatus.EXACT_ALARM_RESTRICTED) {
                                         DropdownMenuItem(
-                                            text = { Text("Exakte Alarme in Einstellungen freigeben ⚙️") },
+                                            text = { Text("Exakte Alarme in Einstellungen freigeben ⚙️", color = MaterialTheme.colorScheme.onSurface) },
                                             onClick = {
                                                 showTimeMenu = false
                                                 openExactAlarmSettings(context)
@@ -503,13 +692,23 @@ fun RockharzApp(
                                     }
                                     HorizontalDivider()
                                     DropdownMenuItem(
-                                        text = { Text("Wecker deaktivieren ❌ ${if (reminderMinutes == -1) "✓" else ""}") },
+                                        text = {
+                                            Text(
+                                                "Wecker deaktivieren ❌ ${if (reminderMinutes == -1) "✓" else ""}",
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
                                         onClick = { handleTimeSelection(-1) },
                                     )
                                     HorizontalDivider()
                                     listOf(5, 10, 15, 30).forEach { mins ->
                                         DropdownMenuItem(
-                                            text = { Text("Erinnerung: $mins Min vorher ${if (reminderMinutes == mins) "✓" else ""}") },
+                                            text = {
+                                                Text(
+                                                    "Erinnerung: $mins Min vorher ${if (reminderMinutes == mins) "✓" else ""}",
+                                                    color = MaterialTheme.colorScheme.onSurface,
+                                                )
+                                            },
                                             onClick = { handleTimeSelection(mins) },
                                         )
                                     }
@@ -534,11 +733,27 @@ fun RockharzApp(
                                 }
                             }
 
-                            // 4. Informationsbutton
-                            IconButton(onClick = { showInfoDialog = true }) { Text(text = "ℹ️", fontSize = 18.sp) }
+                            // 4. Informationsbutton (enthält auch den Einstieg in den Theme-Editor)
+                            IconButton(onClick = { showInfoDialog = true }) {
+                                Text(text = "ℹ️", fontSize = 18.sp)
+                            }
 
-                            // 5. Hell-/Dunkel-Umschaltung
-                            IconButton(onClick = onToggleTheme) { Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 18.sp) }
+                            // 5. Hell-/Dunkel-Umschaltung (kurz) & Theme-Editor öffnen (lang)
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .semantics {
+                                        contentDescription = "Hell-/Dunkelmodus umschalten, lang drücken für Theme-Editor"
+                                    }
+                                    .combinedClickable(
+                                        onClick = handleToggleDarkMode,
+                                        onLongClick = { showThemeEditor = true },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 18.sp)
+                            }
                         }
                     }
                 }
@@ -567,11 +782,53 @@ fun RockharzApp(
                 }
             }
 
+            if (storageErrorMessage != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.errorContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "⚠️ Speicherfehler: $storageErrorMessage",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { storageErrorMessage = null }) {
+                        Text("OK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+                    }
+                }
+            }
+
+            if (hadCorruptedThemeSettings) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(extColors.warningContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "⚠️ Beschädigte Design-Einstellungen erkannt – sicheres Standarddesign aktiv.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extColors.onWarningContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDismissCorruptedThemeBanner) {
+                        Text("OK", style = MaterialTheme.typography.labelSmall, color = extColors.onWarningContainer)
+                    }
+                }
+            }
+
             if (showConflictBanner) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.tertiaryContainer)
+                        .background(extColors.warningContainer)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -579,11 +836,11 @@ fun RockharzApp(
                     Text(
                         text = "ℹ️ Mehrdeutige Favoriten aus einer früheren Version (z. B. Hämatom/Dominum) wurden nicht automatisch zugeordnet. Bitte wähle deine Favoriten manuell aus.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = extColors.onWarningContainer,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = { showConflictBanner = false }) {
-                        Text("OK", style = MaterialTheme.typography.labelSmall)
+                        Text("OK", style = MaterialTheme.typography.labelSmall, color = extColors.onWarningContainer)
                     }
                 }
             }
@@ -622,7 +879,7 @@ fun RockharzApp(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                         )
                         TextButton(onClick = { openNotificationChannelSettings(context) }) {
-                            Text("Freigeben", style = MaterialTheme.typography.labelSmall)
+                            Text("Freigeben", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                 } else if (!appNotifGranted) {
@@ -640,14 +897,14 @@ fun RockharzApp(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                         )
                         TextButton(onClick = { openNotificationSettings(context) }) {
-                            Text("Freigeben", style = MaterialTheme.typography.labelSmall)
+                            Text("Freigeben", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                 } else if (!exactPermitted) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.tertiaryContainer)
+                            .background(extColors.warningContainer)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
@@ -655,20 +912,26 @@ fun RockharzApp(
                         Text(
                             text = "⚠️ Ungenauer Wecker (Kann verzögert werden)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            color = extColors.onWarningContainer,
                         )
                         TextButton(onClick = { openExactAlarmSettings(context) }) {
-                            Text("Exakt freigeben", style = MaterialTheme.typography.labelSmall)
+                            Text("Exakt freigeben", style = MaterialTheme.typography.labelSmall, color = extColors.onWarningContainer)
                         }
                     }
                 }
             }
 
-            PrimaryTabRow(selectedTabIndex = pagerState.currentPage) {
+            PrimaryTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+            ) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
                         text = { Text(title) },
                         selected = pagerState.currentPage == index,
+                        selectedContentColor = MaterialTheme.colorScheme.primary,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = {
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(index)
@@ -679,28 +942,32 @@ fun RockharzApp(
             }
 
             val onToggleFavoriteAction: (String) -> Unit = { bandId ->
-                val previousBands = bandsState
-                val updatedBands = bandsState.map { band ->
-                    if (band.id == bandId) {
-                        band.copy(isFavorite = !band.isFavorite)
-                    } else {
-                        band
+                val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+                if (currentSuccess != null) {
+                    val updatedBands = bandsState.map { band ->
+                        if (band.id == bandId) {
+                            band.copy(isFavorite = !band.isFavorite)
+                        } else {
+                            band
+                        }
                     }
-                }
-                val favoriteIds = updatedBands.asSequence()
-                    .filter { it.isFavorite }
-                    .map { it.id }
-                    .toSet()
+                    val favoriteIds = updatedBands.asSequence()
+                        .filter { it.isFavorite }
+                        .map { it.id }
+                        .toSet()
+                    val knownEventIds = updatedBands.asSequence()
+                        .map { it.id }
+                        .toSet()
 
-                val selectedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2026
-                val commitSuccess = FestivalRepositoryManager.saveFavorites(sharedPreferences, year = selectedYear, favoriteIds = favoriteIds)
-
-                if (!commitSuccess) {
-                    // Bei SharedPreferences-Commit-Fehler: RAM-Zustand zurückrollen, um RAM/Disk-Synchronität zu bewahren
-                    bandsState = previousBands
-                } else {
+                    // Optimistische UI-Aktualisierung mit strikt serialisierter IO-Persistierung
                     bandsState = updatedBands
-                    reconcileAlarms(context, allBands = updatedBands, selectedYear = selectedYear)
+                    favoriteSaveCoordinator.enqueueSave(
+                        year = currentSuccess.selectedYear,
+                        visibleFavoriteIds = favoriteIds,
+                        knownEventIds = knownEventIds,
+                        bandsSnapshot = updatedBands,
+                        isArchived = currentSuccess.isArchived,
+                    )
                 }
             }
 
@@ -721,12 +988,58 @@ fun RockharzApp(
                         sharedPreferences = sharedPreferences,
                         onEnableSignings = {
                             showSignings = true
-                            sharedPreferences.edit(commit = true) { putBoolean("show_signings", true) }
+                            coroutineScope.launch(Dispatchers.IO) {
+                                sharedPreferences.edit().putBoolean("show_signings", true).commit()
+                            }
                         },
                         onToggleFavorite = onToggleFavoriteAction,
                     )
                 }
             }
+        }
+    }
+
+        if (showThemeEditor) {
+            ThemeEditorDialog(
+                currentSettings = themeSettings,
+                currentIsDarkMode = isDarkMode,
+                viewedYear = currentSuccessForTheme?.selectedYear ?: 2026,
+                yearThemePresetId = currentSuccessForTheme?.selectedYearThemePresetId,
+                availableThemes = availableThemes.ifEmpty { listOf(ThemePreset.DEFAULT_ROCKHARZ) },
+                onSave = { candidateSettings ->
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val saved = ThemeSettingsManager.saveSettings(sharedPreferences, candidateSettings, availableThemes)
+                        withContext(Dispatchers.Main) {
+                            if (saved) {
+                                onThemeSettingsCommitted(candidateSettings)
+                                storageErrorMessage = null
+                                showThemeEditor = false
+                            } else {
+                                storageErrorMessage = "Design-Einstellungen konnten nicht gespeichert werden."
+                            }
+                        }
+                    }
+                },
+                onRestoreYearDesign = {
+                    val restoredSettings = UserThemeSettings(
+                        selectionMode = ThemeSelectionMode.AUTOMATIC,
+                        darkThemeMode = themeSettings.darkThemeMode,
+                    )
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val saved = ThemeSettingsManager.saveSettings(sharedPreferences, restoredSettings, availableThemes)
+                        withContext(Dispatchers.Main) {
+                            if (saved) {
+                                onThemeSettingsCommitted(restoredSettings)
+                                storageErrorMessage = null
+                                showThemeEditor = false
+                            } else {
+                                storageErrorMessage = "Automatisches Jahresdesign konnte nicht gespeichert werden."
+                            }
+                        }
+                    }
+                },
+                onDismiss = { showThemeEditor = false },
+            )
         }
     }
 }

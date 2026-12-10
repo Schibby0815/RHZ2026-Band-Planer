@@ -3,6 +3,7 @@ package com.rhz2026bandplaner.generator
 import com.rhz2026bandplaner.data.CentralIdRegistry
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FestivalDataPackageValidator
+import com.rhz2026bandplaner.data.FestivalThemeCatalog
 import com.rhz2026bandplaner.data.PackageValidationResult
 import com.rhz2026bandplaner.data.RegisteredBandIdentity
 import com.rhz2026bandplaner.data.RegisteredEventIdentity
@@ -209,7 +210,7 @@ class ArchiveTestAssetGenerator {
         fun calculateIsoDateTime(dayDate: String, timeHHMM: String): String {
             val (h, m) = timeHHMM.split(":").map { it.toInt() }
             val baseLocalDate = java.time.LocalDate.parse(dayDate)
-            val actualDate = if (h < 5) baseLocalDate.plusDays(1) else baseLocalDate
+            val actualDate = if (h < 6) baseLocalDate.plusDays(1) else baseLocalDate
             return "${actualDate}T${String.format("%02d", h)}:${String.format("%02d", m)}:00"
         }
 
@@ -377,7 +378,7 @@ class ArchiveTestAssetGenerator {
             put("bandIds", JSONArray(bandIdToName.keys.toList()))
             val eventIdsList = (0 until eventsArray.length()).map { eventsArray.getJSONObject(it).getString("eventId") }.distinct()
             put("eventIds", JSONArray(eventIdsList))
-            put("themePresetId", JSONObject.NULL)
+            put("themePresetId", FestivalThemeCatalog.ROCKHARZ_2025.themeId)
             put("dataVersion", 1)
             put("sources", JSONArray())
             put("events", eventsArray)
@@ -385,6 +386,12 @@ class ArchiveTestAssetGenerator {
 
         val festival2025Bytes = festival2025Obj.toString(2).toByteArray(Charsets.UTF_8)
         fileMap["json/festival_2025.json"] = festival2025Bytes
+
+        // 5b. Update themes.json in memory (alle Produktiv-Themes + Jahresdesign 2025)
+        val archiveThemesJson = FestivalDataPackageGenerator
+            .serializeThemePresets(FestivalThemeCatalog.archivePackagePresets())
+            .toString(2)
+        fileMap["themes.json"] = archiveThemesJson.toByteArray(Charsets.UTF_8)
 
         // 6. Update manifest.json in memory
         val festival2025Sha = FestivalDataPackageValidator.computeSha256(festival2025Bytes)

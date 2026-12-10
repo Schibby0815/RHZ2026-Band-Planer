@@ -1,4 +1,4 @@
-# Datenarchitektur: Datenmodelle, Stabile IDs, Theme- & Medienarchitektur (Phase 01b.7 Teil C2)
+# Datenarchitektur: Datenmodelle, Stabile IDs, Theme- & Medienarchitektur (Stand Phase 06 / 1.4.0-alpha.7)
 
 Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Medienisolierung sowie das Migrationskonzept für Favoriten.
 
@@ -86,19 +86,27 @@ data class FestivalYearData(
 
 ---
 
-## 3. Theme-Architektur & Kontrastprüfung (`ThemeValidator`)
+## 3. Theme-Architektur, Jahresdesigns & Kontrastprüfung (`ThemeValidator` & `ThemeSettingsManager`)
 
 - **UI-unabhängige WCAG-Kontrastberechnung:**
   - Berechnung der relativen Luminanz für strikt 6-stellige `#RRGGBB`-Hex-Farben.
   - Formel für Kontrastverhältnis: $(L_1 + 0.05) / (L_2 + 0.05)$.
-  - Zielkontrast für normalen Text: mindestens 4,5:1 (WCAG 2.1 AA). Un gerundeter Vergleich verhindert fälschliche Freigaben.
-  - Unterscheidung: Ungültige Hex-Codes erzeugen Fehler (`Error`), während niedriger Kontrast Warnungen (`Warning`) erzeugt, um das Theme verwendbar zu halten.
+  - Zielkontrast für normalen Text: mindestens 4,5:1 (WCAG 2.1 AA). Ungerundeter Vergleich verhindert fälschliche Freigaben.
+  - Unterscheidung: Ungültige Hex-Codes erzeugen Fehler (`Error`), während niedriger Kontrast Warnungen (`Warning`) erzeugt; im Theme-Editor (`ThemeSettingsManager.validateForSave`) blockieren sowohl Fehler als auch Kontrastwarnungen das Speichern.
 - **Sicheres Standarddesign (`ThemePreset.DEFAULT_ROCKHARZ`):**
-  - Stellt bei fehlendem oder ungültigem Jahres-Preset ein hochkontrastreiches Fallback-Theme bereit. Alle Farbpaare erreichen mindestens 4.5:1.
-- **Theme-Auswahlmodell & Serialisierung (`UserThemeSettings` & `UserThemeSettingsSerializer`):**
-  - **Automatik-Modus:** Wählt automatisch das Theme des aktuell betrachteten Festivaljahres (`yearThemePresetId` / `festivalYearRef`).
-  - **Manuelles Preset & Custom-Farben:** Gelten jahresübergreifend. Priorisiert lokale Snapshots (`manualPresetSnapshot`), falls Online-Presets entfernt werden.
-  - **Kollektiver Serialisierer:** `UserThemeSettingsSerializer` speichert und lädt Einstellungen, Farbschemata und Snapshots vollumfänglich und verlustfrei.
+  - Stellt bei fehlendem, ungültigem oder beschädigtem gespeicherten Theme ein hochkontrastreiches Fallback-Theme bereit. Alle Farbpaare erreichen mindestens 4.5:1.
+- **Validierte Jahres- & Alternativ-Presets (`themes.json` & `FestivalThemeCatalog`):**
+  - Produktives Datenpaket (`app/src/main/assets/themes.json`): 6 Presets (`theme_rockharz_2027`, `theme_rockharz_2026`, `theme_rockharz_default`, `theme_inferno`, `theme_steel`, `theme_purple_metal`).
+  - Archiv-Testpaket (`app/src/archiveTest/assets/themes.json`): 7 Presets (zusätzlich `theme_rockharz_2025`, da `FestivalDataPackageValidator` nur Presets erlaubt, deren `festivalYearRef` im jeweiligen `manifest.json` enthalten ist).
+  - Historische Quellen der Jahresdesigns:
+    - **2025:** Wayback Machine Snapshot `20250617102559` (`rockharz-festival.com`) – Karmesinrot/Pergament/Glut-Gold.
+    - **2026:** Wayback Machine Snapshot `20260604103146` (`rockharz-festival.com`) – Moos-/Kiefernwaldgrün/Elfenbein/Salbei-Gold.
+    - **2027:** Live-Webseite `rockharz-festival.com` (`header2027-1200x276.jpg`, abgerufen 10.12.2026) – Mitternachts-Petrol/Pergament/Bernstein-Gold.
+  - Sämtliche Presets besitzen eigenständige, deutlich unterscheidbare Hell- und Dunkelpaletten mit 0 WCAG-Warnungen ($\ge 4{,}87:1$).
+- **Theme-Auswahlmodell, Serialisierung & Persistenz (`UserThemeSettings`, `UserThemeSettingsSerializer`, `ThemeSettingsManager`):**
+  - **Automatik-Modus (`AUTOMATIC`):** Wählt automatisch das Theme des aktuell betrachteten Festivaljahres (`yearThemePresetId` / `festivalYearRef`).
+  - **Manuelles Preset (`MANUAL_PRESET`) & Eigene Farben (`CUSTOM_COLORS`):** Gelten jahresübergreifend (Jahreswechsel überschreibt Auswahl nicht). Priorisiert lokale Snapshots (`manualPresetSnapshot`), falls Presets entfernt werden.
+  - **Verlustfreie Migration & Persistenz:** Übernimmt die bisherige Einstellung `is_dark_mode` verlustfrei in `user_theme_settings_json`, speichert synchronisiert mit geprüftem `.commit()` und synchronisiert `is_dark_mode` abwärtskompatibel zurück.
 
 ---
 
@@ -125,12 +133,14 @@ data class FestivalYearData(
 
 ---
 
-## 6. Verbindliche offene Punkte für Teil D (Abschlussprüfung)
+## 6. Serialisierte Favoritenpersistenz (`FavoriteSaveCoordinator`) & Offene Punkte (Stand Phase 06 / 1.4.0-alpha.7)
 
-Folgende Prüfpunkte verbleiben für Teil D:
-1. Bibliotheks-Sicherheitsprüfung (Jackson, networknt).
-2. Tatsächliche Android-Laufzeitprüfung auf einem Testgerät.
-3. Abschließende Dokumentations- & Datenschutzprüfung sowie GitHub-Sicherung.
+- **Serialisierte Favoritenspeicherung:** `FavoriteSaveCoordinator` serialisiert alle Favoritenänderungen über eine FIFO-IO-Warteschlange mit jahresbezogenen Sequenznummern. Veraltete Schreibvorgänge werden abgewiesen; `awaitIdle()` synchronisiert ausstehende Commits vor Jahreswechseln; `FestivalRepositoryManager.saveFavorites(..., knownEventIds)` erhält unbekannte/nicht mehr zuordenbare Favoriten-IDs dauerhaft, ohne bewusst entfernte bekannte Favoriten wiederherzustellen; Alarme werden strikt erst nach erfolgreichem Commit abgeglichen.
 
-> [!CAUTION]
-> Keine produktive JSON-Umstellung oder SharedPreferences-Migration, solange diese Freigabepunkte offen sind.
+Folgende Prüfpunkte bleiben für die nachfolgenden Phasen dokumentiert:
+1. **Offene Bandrecherche:** Ergänzung noch ausstehender Banddetails und laufende Pflege der 2027er Running Order (Phase 07+).
+2. **Spotify-Verifizierung:** Verifizierung noch offener/fehlender Spotify-Künstler-IDs einzelner Bands (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
+3. **Echte Bandbilder & Medienprüfung:** Einbindung rechtlich freigegebener Bandbilder (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
+4. **Bibliotheks-Sicherheitsprüfung:** Audit von `com.networknt:json-schema-validator` und Jackson.
+5. **Repository-Altlasten:** Spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`).
+6. **Physische Gerätetests:** Abschließende Laufzeitprüfung auf echter Hardware (Phase 10).

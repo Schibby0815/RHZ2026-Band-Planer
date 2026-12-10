@@ -38,6 +38,7 @@ object FestivalRepositoryManager {
             val changeLog: List<ChangeLogEntry>,
             val hasConflicts: Boolean = false,
             val conflictIds: Set<String> = emptySet(),
+            val selectedYearThemePresetId: String? = null,
         ) : LoadResult()
 
         data class Error(
@@ -96,7 +97,7 @@ object FestivalRepositoryManager {
                     ?: return LoadResult.Error(listOf("Keine Festivaljahresdaten für Jahr $chosenYear im Paket gefunden."))
 
                 val (yearData, events) = yearDataPair
-                val isArchived = isYearArchived(yearData)
+                val isArchived = isYearArchived(yearData, clock)
 
                 val bandsMap = result.bands.associateBy { it.bandId }
 
@@ -140,19 +141,7 @@ object FestivalRepositoryManager {
                 val migrationInfo = if (chosenYear == 2026) {
                     migrateOrGetFavorites(prefs, mergedBands)
                 } else {
-                    if (isLocked(PREFS_NAME)) {
-                        MigrationInfo(emptySet(), emptySet(), emptySet(), isSuccess = false)
-                    } else {
-                        val favKey = getFavoriteKeyForYear(chosenYear)
-                        val favSet = prefs.getStringSet(favKey, emptySet()) ?: emptySet()
-                        val resolvedFavSet = favSet.map { FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
-                        if (resolvedFavSet != favSet) {
-                            try {
-                                prefs.edit().putStringSet(favKey, resolvedFavSet).apply()
-                            } catch (_: Exception) {}
-                        }
-                        MigrationInfo(favoriteIds = resolvedFavSet, conflictIds = emptySet(), unknownIds = emptySet(), isSuccess = true)
-                    }
+                    migrateOrGetYearFavorites(prefs, chosenYear)
                 }
 
                 if (!migrationInfo.isSuccess) {
@@ -188,6 +177,7 @@ object FestivalRepositoryManager {
                     changeLog = result.changeLog,
                     hasConflicts = migrationInfo.conflictIds.isNotEmpty(),
                     conflictIds = migrationInfo.conflictIds,
+                    selectedYearThemePresetId = yearData.themePresetId,
                 )
             }
         }
@@ -271,21 +261,46 @@ object FestivalRepositoryManager {
     )
 
     /**
-     * Speichert Favoriten abgesichert unter Berücksichtigung der prozessweiten Speichersperre
-     * und trennt Debug-Favoriten von Produktivfavoriten.
+     * Liest die aktuell dauerhaft gespeicherten Favoriten-IDs eines Festivaljahres
+     * thread-sicher als unveränderliche Kopie.
+     */
+    fun getPersistedFavoritesForYear(
+        prefs: SharedPreferences,
+        year: Int,
+    ): Set<String> = synchronized(migrationLock) {
+        val prefKey = getFavoriteKeyForYear(year)
+        prefs.getStringSet(prefKey, emptySet())?.toSet() ?: emptySet()
+    }
+
+    /**
+     * Speichert Favoriten abgesichert unter Berücksichtigung der prozessweiten Speichersperre,
+     * trennt Debug-Favoriten von Produktivfavoriten und erhält (sofern [knownEventIds] übergeben wird)
+     * unbekannte bzw. nicht mehr zuordenbare Favoriten-IDs dauerhaft, ohne bewusst entfernte bekannte
+     * Favoriten wiederherzustellen.
      */
     fun saveFavorites(
         prefs: SharedPreferences,
         year: Int,
         favoriteIds: Set<String>,
+        knownEventIds: Set<String>? = null,
     ): Boolean = synchronized(migrationLock) {
         if (isLocked(PREFS_NAME)) {
             return false
         }
-        val productiveFavs = favoriteIds.filterNot { it.startsWith("debug_") }.toSet()
         val prefKey = getFavoriteKeyForYear(year)
+        val productiveFavs = favoriteIds.filterNot { it.startsWith("debug_") }.toSet()
+        val preservedUnknowns = if (knownEventIds != null) {
+            val existingPersisted = prefs.getStringSet(prefKey, emptySet())?.toSet() ?: emptySet()
+            existingPersisted.filterNot { it in knownEventIds || it.startsWith("debug_") }.toSet()
+        } else {
+            emptySet()
+        }
+        val finalFavoritesToStore = (productiveFavs + preservedUnknowns)
+            .filterNot { it.startsWith("debug_") }
+            .toSet()
+
         return try {
-            val success = prefs.edit().putStringSet(prefKey, productiveFavs).commit()
+            val success = prefs.edit().putStringSet(prefKey, finalFavoritesToStore).commit()
             if (!success) {
                 lockStorage(PREFS_NAME)
             }
@@ -305,11 +320,67 @@ object FestivalRepositoryManager {
         favoriteIds: Set<String>,
     ): Boolean {
         val selectedYear = prefs.getInt(KEY_SELECTED_YEAR, 2026)
-        return saveFavorites(prefs, selectedYear, favoriteIds)
+        return saveFavorites(prefs, selectedYear, favoriteIds, knownEventIds = null)
+    }
+
+    /**
+     * Führt die Interim-Favoritenmigration für beliebige Festivaljahre (z. B. 2025, 2027)
+     * thread-sicher, verlustfrei und mit geprüftem Commit aus.
+     */
+    fun migrateOrGetYearFavorites(
+        prefs: SharedPreferences,
+        year: Int,
+    ): MigrationInfo = synchronized(migrationLock) {
+        if (isLocked(PREFS_NAME)) {
+            return@synchronized MigrationInfo(emptySet(), emptySet(), emptySet(), isSuccess = false)
+        }
+
+        val favKey = getFavoriteKeyForYear(year)
+        val rawFavSet = prefs.getStringSet(favKey, emptySet())?.toSet() ?: emptySet()
+        val resolvedFavSet = rawFavSet.map { FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
+
+        if (resolvedFavSet == rawFavSet) {
+            return@synchronized MigrationInfo(
+                favoriteIds = resolvedFavSet,
+                conflictIds = emptySet(),
+                unknownIds = emptySet(),
+                isSuccess = true,
+            )
+        }
+
+        return try {
+            val commitSuccess = prefs.edit().putStringSet(favKey, resolvedFavSet).commit()
+            if (!commitSuccess) {
+                lockStorage(PREFS_NAME)
+                MigrationInfo(
+                    favoriteIds = rawFavSet,
+                    conflictIds = emptySet(),
+                    unknownIds = emptySet(),
+                    isSuccess = false,
+                )
+            } else {
+                MigrationInfo(
+                    favoriteIds = resolvedFavSet,
+                    conflictIds = emptySet(),
+                    unknownIds = emptySet(),
+                    isSuccess = true,
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            lockStorage(PREFS_NAME)
+            MigrationInfo(
+                favoriteIds = rawFavSet,
+                conflictIds = emptySet(),
+                unknownIds = emptySet(),
+                isSuccess = false,
+            )
+        }
     }
 
     /**
      * Führt die verlustfreie, jahresbezogene Favoriten-Migration thread-sicher und genau einmal durch.
+     * Berücksichtigt auch bereits migrierte 2026er Favoriten für Interim-ID-Korrekturen.
      */
     fun migrateOrGetFavorites(
         prefs: SharedPreferences,
@@ -322,20 +393,52 @@ object FestivalRepositoryManager {
         val validEventIds = validBands.map { it.id }.toSet()
         val isMigrated = prefs.getBoolean(KEY_FAVORITES_MIGRATED_2026, false)
 
-        val existingFavs2026 = prefs.getStringSet(KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
-        val existingConflicts = prefs.getStringSet(KEY_CONFLICT_FAVORITE_IDS, emptySet()) ?: emptySet()
-        val existingUnknowns = prefs.getStringSet(KEY_UNKNOWN_FAVORITE_IDS, emptySet()) ?: emptySet()
+        val existingFavs2026 = prefs.getStringSet(KEY_FAVORITE_BANDS_2026, emptySet())?.toSet() ?: emptySet()
+        val existingConflicts = prefs.getStringSet(KEY_CONFLICT_FAVORITE_IDS, emptySet())?.toSet() ?: emptySet()
+        val existingUnknowns = prefs.getStringSet(KEY_UNKNOWN_FAVORITE_IDS, emptySet())?.toSet() ?: emptySet()
 
         if (isMigrated) {
-            return@synchronized MigrationInfo(
-                favoriteIds = existingFavs2026,
-                conflictIds = existingConflicts,
-                unknownIds = existingUnknowns,
-                isSuccess = true,
-            )
+            val resolvedExisting2026 = existingFavs2026.map { FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
+            if (resolvedExisting2026 == existingFavs2026) {
+                return@synchronized MigrationInfo(
+                    favoriteIds = resolvedExisting2026,
+                    conflictIds = existingConflicts,
+                    unknownIds = existingUnknowns,
+                    isSuccess = true,
+                )
+            }
+
+            return try {
+                val commitSuccess = prefs.edit().putStringSet(KEY_FAVORITE_BANDS_2026, resolvedExisting2026).commit()
+                if (!commitSuccess) {
+                    lockStorage(PREFS_NAME)
+                    MigrationInfo(
+                        favoriteIds = existingFavs2026,
+                        conflictIds = existingConflicts,
+                        unknownIds = existingUnknowns,
+                        isSuccess = false,
+                    )
+                } else {
+                    MigrationInfo(
+                        favoriteIds = resolvedExisting2026,
+                        conflictIds = existingConflicts,
+                        unknownIds = existingUnknowns,
+                        isSuccess = true,
+                    )
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                lockStorage(PREFS_NAME)
+                MigrationInfo(
+                    favoriteIds = existingFavs2026,
+                    conflictIds = existingConflicts,
+                    unknownIds = existingUnknowns,
+                    isSuccess = false,
+                )
+            }
         }
 
-        val legacyFavoriteIds = prefs.getStringSet(KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
+        val legacyFavoriteIds = prefs.getStringSet(KEY_LEGACY_FAVORITE_BANDS, emptySet())?.toSet() ?: emptySet()
 
         val migrationResult = FavoritesMigrationHelper.migrateLegacyUserFavorites(
             legacyFavoriteIds = legacyFavoriteIds,
@@ -354,15 +457,15 @@ object FestivalRepositoryManager {
         }
 
         val conflictSet = if (hasExisting2026Favs) {
-            existingConflicts
+            existingConflicts.toSet()
         } else {
-            migrationResult.conflictingIds.toSet() + existingConflicts
+            (migrationResult.conflictingIds.toSet() + existingConflicts).toSet()
         }
 
         val unknownSet = if (hasExisting2026Favs) {
-            existingUnknowns
+            existingUnknowns.toSet()
         } else {
-            migrationResult.unknownIds.toSet() + existingUnknowns
+            (migrationResult.unknownIds.toSet() + existingUnknowns).toSet()
         }
 
         return try {
