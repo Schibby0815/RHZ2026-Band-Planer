@@ -51,9 +51,9 @@ class Archive2025And2026ParityTest {
         val success = res as RepositoryResult.Success
 
         // 1. Manifest
-        assertEquals("Manifest latestYear must be 2026", 2026, success.manifest.latestYear)
+        assertEquals("Manifest latestYear must be 2027", 2027, success.manifest.latestYear)
         val manifestYears = success.manifest.years.map { it.year }
-        assertEquals("Manifest must contain 2026 and 2025", listOf(2026, 2025), manifestYears)
+        assertEquals("Manifest must contain 2027, 2026 and 2025", listOf(2027, 2026, 2025), manifestYears)
 
         // 2. 2025 Data Verification
         val year2025Pair = success.yearDataList.firstOrNull { it.first.year == 2025 }
@@ -111,12 +111,21 @@ class Archive2025And2026ParityTest {
 
         val (yearData2026, events2026) = year2026Pair!!
         assertEquals("2026 festivalId", "rhz-2026", yearData2026.festivalId)
-        assertEquals("2026 programStatus", ProgramStatus.FULL_RUNNING_ORDER, yearData2026.programStatus)
+        assertEquals("2026 programStatus", ProgramStatus.ARCHIVED, yearData2026.programStatus)
         assertEquals("2026 total events count must be exactly 96", 96, events2026.size)
 
         val concerts2026 = events2026.filter { it.type == EventType.BAND }
         val signings2026 = events2026.filter { it.type == EventType.SIGNING }
         assertEquals("2026 concerts count must be 56", 56, concerts2026.size)
         assertEquals("2026 signings count must be 40", 40, signings2026.size)
+
+        // 4. 2027 Data Verification
+        val year2027Pair = success.yearDataList.firstOrNull { it.first.year == 2027 }
+        assertNotNull("2027 year data must exist", year2027Pair)
+
+        val (yearData2027, events2027) = year2027Pair!!
+        assertEquals("2027 festivalId", "rhz-2027", yearData2027.festivalId)
+        assertEquals("2027 programStatus", ProgramStatus.PARTIALLY_SCHEDULED, yearData2027.programStatus)
+        assertEquals("2027 total events count must be exactly 50", 50, events2027.size)
     }
 }

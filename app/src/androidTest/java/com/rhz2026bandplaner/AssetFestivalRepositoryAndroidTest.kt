@@ -23,9 +23,11 @@ class AssetFestivalRepositoryAndroidTest {
 
         val success = result as RepositoryResult.Success
         val bands = success.bands
-        val (yearData, events) = success.yearDataList.first()
+        val (yearData, events) = success.yearDataList.first { it.first.year == 2026 }
+        val bands2026 = success.bands.filter { b -> events.any { e -> e.bandId == b.bandId } }
 
-        assertEquals("Exakt 58 Künstlerstammdaten auf dem Android-Emulator erwartet", 58, bands.size)
+        assertEquals("Exakt 58 Künstlerstammdaten in 2026 auf dem Android-Emulator erwartet", 58, bands2026.size)
+        assertEquals("Exakt 108 Künstlerstammdaten im Gesamtkatalog auf dem Android-Emulator erwartet", 108, bands.size)
         assertEquals("Exakt 96 Events auf dem Android-Emulator erwartet", 96, events.size)
 
         val concerts = events.filter { it.type == EventType.BAND }

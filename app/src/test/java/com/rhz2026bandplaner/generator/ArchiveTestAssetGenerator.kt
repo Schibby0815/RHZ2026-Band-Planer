@@ -27,14 +27,21 @@ class ArchiveTestAssetGenerator {
     @Test
     fun generateArchiveTestAssets() {
         val isExplicitlyAllowed = System.getProperty("rhz.enable.asset.generation") == "true"
-        val triggerFile = File("build/tmp/trigger_archive_asset_generation.txt")
-        if (!isExplicitlyAllowed || !triggerFile.exists()) {
+        val triggerFile = listOf(
+            File("build/tmp/trigger_archive_asset_generation.txt"),
+            File("../build/tmp/trigger_archive_asset_generation.txt"),
+            File("app/build/tmp/trigger_archive_asset_generation.txt")
+        ).find { it.exists() }
+
+        if (!isExplicitlyAllowed || triggerFile == null) {
             println("Skipping archive test asset generation because system property 'rhz.enable.asset.generation=true' or trigger file is missing.")
             return
         }
 
         // Trigger vor der Generierung zuverlässig verbrauchen
-        triggerFile.delete()
+        if (!triggerFile.delete()) {
+            throw IllegalStateException("Löschen der Triggerdatei '${triggerFile.absolutePath}' fehlgeschlagen. Generierung wird abgebrochen.")
+        }
 
         val fileMap = mutableMapOf<String, ByteArray>()
         val mainAssetsDir = File("src/main/assets")
@@ -322,11 +329,20 @@ class ArchiveTestAssetGenerator {
         val festival2025Sha = FestivalDataPackageValidator.computeSha256(festival2025Bytes)
         val festival2026Bytes = fileMap["json/festival_2026.json"]!!
         val festival2026Sha = FestivalDataPackageValidator.computeSha256(festival2026Bytes)
+        val festival2027Bytes = fileMap["json/festival_2027.json"]!!
+        val festival2027Sha = FestivalDataPackageValidator.computeSha256(festival2027Bytes)
 
         val manifestObj = JSONObject().apply {
             put("schemaVersion", 1)
-            put("latestYear", 2026)
+            put("latestYear", 2027)
             put("years", JSONArray().apply {
+                put(JSONObject().apply {
+                    put("festivalId", "rhz-2027")
+                    put("year", 2027)
+                    put("dataVersion", 1)
+                    put("dataUrl", "json/festival_2027.json")
+                    put("checksumSha256", festival2027Sha)
+                })
                 put(JSONObject().apply {
                     put("festivalId", "rhz-2026")
                     put("year", 2026)
@@ -384,6 +400,6 @@ class ArchiveTestAssetGenerator {
         }
 
         println("Archive test assets successfully generated and validated at ${assetsDir.absolutePath}")
-        triggerFile.delete()
+
     }
 }

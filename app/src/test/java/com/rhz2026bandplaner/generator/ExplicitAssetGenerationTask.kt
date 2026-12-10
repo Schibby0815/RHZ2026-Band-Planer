@@ -11,14 +11,21 @@ class ExplicitAssetGenerationTask {
     @Test
     fun executeExplicitAssetGeneration() {
         val isExplicitlyAllowed = System.getProperty("rhz.enable.asset.generation") == "true"
-        val triggerFile = File("build/tmp/trigger_asset_generation.txt")
-        if (!isExplicitlyAllowed || !triggerFile.exists()) {
+        val triggerFile = listOf(
+            File("build/tmp/trigger_asset_generation.txt"),
+            File("../build/tmp/trigger_asset_generation.txt"),
+            File("app/build/tmp/trigger_asset_generation.txt")
+        ).find { it.exists() }
+
+        if (!isExplicitlyAllowed || triggerFile == null) {
             println("Skipping explicit asset generation because system property 'rhz.enable.asset.generation=true' or trigger file is missing.")
             return
         }
 
         // Trigger vor der Generierung zuverlässig verbrauchen
-        triggerFile.delete()
+        if (!triggerFile.delete()) {
+            throw IllegalStateException("Löschen der Triggerdatei '${triggerFile.absolutePath}' fehlgeschlagen. Generierung wird abgebrochen.")
+        }
 
         val pkg = FestivalDataPackageGenerator.generatePackageFiles()
 

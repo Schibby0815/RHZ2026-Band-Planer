@@ -56,7 +56,18 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - [x] Dynamische Startjahr-Auswahl (`determineDefaultYear`) für kalten App-Start.
 - [x] Jahresspezifische Favoritenspeicherung (`favorite_bands_$year`).
 - [x] Isolierung der Alarmplanung auf das aktive Festivaljahr; Vermeidung unbefugter Alarmänderungen durch UI-Jahreswechsel.
-- [x] **491 Unit-Tests passed, 100 % GREEN**.
+- [x] **493 Unit-Tests passed, 100 % GREEN**.
+
+---
+
+### Phase 04 – Integration ROCKHARZ 2027 (1.4.0-alpha.5)
+- [x] Absicherung Ausgangsstand & Reproduzierbarkeit (LF-Zeilenumbrüche, Generator-Löschschutz, Request-ID-Härtung).
+- [x] Import aller 50 offiziell am 19.11.2026 bestätigten Bands für ROCKHARZ 2027 (07.07. – 10.07.2027).
+- [x] Wiederverwendung bestehender `bandId`s für wiederkehrende Künstler und Erzeugung neuer stabiler `eventId`s.
+- [x] Kaltstart-Standardjahr ROCKHARZ 2027 und UI-Hinweis („Running Order noch nicht veröffentlicht“).
+- [x] Alphabetische Tages-Sortierung für unvollständig terminierte Bands; keine unberechtigten Alarme.
+- [x] Erstellung aller 4 Build-Ziele (`assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`).
+- [x] **495 Unit-Tests passed, 12 Android-Instrumentierungstests passed, 100 % GREEN**.
 
 ---
 

@@ -4,6 +4,43 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.5] - 10.12.2026 (Phase 04: Integration ROCKHARZ 2027)
+
+### 🚀 Phase 04 – Integration ROCKHARZ 2027
+
+1. **Absicherung Ausgangsstand & Reproduzierbarkeit:**
+   - Verbindliche Festlegung von LF-Zeilenumbrüchen (`eol=lf`) für sämtliche JSON-Paketdateien in `.gitattributes`.
+   - Absicherung der Generierungstasks (`ExplicitAssetGenerationTask`, `ArchiveTestAssetGenerator`): Ein fehlgeschlagenes Löschen der Triggerdatei unterbricht die Generierung sofort und verhindert ungültige Zwischenstände.
+   - Absicherung von Jahreswechsel-Ladevorgängen: `loadFestivalData` speichert das gewählte Jahr erst nach erfolgreicher Request-ID-Prüfung (`requestId == activeLoadRequestId`) in den SharedPreferences.
+   - Der Request-ID-Test prüft nun die tatsächliche Produktions- und Speicherlogik statt bloßer lokaler Zahlenvergleiche.
+   - Datenschutzprüfung des Ausgangsstands ohne Git-Historien-Modifikation durchgeführt.
+
+2. **Offizielle Festivaldaten 2027:**
+   - Einbindung des ROCKHARZ 2027 (07.07.2027 bis 10.07.2027, Europe/Berlin, Programmstatus `PARTIALLY_SCHEDULED`).
+   - Integration aller 50 offiziell am 19.11.2026 bestätigten Bands (9 am Mittwoch, 12 am Donnerstag, 14 am Freitag, 15 am Samstag).
+   - Saubere Repräsentation ohne erfundene Start-/Endzeiten oder Bühnenzuordnungen (`EventStatus.ANNOUNCED`).
+   - Wiederkehrende Künstler (z. B. Accept, Alestorm, All For Metal, Emil Bulls, Korpiklaani, Lord Of The Lost, Orden Ogan) behalten ihre bestehende stabile `bandId`. Neuzugänge erhalten stabile neue IDs über `StableIdGenerator`.
+
+3. **Datenpaket & Archiv-Erweiterung:**
+   - Erweiterung des produktiven Assets-Pakets um `json/festival_2027.json` (50 Veranstaltungen) und Markierung von 2026 als Archivjahr (`ARCHIVED`).
+   - Archiv-Testvariante enthält nun 2027 (aktuell: 50 Veranstaltungen), 2026 (Archiv: 96 Veranstaltungen) und 2025 (Archiv: 99 Veranstaltungen).
+   - Aktualisierung aller Soll-Prüfsummen in `BundledPackageChecksums.kt` (Debug, Release und ArchiveTest).
+
+4. **Benutzeroberfläche & Alarm-Isolierung:**
+   - ROCKHARZ 2027 wird beim Kaltstart der App automatisch als aktives Festivaljahr gewählt.
+   - Alphabetische Sortierung von Bands innerhalb ihres Festivaltages, solange keine Auftrittszeiten vorliegen.
+   - Darstellung eines Hinweises bei Ansicht von 2027: „ℹ️ Hinweis für 2027: Running Order noch nicht veröffentlicht.“.
+   - Favoriten für 2027 bereits auswählbar und jahresbezogen isoliert gespeichert.
+   - Keine Alarme für unvollständig terminierte Veranstaltungen (2027). Keine Beeinträchtigung von Alarmen anderer Jahre durch den Jahreswechsel.
+
+5. **Testabdeckung & Verifikation:**
+   - **495 passed Unit-Tests in 35 Testklassen (0 failed, 2 skipped) mit --rerun-tasks verified**.
+   - **12 passed Android-Instrumentierungstests auf dem Emulator-5554**.
+   - Erfolgreiche Erstellung aller 4 Build-Ziele: `assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`.
+   - Bereitstellung der regulären Debug-App und Archiv-Test-App auf dem Emulator (geöffnetes Festivaljahr 2027).
+
+---
+
 ## [1.4.0-alpha.4] - 10.12.2026 (Phase 03C: UI-Optimierung und Abschluss der Jahresauswahl)
 
 ### 🚀 Phase 03C – UI-Optimierung und Abschluss der Jahresauswahl

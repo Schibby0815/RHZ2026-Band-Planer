@@ -85,12 +85,14 @@ class FestivalRepositoryManagerTest {
         assertTrue("Produktives Repository muss valide geladen werden", res is RepositoryResult.Success)
         val success = res as RepositoryResult.Success
 
-        assertEquals("Exakt 58 Künstler in bands.json", 58, success.bands.size)
-        val events = success.yearDataList.first().second
-        assertEquals("Exakt 96 Events in festival_2026.json", 96, events.size)
+        val events2026 = success.yearDataList.first { it.first.year == 2026 }.second
+        val bands2026 = success.bands.filter { b -> events2026.any { e -> e.bandId == b.bandId } }
+        assertEquals("Exakt 58 Künstler in 2026", 58, bands2026.size)
+        assertEquals("Exakt 108 Künstler im Gesamtkatalog", 108, success.bands.size)
+        assertEquals("Exakt 96 Events in festival_2026.json", 96, events2026.size)
 
-        val concerts = events.filter { it.type == EventType.BAND }
-        val signings = events.filter { it.type == EventType.SIGNING }
+        val concerts = events2026.filter { it.type == EventType.BAND }
+        val signings = events2026.filter { it.type == EventType.SIGNING }
         assertEquals("Exakt 56 Konzerte", 56, concerts.size)
         assertEquals("Exakt 40 Autogrammstunden", 40, signings.size)
     }

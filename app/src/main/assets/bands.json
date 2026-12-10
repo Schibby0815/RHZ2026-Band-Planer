@@ -686,5 +686,405 @@
     "sources": [],
     "bandId": "band_ernie_fleetenkieker",
     "name": "Ernie Fleetenkieker"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Angelus Apatrida"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_angelus_apatrida",
+    "name": "Angelus Apatrida"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Arch Enemy"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_arch_enemy",
+    "name": "Arch Enemy"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Dropkick Murphys"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_dropkick_murphys",
+    "name": "Dropkick Murphys"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Dust Bolt"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_dust_bolt",
+    "name": "Dust Bolt"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Gutalax"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_gutalax",
+    "name": "Gutalax"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Motörizer"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_motoerizer",
+    "name": "Motörizer"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Orbit Culture"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_orbit_culture",
+    "name": "Orbit Culture"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Orden Ogan"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_orden_ogan",
+    "name": "Orden Ogan"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Our Promise"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_our_promise",
+    "name": "Our Promise"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Beast In Black"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_beast_in_black",
+    "name": "Beast In Black"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Bruce Dickinson"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_bruce_dickinson",
+    "name": "Bruce Dickinson"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Burning Witches"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_burning_witches",
+    "name": "Burning Witches"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Eisbrecher"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_eisbrecher",
+    "name": "Eisbrecher"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Equilibrium"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_equilibrium",
+    "name": "Equilibrium"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["H-Blockx"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_h_blockx",
+    "name": "H-Blockx"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Håndgemeng"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_h_ndgemeng",
+    "name": "Håndgemeng"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Metal Church"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_metal_church",
+    "name": "Metal Church"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Schattenmann"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_schattenmann",
+    "name": "Schattenmann"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Skáld"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_sk_ld",
+    "name": "Skáld"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Third Class Party"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_third_class_party",
+    "name": "Third Class Party"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Turbobier"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_turbobier",
+    "name": "Turbobier"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Accept"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_accept",
+    "name": "Accept"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Alestorm"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_alestorm",
+    "name": "Alestorm"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["All For Metal"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_all_for_metal",
+    "name": "All For Metal"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Elvenking"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_elvenking",
+    "name": "Elvenking"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Emil Bulls"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_emil_bulls",
+    "name": "Emil Bulls"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Grave Digger"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_grave_digger",
+    "name": "Grave Digger"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Jayler"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_jayler",
+    "name": "Jayler"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Katerfahrt"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_katerfahrt",
+    "name": "Katerfahrt"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Korpiklaani"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_korpiklaani",
+    "name": "Korpiklaani"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Lord Of The Lost"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_lord_of_the_lost",
+    "name": "Lord Of The Lost"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Mixed Up Everything"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_mixed_up_everything",
+    "name": "Mixed Up Everything"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Nestor"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_nestor",
+    "name": "Nestor"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Storm Seeker"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_storm_seeker",
+    "name": "Storm Seeker"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["The Sisters Of Mercy"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_the_sisters_of_mercy",
+    "name": "The Sisters Of Mercy"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Amon Amarth"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_amon_amarth",
+    "name": "Amon Amarth"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Coppelius"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_coppelius",
+    "name": "Coppelius"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Dartagnan"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_dartagnan",
+    "name": "Dartagnan"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Eluveitie"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_eluveitie",
+    "name": "Eluveitie"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Fear Factory"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_fear_factory",
+    "name": "Fear Factory"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Gwar"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_gwar",
+    "name": "Gwar"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Igel vs. Shark"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_igel_vs_shark",
+    "name": "Igel vs. Shark"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Jinjer"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_jinjer",
+    "name": "Jinjer"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Marduk"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_marduk",
+    "name": "Marduk"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Myrath"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_myrath",
+    "name": "Myrath"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Neaera"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_neaera",
+    "name": "Neaera"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Setyøursails"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_sety_ursails",
+    "name": "Setyøursails"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Tankard"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_tankard",
+    "name": "Tankard"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Vanaheim"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_vanaheim",
+    "name": "Vanaheim"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Vulvarine"],
+    "images": [],
+    "sources": [],
+    "bandId": "band_vulvarine",
+    "name": "Vulvarine"
   }
 ]

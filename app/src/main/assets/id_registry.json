@@ -405,6 +405,356 @@
       "knownAliases": ["Ernie Fleetenkieker"],
       "internalSourceKey": "src_rhz_2026_band_ernie_fleetenkieker",
       "canonicalName": "Ernie Fleetenkieker"
+    },
+    {
+      "bandId": "band_angelus_apatrida",
+      "requiresManualReview": false,
+      "knownAliases": ["Angelus Apatrida"],
+      "internalSourceKey": "src_rhz_2027_band_angelus_apatrida",
+      "canonicalName": "Angelus Apatrida"
+    },
+    {
+      "bandId": "band_arch_enemy",
+      "requiresManualReview": false,
+      "knownAliases": ["Arch Enemy"],
+      "internalSourceKey": "src_rhz_2027_band_arch_enemy",
+      "canonicalName": "Arch Enemy"
+    },
+    {
+      "bandId": "band_dropkick_murphys",
+      "requiresManualReview": false,
+      "knownAliases": ["Dropkick Murphys"],
+      "internalSourceKey": "src_rhz_2027_band_dropkick_murphys",
+      "canonicalName": "Dropkick Murphys"
+    },
+    {
+      "bandId": "band_dust_bolt",
+      "requiresManualReview": false,
+      "knownAliases": ["Dust Bolt"],
+      "internalSourceKey": "src_rhz_2027_band_dust_bolt",
+      "canonicalName": "Dust Bolt"
+    },
+    {
+      "bandId": "band_gutalax",
+      "requiresManualReview": false,
+      "knownAliases": ["Gutalax"],
+      "internalSourceKey": "src_rhz_2027_band_gutalax",
+      "canonicalName": "Gutalax"
+    },
+    {
+      "bandId": "band_motoerizer",
+      "requiresManualReview": false,
+      "knownAliases": ["Motörizer"],
+      "internalSourceKey": "src_rhz_2027_band_motoerizer",
+      "canonicalName": "Motörizer"
+    },
+    {
+      "bandId": "band_orbit_culture",
+      "requiresManualReview": false,
+      "knownAliases": ["Orbit Culture"],
+      "internalSourceKey": "src_rhz_2027_band_orbit_culture",
+      "canonicalName": "Orbit Culture"
+    },
+    {
+      "bandId": "band_orden_ogan",
+      "requiresManualReview": false,
+      "knownAliases": ["Orden Ogan"],
+      "internalSourceKey": "src_rhz_2027_band_orden_ogan",
+      "canonicalName": "Orden Ogan"
+    },
+    {
+      "bandId": "band_our_promise",
+      "requiresManualReview": false,
+      "knownAliases": ["Our Promise"],
+      "internalSourceKey": "src_rhz_2027_band_our_promise",
+      "canonicalName": "Our Promise"
+    },
+    {
+      "bandId": "band_beast_in_black",
+      "requiresManualReview": false,
+      "knownAliases": ["Beast In Black"],
+      "internalSourceKey": "src_rhz_2027_band_beast_in_black",
+      "canonicalName": "Beast In Black"
+    },
+    {
+      "bandId": "band_bruce_dickinson",
+      "requiresManualReview": false,
+      "knownAliases": ["Bruce Dickinson"],
+      "internalSourceKey": "src_rhz_2027_band_bruce_dickinson",
+      "canonicalName": "Bruce Dickinson"
+    },
+    {
+      "bandId": "band_burning_witches",
+      "requiresManualReview": false,
+      "knownAliases": ["Burning Witches"],
+      "internalSourceKey": "src_rhz_2027_band_burning_witches",
+      "canonicalName": "Burning Witches"
+    },
+    {
+      "bandId": "band_eisbrecher",
+      "requiresManualReview": false,
+      "knownAliases": ["Eisbrecher"],
+      "internalSourceKey": "src_rhz_2027_band_eisbrecher",
+      "canonicalName": "Eisbrecher"
+    },
+    {
+      "bandId": "band_equilibrium",
+      "requiresManualReview": false,
+      "knownAliases": ["Equilibrium"],
+      "internalSourceKey": "src_rhz_2027_band_equilibrium",
+      "canonicalName": "Equilibrium"
+    },
+    {
+      "bandId": "band_h_blockx",
+      "requiresManualReview": false,
+      "knownAliases": ["H-Blockx"],
+      "internalSourceKey": "src_rhz_2027_band_h_blockx",
+      "canonicalName": "H-Blockx"
+    },
+    {
+      "bandId": "band_h_ndgemeng",
+      "requiresManualReview": false,
+      "knownAliases": ["Håndgemeng"],
+      "internalSourceKey": "src_rhz_2027_band_h_ndgemeng",
+      "canonicalName": "Håndgemeng"
+    },
+    {
+      "bandId": "band_metal_church",
+      "requiresManualReview": false,
+      "knownAliases": ["Metal Church"],
+      "internalSourceKey": "src_rhz_2027_band_metal_church",
+      "canonicalName": "Metal Church"
+    },
+    {
+      "bandId": "band_schattenmann",
+      "requiresManualReview": false,
+      "knownAliases": ["Schattenmann"],
+      "internalSourceKey": "src_rhz_2027_band_schattenmann",
+      "canonicalName": "Schattenmann"
+    },
+    {
+      "bandId": "band_sk_ld",
+      "requiresManualReview": false,
+      "knownAliases": ["Skáld"],
+      "internalSourceKey": "src_rhz_2027_band_sk_ld",
+      "canonicalName": "Skáld"
+    },
+    {
+      "bandId": "band_third_class_party",
+      "requiresManualReview": false,
+      "knownAliases": ["Third Class Party"],
+      "internalSourceKey": "src_rhz_2027_band_third_class_party",
+      "canonicalName": "Third Class Party"
+    },
+    {
+      "bandId": "band_turbobier",
+      "requiresManualReview": false,
+      "knownAliases": ["Turbobier"],
+      "internalSourceKey": "src_rhz_2027_band_turbobier",
+      "canonicalName": "Turbobier"
+    },
+    {
+      "bandId": "band_accept",
+      "requiresManualReview": false,
+      "knownAliases": ["Accept"],
+      "internalSourceKey": "src_rhz_2027_band_accept",
+      "canonicalName": "Accept"
+    },
+    {
+      "bandId": "band_alestorm",
+      "requiresManualReview": false,
+      "knownAliases": ["Alestorm"],
+      "internalSourceKey": "src_rhz_2027_band_alestorm",
+      "canonicalName": "Alestorm"
+    },
+    {
+      "bandId": "band_all_for_metal",
+      "requiresManualReview": false,
+      "knownAliases": ["All For Metal"],
+      "internalSourceKey": "src_rhz_2027_band_all_for_metal",
+      "canonicalName": "All For Metal"
+    },
+    {
+      "bandId": "band_elvenking",
+      "requiresManualReview": false,
+      "knownAliases": ["Elvenking"],
+      "internalSourceKey": "src_rhz_2027_band_elvenking",
+      "canonicalName": "Elvenking"
+    },
+    {
+      "bandId": "band_emil_bulls",
+      "requiresManualReview": false,
+      "knownAliases": ["Emil Bulls"],
+      "internalSourceKey": "src_rhz_2027_band_emil_bulls",
+      "canonicalName": "Emil Bulls"
+    },
+    {
+      "bandId": "band_grave_digger",
+      "requiresManualReview": false,
+      "knownAliases": ["Grave Digger"],
+      "internalSourceKey": "src_rhz_2027_band_grave_digger",
+      "canonicalName": "Grave Digger"
+    },
+    {
+      "bandId": "band_jayler",
+      "requiresManualReview": false,
+      "knownAliases": ["Jayler"],
+      "internalSourceKey": "src_rhz_2027_band_jayler",
+      "canonicalName": "Jayler"
+    },
+    {
+      "bandId": "band_katerfahrt",
+      "requiresManualReview": false,
+      "knownAliases": ["Katerfahrt"],
+      "internalSourceKey": "src_rhz_2027_band_katerfahrt",
+      "canonicalName": "Katerfahrt"
+    },
+    {
+      "bandId": "band_korpiklaani",
+      "requiresManualReview": false,
+      "knownAliases": ["Korpiklaani"],
+      "internalSourceKey": "src_rhz_2027_band_korpiklaani",
+      "canonicalName": "Korpiklaani"
+    },
+    {
+      "bandId": "band_lord_of_the_lost",
+      "requiresManualReview": false,
+      "knownAliases": ["Lord Of The Lost"],
+      "internalSourceKey": "src_rhz_2027_band_lord_of_the_lost",
+      "canonicalName": "Lord Of The Lost"
+    },
+    {
+      "bandId": "band_mixed_up_everything",
+      "requiresManualReview": false,
+      "knownAliases": ["Mixed Up Everything"],
+      "internalSourceKey": "src_rhz_2027_band_mixed_up_everything",
+      "canonicalName": "Mixed Up Everything"
+    },
+    {
+      "bandId": "band_nestor",
+      "requiresManualReview": false,
+      "knownAliases": ["Nestor"],
+      "internalSourceKey": "src_rhz_2027_band_nestor",
+      "canonicalName": "Nestor"
+    },
+    {
+      "bandId": "band_storm_seeker",
+      "requiresManualReview": false,
+      "knownAliases": ["Storm Seeker"],
+      "internalSourceKey": "src_rhz_2027_band_storm_seeker",
+      "canonicalName": "Storm Seeker"
+    },
+    {
+      "bandId": "band_the_sisters_of_mercy",
+      "requiresManualReview": false,
+      "knownAliases": ["The Sisters Of Mercy"],
+      "internalSourceKey": "src_rhz_2027_band_the_sisters_of_mercy",
+      "canonicalName": "The Sisters Of Mercy"
+    },
+    {
+      "bandId": "band_amon_amarth",
+      "requiresManualReview": false,
+      "knownAliases": ["Amon Amarth"],
+      "internalSourceKey": "src_rhz_2027_band_amon_amarth",
+      "canonicalName": "Amon Amarth"
+    },
+    {
+      "bandId": "band_coppelius",
+      "requiresManualReview": false,
+      "knownAliases": ["Coppelius"],
+      "internalSourceKey": "src_rhz_2027_band_coppelius",
+      "canonicalName": "Coppelius"
+    },
+    {
+      "bandId": "band_dartagnan",
+      "requiresManualReview": false,
+      "knownAliases": ["Dartagnan"],
+      "internalSourceKey": "src_rhz_2027_band_dartagnan",
+      "canonicalName": "Dartagnan"
+    },
+    {
+      "bandId": "band_eluveitie",
+      "requiresManualReview": false,
+      "knownAliases": ["Eluveitie"],
+      "internalSourceKey": "src_rhz_2027_band_eluveitie",
+      "canonicalName": "Eluveitie"
+    },
+    {
+      "bandId": "band_fear_factory",
+      "requiresManualReview": false,
+      "knownAliases": ["Fear Factory"],
+      "internalSourceKey": "src_rhz_2027_band_fear_factory",
+      "canonicalName": "Fear Factory"
+    },
+    {
+      "bandId": "band_gwar",
+      "requiresManualReview": false,
+      "knownAliases": ["Gwar"],
+      "internalSourceKey": "src_rhz_2027_band_gwar",
+      "canonicalName": "Gwar"
+    },
+    {
+      "bandId": "band_igel_vs_shark",
+      "requiresManualReview": false,
+      "knownAliases": ["Igel vs. Shark"],
+      "internalSourceKey": "src_rhz_2027_band_igel_vs_shark",
+      "canonicalName": "Igel vs. Shark"
+    },
+    {
+      "bandId": "band_jinjer",
+      "requiresManualReview": false,
+      "knownAliases": ["Jinjer"],
+      "internalSourceKey": "src_rhz_2027_band_jinjer",
+      "canonicalName": "Jinjer"
+    },
+    {
+      "bandId": "band_marduk",
+      "requiresManualReview": false,
+      "knownAliases": ["Marduk"],
+      "internalSourceKey": "src_rhz_2027_band_marduk",
+      "canonicalName": "Marduk"
+    },
+    {
+      "bandId": "band_myrath",
+      "requiresManualReview": false,
+      "knownAliases": ["Myrath"],
+      "internalSourceKey": "src_rhz_2027_band_myrath",
+      "canonicalName": "Myrath"
+    },
+    {
+      "bandId": "band_neaera",
+      "requiresManualReview": false,
+      "knownAliases": ["Neaera"],
+      "internalSourceKey": "src_rhz_2027_band_neaera",
+      "canonicalName": "Neaera"
+    },
+    {
+      "bandId": "band_sety_ursails",
+      "requiresManualReview": false,
+      "knownAliases": ["Setyøursails"],
+      "internalSourceKey": "src_rhz_2027_band_sety_ursails",
+      "canonicalName": "Setyøursails"
+    },
+    {
+      "bandId": "band_tankard",
+      "requiresManualReview": false,
+      "knownAliases": ["Tankard"],
+      "internalSourceKey": "src_rhz_2027_band_tankard",
+      "canonicalName": "Tankard"
+    },
+    {
+      "bandId": "band_vanaheim",
+      "requiresManualReview": false,
+      "knownAliases": ["Vanaheim"],
+      "internalSourceKey": "src_rhz_2027_band_vanaheim",
+      "canonicalName": "Vanaheim"
+    },
+    {
+      "bandId": "band_vulvarine",
+      "requiresManualReview": false,
+      "knownAliases": ["Vulvarine"],
+      "internalSourceKey": "src_rhz_2027_band_vulvarine",
+      "canonicalName": "Vulvarine"
     }
   ],
   "version": 1,
@@ -1079,6 +1429,356 @@
       "festivalId": "rhz-2026",
       "bandId": "band_danko_jones",
       "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_angelus_apatrida_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_angelus_apatrida",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_arch_enemy_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_arch_enemy",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dropkick_murphys_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_dropkick_murphys",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dust_bolt_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_dust_bolt",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_gutalax_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_gutalax",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_motoerizer_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_motoerizer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_orbit_culture_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_orbit_culture",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_orden_ogan_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_orden_ogan",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_our_promise_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_our_promise",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_beast_in_black_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_beast_in_black",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_bruce_dickinson_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_bruce_dickinson",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_burning_witches_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_burning_witches",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_eisbrecher_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_eisbrecher",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_equilibrium_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_equilibrium",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_h_blockx_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_h_blockx",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_h_ndgemeng_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_h_ndgemeng",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_metal_church_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_metal_church",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_schattenmann_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_schattenmann",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sk_ld_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sk_ld",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_third_class_party_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_third_class_party",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_turbobier_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_turbobier",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_accept_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_accept",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_alestorm_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_alestorm",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_all_for_metal_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_all_for_metal",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_elvenking_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_elvenking",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_emil_bulls_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_emil_bulls",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_grave_digger_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_grave_digger",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_jayler_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_jayler",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_katerfahrt_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_katerfahrt",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_korpiklaani_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_korpiklaani",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_lord_of_the_lost_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_lord_of_the_lost",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_mixed_up_everything_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_mixed_up_everything",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_nestor_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_nestor",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_storm_seeker_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_storm_seeker",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_the_sisters_of_mercy_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_the_sisters_of_mercy",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_amon_amarth_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_amon_amarth",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_coppelius_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_coppelius",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dartagnan_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_dartagnan",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_eluveitie_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_eluveitie",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_fear_factory_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_fear_factory",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_gwar_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_gwar",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_igel_vs_shark_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_igel_vs_shark",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_jinjer_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_jinjer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_marduk_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_marduk",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_myrath_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_myrath",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_neaera_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_neaera",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sety_ursails_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sety_ursails",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_tankard_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_tankard",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_vanaheim_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_vanaheim",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_vulvarine_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_vulvarine",
+      "type": "BAND",
       "slotIndex": 1
     }
   ]

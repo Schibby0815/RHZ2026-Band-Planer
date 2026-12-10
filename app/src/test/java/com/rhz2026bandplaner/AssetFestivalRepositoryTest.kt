@@ -76,9 +76,11 @@ class AssetFestivalRepositoryTest {
         val success = result as RepositoryResult.Success
 
         val bands = success.bands
-        val (yearData, events) = success.yearDataList.first()
+        val (yearData, events) = success.yearDataList.first { it.first.year == 2026 }
+        val bands2026 = success.bands.filter { b -> events.any { e -> e.bandId == b.bandId } }
 
-        assertEquals("Exakt 58 Künstlerstammdaten erwartet", 58, bands.size)
+        assertEquals("Exakt 58 Künstlerstammdaten in 2026 erwartet", 58, bands2026.size)
+        assertEquals("Exakt 108 Künstlerstammdaten im Gesamtkatalog erwartet", 108, bands.size)
         assertEquals("Exakt 96 Events in festival_2026.json erwartet", 96, events.size)
 
         val concerts = events.filter { it.type == EventType.BAND }
@@ -139,7 +141,7 @@ class AssetFestivalRepositoryTest {
     fun testRepository_manipulatedManifest_rejectedByChecksum() {
         val fileMap = readBundledFilesMapFromDisk()
         val originalText = String(fileMap["manifest.json"]!!, Charsets.UTF_8)
-        val manipulatedText = originalText.replace("\"latestYear\": 2026", "\"latestYear\": 2027")
+        val manipulatedText = originalText.replace("\"latestYear\": 2027", "\"latestYear\": 2028")
         fileMap["manifest.json"] = manipulatedText.toByteArray(Charsets.UTF_8)
 
         val repository = AssetFestivalRepository(createAssetStreamProvider(customFilesMap = fileMap))
@@ -317,10 +319,11 @@ class AssetFestivalRepositoryTest {
 
         assertTrue(result is RepositoryResult.Success)
         val success = result as RepositoryResult.Success
-        val (_, events) = success.yearDataList.first()
+        val (_, events) = success.yearDataList.first { it.first.year == 2026 }
+        val bands2026 = success.bands.filter { b -> events.any { e -> e.bandId == b.bandId } }
 
         val parityReport = Original2026DataParityTest.performParityComparison(
-            bands = success.bands,
+            bands = bands2026,
             events = events,
             reportFileName = "repository_parity_report.txt"
         )
@@ -339,7 +342,7 @@ class AssetFestivalRepositoryTest {
 
         assertTrue(result is RepositoryResult.Success)
         val success = result as RepositoryResult.Success
-        val (_, events) = success.yearDataList.first()
+        val (_, events) = success.yearDataList.first { it.first.year == 2026 }
 
         val steveSeagullsEvt = events.find { it.eventId == "evt_rhz_2026_band_steve_n_seagulls_live_1" }
         assertNotNull("Steve 'N' Seagulls Event muss geladen sein", steveSeagullsEvt)

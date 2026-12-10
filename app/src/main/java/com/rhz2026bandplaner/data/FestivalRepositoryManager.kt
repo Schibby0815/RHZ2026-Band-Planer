@@ -53,8 +53,9 @@ object FestivalRepositoryManager {
         targetYear: Int? = null,
         clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE),
         repositoryProvider: ((Context) -> AssetFestivalRepository)? = null,
+        saveSelectedYear: Boolean = true,
     ): LoadResult = withContext(Dispatchers.IO) {
-        loadFestivalDataSync(context, targetYear, clock, repositoryProvider)
+        loadFestivalDataSync(context, targetYear, clock, repositoryProvider, saveSelectedYear)
     }
 
     /**
@@ -65,6 +66,7 @@ object FestivalRepositoryManager {
         targetYear: Int? = null,
         clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE),
         repositoryProvider: ((Context) -> AssetFestivalRepository)? = null,
+        saveSelectedYear: Boolean = true,
     ): LoadResult {
         val repository = repositoryProvider?.invoke(context) ?: AssetFestivalRepository(context)
         val result = repository.loadBundledPackage()
@@ -144,7 +146,7 @@ object FestivalRepositoryManager {
                 }
 
                 // Erst nach erfolgreichem Laden dauerhaft in SharedPreferences speichern
-                if (!prefs.contains(KEY_SELECTED_YEAR) || prefs.getInt(KEY_SELECTED_YEAR, -1) != chosenYear) {
+                if (saveSelectedYear && (!prefs.contains(KEY_SELECTED_YEAR) || prefs.getInt(KEY_SELECTED_YEAR, -1) != chosenYear)) {
                     val commitSuccess = try {
                         prefs.edit().putInt(KEY_SELECTED_YEAR, chosenYear).commit()
                     } catch (e: Exception) {

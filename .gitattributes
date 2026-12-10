@@ -1,0 +1,5 @@
+# Ensure JSON asset files always use LF line endings for consistent SHA-256 checksums
+*.json text eol=lf
+*.schema.json text eol=lf
+app/src/main/assets/**/*.json text eol=lf
+app/src/archiveTest/assets/**/*.json text eol=lf

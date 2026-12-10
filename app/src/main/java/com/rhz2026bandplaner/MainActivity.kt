@@ -402,9 +402,11 @@ fun RockharzApp(
                                             targetSelectedYear = yr
                                             yearSwitchJob?.cancel()
                                             yearSwitchJob = coroutineScope.launch {
-                                                val newRes = FestivalRepositoryManager.loadFestivalData(context, targetYear = yr)
+                                                val newRes = FestivalRepositoryManager.loadFestivalData(context, targetYear = yr, saveSelectedYear = false)
                                                 if (requestId == activeLoadRequestId) {
                                                     if (newRes is FestivalRepositoryManager.LoadResult.Success) {
+                                                        val prefs = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
+                                                        prefs.edit().putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, newRes.selectedYear).commit()
                                                         loadResultState = newRes
                                                         bandsState = newRes.bands
                                                         showConflictBanner = newRes.hasConflicts
@@ -574,6 +576,24 @@ fun RockharzApp(
                     TextButton(onClick = { showConflictBanner = false }) {
                         Text("OK", style = MaterialTheme.typography.labelSmall)
                     }
+                }
+            }
+
+            val currentSuccessLoad = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+            val isRunningOrderPublished = currentSuccessLoad?.bands?.any { it.startTime != null } == true
+            if (currentSuccessLoad != null && !currentSuccessLoad.isArchived && !isRunningOrderPublished) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "ℹ️ Hinweis für ${currentSuccessLoad.selectedYear}: Running Order noch nicht veröffentlicht.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
                 }
             }
 

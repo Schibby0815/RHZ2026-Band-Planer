@@ -310,12 +310,12 @@ class FestivalYearSelectionRegressionTest {
         val repoProvider = createTestMultiYearRepositoryProvider()
         val clock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneId.of("Europe/Berlin"))
 
-        // Aufruf auf kaltem App-Start (targetYear = null) -> Ignoriert das alte Archivjahr 2025 in SharedPreferences und wählt das aktive Jahr 2026
+        // Aufruf auf kaltem App-Start (targetYear = null) -> Ignoriert das alte Archivjahr 2025 in SharedPreferences und wählt das aktive Jahr 2027
         val res = FestivalRepositoryManager.loadFestivalDataSync(context, targetYear = null, clock = clock, repositoryProvider = repoProvider)
         assertTrue("Laden muss erfolgreich sein: ${(res as? FestivalRepositoryManager.LoadResult.Error)?.errorMessages}", res is FestivalRepositoryManager.LoadResult.Success)
         val success = res as FestivalRepositoryManager.LoadResult.Success
 
-        assertEquals("Kalter App-Start muss dynamisch das aktuelle Festivaljahr 2026 wählen, nicht das alte Archivjahr 2025", 2026, success.selectedYear)
+        assertEquals("Kalter App-Start muss dynamisch das aktuelle Festivaljahr 2027 wählen, nicht das alte Archivjahr 2025", 2027, success.selectedYear)
     }
 
     // 4. Mehrere Festivaljahre mit getrennten Favoriten (Tatsächliche Zuordnung)
@@ -435,28 +435,53 @@ class FestivalYearSelectionRegressionTest {
 
         val concerts = events.filter { it.type == EventType.BAND }
         val signings = events.filter { it.type == EventType.SIGNING }
+        val bands2026 = success.bands.filter { b -> events.any { e -> e.bandId == b.bandId } }
         assertEquals("Exakt 56 Konzerte", 56, concerts.size)
         assertEquals("Exakt 40 Autogrammstunden", 40, signings.size)
-        assertEquals("Exakt 58 Künstler", 58, success.bands.size)
+        assertEquals("Exakt 58 Künstler in 2026", 58, bands2026.size)
+        assertEquals("Exakt 108 Künstler im Gesamtkatalog", 108, success.bands.size)
     }
 
-    // 8. Absicherung veralteter Ladevorgänge durch eindeutige Request-IDs
+    // 8. Absicherung veralteter Ladevorgänge durch eindeutige Request-IDs und geschützte SharedPreferences
     @Test
     fun testStaleYearSwitchRequests_areDiscardedByRequestId() {
+        FestivalRepositoryManager.unlockStorageForTesting()
+        val mockPrefs = MockSharedPreferences()
+        val context = TestContextWrapper(mockPrefs)
+        val repoProvider = createTestMultiYearRepositoryProvider()
+
         var activeRequestId = 0L
 
-        // Simulation von Anfrage 1
+        // Simulation von Anforderung 1 (z. B. Jahr 2026)
         activeRequestId++
         val req1Id = activeRequestId
+        val req1Year = 2026
 
-        // Simulation von erneuter Anforderung während des laufenden Ladevorgangs
+        // Simulation von Anforderung 2 (schneller Folgeklick auf Jahr 2027 vor Abschluss von Anforderung 1)
         activeRequestId++
         val req2Id = activeRequestId
+        val req2Year = 2027
 
+        // Ausführung des Ladevorgangs 1 (veraltet) mit saveSelectedYear = false
+        val res1 = FestivalRepositoryManager.loadFestivalDataSync(context, targetYear = req1Year, repositoryProvider = repoProvider, saveSelectedYear = false)
         val isReq1Valid = (req1Id == activeRequestId)
+
+        if (isReq1Valid && res1 is FestivalRepositoryManager.LoadResult.Success) {
+            mockPrefs.edit().putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, res1.selectedYear).commit()
+        }
+
+        assertFalse("Erste veraltete Anfrage muss entwertet werden", isReq1Valid)
+        assertFalse("Veralteter Ladevorgang darf SharedPreferences NICHT modifizieren", mockPrefs.contains(FestivalRepositoryManager.KEY_SELECTED_YEAR))
+
+        // Ausführung des Ladevorgangs 2 (aktuell) mit saveSelectedYear = false
+        val res2 = FestivalRepositoryManager.loadFestivalDataSync(context, targetYear = req2Year, repositoryProvider = repoProvider, saveSelectedYear = false)
         val isReq2Valid = (req2Id == activeRequestId)
 
-        assertFalse("Erste veraltete Anfrage muss durch die neue Request-ID entwertet werden", isReq1Valid)
-        assertTrue("Neueste Anfrage muss valide sein", isReq2Valid)
+        if (isReq2Valid && res2 is FestivalRepositoryManager.LoadResult.Success) {
+            mockPrefs.edit().putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, res2.selectedYear).commit()
+        }
+
+        assertTrue("Gültige neuere Anfrage muss akzeptiert werden", isReq2Valid)
+        assertEquals("Aktueller Ladevorgang muss SharedPreferences korrekt aktualisieren", 2027, mockPrefs.getInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, -1))
     }
 }

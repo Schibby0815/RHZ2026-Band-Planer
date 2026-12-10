@@ -213,9 +213,10 @@ class Original2026DataParityTest {
         val res = repository.loadBundledPackage()
         assertTrue("Produktives Repository muss valide sein: $res", res is com.rhz2026bandplaner.data.RepositoryResult.Success)
         val success = res as com.rhz2026bandplaner.data.RepositoryResult.Success
-        val (_, events) = success.yearDataList.first()
+        val (_, events) = success.yearDataList.first { it.first.year == 2026 }
+        val bands2026 = success.bands.filter { b -> events.any { e -> e.bandId == b.bandId } }
 
-        val parityReport = performParityComparison(success.bands, events, "repository_parity_report.txt")
+        val parityReport = performParityComparison(bands2026, events, "repository_parity_report.txt")
         assertTrue("Repository-Paritätsabgleich muss zu 100% erfolgreich sein. Abweichungen: ${parityReport.mismatches}", parityReport.isParity100Percent)
         assertEquals(56, parityReport.concertCount)
         assertEquals(40, parityReport.signingCount)
