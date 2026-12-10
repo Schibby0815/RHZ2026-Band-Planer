@@ -97,14 +97,17 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 07 – Automatischer Datenchecker & GitHub Pipeline
-- Erstellung des stündlichen Datencheckers (GitHub Actions Workflow & Python/Kotlin Scraper-Script).
-- Veröffentlichung des Daten-Feeds auf GitHub Pages.
-- Schema-Validierung und ID-Prüfung vor dem automatischen Commit des Feeds.
+### Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker, Absicherung & GitHub Actions Vorbereitung (1.4.0-alpha.8)
+- [x] Untersuchung der tatsächlichen offiziellen ROCKHARZ-Datenquellen (`robots.txt`, WP REST API v2, Bandübersicht, Tagesaufteilung, Running Order, Autogrammstunden, Absagen/Ersatzbands) und Dokumentation in `docs/DATENQUELLEN_ROCKHARZ.md`.
+- [x] Plattformübergreifendes Python-Prüfscript (`scripts/check_rockharz_data.py` & `scripts/rockharz_checker/`, pure stdlib, Python-3.12-AST-geprüft) für Dry-Run, Änderungsbericht, 4 Zeitstempel, Schema-/Fachregel-Validierung und Kandidatenerzeugung (`candidate_package/` mit `publishedAt: null`) bei striktem ID-, Profil-, Korrektur-, Baseline-, Pfad-, Symlink-, Stale-Candidate- und Archivschutz.
+- [x] Phase-07A-Härtung: Unscharfe Namensvergleiche nur als `MANUAL_REVIEW`-Vorschläge, expliziter Alias `IGELS VS. SHARK` → `band_igel_vs_shark`, Blockierung mehrdeutiger/historischer/undatierter/widersprüchlicher Absagen, stabiler `detectedAt` bei wiederholter Erkennung sowie Erkennung isolierter Festivaldaten- und Programmstatus-Änderungen.
+- [x] Minimaler, kostensparender GitHub-Actions-Workflow (`.github/workflows/rockharz-data-check.yml`: `cron: "17 * * * *"`, `workflow_dispatch`, `contents: read`, Commit-SHA-Pinning, `persist-credentials: false`, ohne Android-Builds) sowie Einrichtungs-, Kontingent-, Hosting- und korrigiertes Phase-08-Sicherheitskonzept mit vollständig signiertem Paketindex (`docs/GITHUB_ACTIONS_EINRICHTUNG.md`).
+- [x] **26 Python-Script-Tests + 542 Kotlin-Unit-Tests (2 bekannte Windows-Symlink-Skips, 0 failed) + 16 Android-Instrumentierungstests + alle 4 APK-Builds + Live-Dry-Run gegen `rockharz-festival.com` bestanden.** *(Hinweis: Produktive Veröffentlichung auf GitHub Pages mit vollständig signiertem Paketindex und persistenter Zustandsfortschreibung folgt erst in Phase 08.)*
 
 ---
 
-### Phase 08 – App-Updates, Änderungshistorie & Banners
+### Phase 08 – App-Updates, signierter Feed, Änderungshistorie & Banner
+- Veröffentlichung des signierten Daten-Feeds (Ed25519 + GitHub Pages) mit Freigabe-Gate.
 - Einbau der Online-Versionsprüfung beim App-Start und per Einstellungen-Button.
 - Benachrichtigungs-Banner bei erkannten Datenänderungen (neue Bands, Absagen, Zeitverschiebungen).
 - Interaktiver Change-History Screen zur Anzeige aller Änderungen pro Jahr.

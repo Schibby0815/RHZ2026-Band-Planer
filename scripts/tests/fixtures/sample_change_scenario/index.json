@@ -1,0 +1,22 @@
+{
+  "https://www.rockharz-festival.com/wp-json/wp/v2/pages?slug=bands&_fields=id,slug,link,modified_gmt,title,content": {
+    "file": "bands.json",
+    "content_type": "application/json"
+  },
+  "https://www.rockharz-festival.com/wp-json/wp/v2/posts?per_page=40&_fields=id,slug,link,date_gmt,modified_gmt,title,content": {
+    "file": "posts.json",
+    "content_type": "application/json"
+  },
+  "https://www.rockharz-festival.com/wp-json/wp/v2/pages?slug=autogrammstunden&_fields=id,slug,link,modified_gmt,title,content": {
+    "file": "signings.json",
+    "content_type": "application/json"
+  },
+  "https://www.rockharz-festival.com/wp-json/wp/v2/pages?slug=festival-abc&_fields=id,slug,link,modified_gmt,title,content": {
+    "file": "abc.json",
+    "content_type": "application/json"
+  },
+  "https://www.rockharz-festival.com/wp-json/wp/v2/pages?search=running-order&per_page=10&_fields=id,slug,link,modified_gmt,title,content": {
+    "file": "running_order_pages.json",
+    "content_type": "application/json"
+  }
+}

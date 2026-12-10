@@ -4,6 +4,39 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.8] - 10.12.2026 (Phase 07 / 07A: Automatischer ROCKHARZ-Datenchecker & Absicherung)
+
+### 🔍 Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker (`versionCode = 22`)
+
+1. **Analyse offizieller ROCKHARZ-Datenquellen (`docs/DATENQUELLEN_ROCKHARZ.md`):**
+   - Tatsächliche Struktur von `https://www.rockharz-festival.com/` (Stand 10.12.2026), `robots.txt` und Impressum untersucht und dokumentiert.
+   - Bevorzugte Nutzung der öffentlichen WordPress REST API v2 (`/wp-json/wp/v2/pages`, `/wp-json/wp/v2/posts`) für Bandübersicht (`/bands`, 50 Bands 2027), Tagesaufteilung (Post `#85254`), Festival-ABC (`/infos/festival-abc`), Running-Order-Seitensuche und Autogrammstunden (`/infos/autogrammstunden`, noch Stand 2026) sowie offizielle News zu Absagen/Ersatzbands.
+   - Reale Schreibabweichungen auf der Webseite (`HANDGEMENG`, `IGELS VS. SHARK`, `SETYOURSAILS`, `SKALD`, `STORMSEEKER`, `DARTAGNAN`) sowie technische Grenzen (HTML-Inhalte in `content.rendered`, Freitext-Prosa bei Absagen, fehlende 2027er Running Order) transparent dokumentiert.
+
+2. **Plattformübergreifendes Python-Prüfscript & Phase-07A-Härtung (`scripts/check_rockharz_data.py` & `scripts/rockharz_checker/`):**
+   - Reine Python-Standardbibliothek (Python-3.12-kompatibel via AST-Audit, keine externen `pip`-Abhängigkeiten), unabhängig von Android Studio und direkt auf GitHub Actions lauffähig.
+   - **Sichere Bandidentität:** Deterministische Auflösung ohne unscharfe Automatik; `IGELS VS. SHARK` → `band_igel_vs_shark` als explizit belegtes Alias-Mapping (`VERIFIED_OFFICIAL_ALIASES`, Hinweis `VERIFIED_ALIAS_MATCHED`); `SequenceMatcher`-Ähnlichkeiten (`FUZZY_MATCH_SUGGESTION`) und mehrdeutige Aliase (`AMBIGUOUS_BAND_ALIAS`) erzeugen ausschließlich `MANUAL_REVIEW`-Vorschläge und verändern niemals eigenständig Identitäten, Absagen oder Spielzeiten.
+   - **Strikte Absage- & Änderungslogik:** Erkennung aller geforderten Änderungskategorien (inkl. isolierter Festivaldaten-/Programmstatus-Änderungen via `MetadataChange` sowie `06:00`-Uhr-Festivaltagesgrenze bei Auftritten über Mitternacht). Undatierte, historische/mehrjährige, mehrdeutige und widersprüchliche Absagemeldungen sowie fehlende Bands ohne Absagenachweis (`MISSING_WITHOUT_CANCELLATION_PROOF`) werden niemals automatisch angewendet.
+   - **Saubere Zeitstempel- & Versionslogik:** Unveröffentlichte Kandidaten belassen `publishedAt = null` (niemals auf `fetchedAt` gesetzt); saubere Trennung von *Letzte Prüfung*, *Letzte erfolgreiche Prüfung*, *Letzte tatsächliche Datenänderung* und *Letzte Veröffentlichung*; wiederholte Erkennung derselben noch unveröffentlichten Änderung überschreibt den ursprünglichen `detectedAt`-Zeitstempel nicht; `dataVersion` steigt nur bei inhaltlichen Änderungen.
+   - **Baseline-, Pfad-, Symlink- & Artefaktschutz:** Vollständige Baseline-Validierung vor Verarbeitung; Schutz vor Pfadüberschneidungen mit Baseline, Schema, Kandidat und geschützten App-Assets; Symlink-Prüfung vor Schreib-/Löschoperationen; automatisches Entfernen alter `candidate_package`-Ordner bei fehlgeschlagenen Folgeprüfungen; früher Archivschutz auch bei manueller `--year`-Auswahl; keine Übernahme ungeprüfter Medien, Links oder Freigabekennzeichen.
+
+3. **Netzwerk- & Fehlerabsicherung (`http_client.py`, `validator.py`, `runner.py`):**
+   - Strikt HTTPS-only gegen `www.rockharz-festival.com`, Weiterleitungs-Allowlist (max. 3 Redirects), `robots.txt`-Prüfung, 5-MB-Größenlimit, Timeouts, begrenzte Retries und schonende Abrufintervalle.
+   - Erkennung leerer, unvollständiger oder strukturell veränderter Antworten; letzter gültiger Datenbestand bleibt bei jedem Fehler unverändert erhalten; ausschließlich Dry-Run und Kandidatenerzeugung ohne automatische Veröffentlichung.
+
+4. **GitHub Actions Workflow & korrigiertes Phase-08-Sicherheitskonzept (`.github/workflows/rockharz-data-check.yml`, `docs/GITHUB_ACTIONS_EINRICHTUNG.md`):**
+   - Kostensparender, minimaler Workflow (`cron: "17 * * * *"`, `workflow_dispatch`, `ubuntu-latest`, Python 3.12 ohne Android-/Gradle-Builds, `permissions: contents: read`, keine Secrets, `concurrency`-Sperre, `timeout-minutes: 5`, `retention-days: 7`).
+   - Alle GitHub Actions auf verifizierte 40-stellige Commit-SHAs gepinnt (`actions/checkout`, `actions/setup-python`, `actions/upload-artifact`) und `persist-credentials: false` gesetzt.
+   - Korrigierte Einrichtungshinweise (auch `workflow_dispatch` erfordert die Workflow-Datei zunächst auf `master`), Dokumentation zustandsloser GitHub-Actions-Läufe sowie korrigiertes Phase-08-Signaturkonzept: Da `manifest.json` nur Jahresdateien bindet, ist für Phase 08 ein vollständig kryptografisch signierter Paketindex (Ed25519 über `manifest.json`, `bands.json`, `id_registry.json`, `themes.json`, `changelog.json` und alle `json/festival_YYYY.json`) verbindlich dokumentiert. Keine Schlüsselgenerierung, keine Änderungen an `master`, Sichtbarkeit oder GitHub Pages.
+
+5. **Tests, Live-Dry-Run & Abschlussprüfung:**
+   - **26/26 Python-Script-Tests** (`scripts/tests/test_rockharz_checker.py`) inkl. Phase-07A-Regressionstests (Fuzzy-Schutz, mehrdeutige Aliase, historische/undatierte/widersprüchliche Absagen, `publishedAt=null` & stabiler `detectedAt`, isolierte Metadatenänderungen, Baseline-/Stale-Candidate-/Pfad-/Symlink-Schutz, Python-3.12-AST-Audit) sowie eingechecktem Beispiel-Änderungsszenario (`scripts/tests/fixtures/sample_change_scenario/`).
+   - **Kotlin-Kreuzvalidierung (`Phase07DataCheckerCompatibilityTest.kt`):** Validiert den vom Python-Checker erzeugten Datenpaket-Kandidaten (inkl. `publishedAt == null`) direkt durch den produktiven Android-`FestivalDataPackageValidator` und prüft ID-Parität.
+   - **Echter, schonender Live-Dry-Run** gegen `https://www.rockharz-festival.com/` erfolgreich durchgeführt (`NO_CHANGES`, Zieljahr `2027`, 50/50 Bands deckungsgleich, `VERIFIED_ALIAS_MATCHED` für `IGELS VS. SHARK`).
+   - **Verifikation:** **542 passed Unit-Tests** (544 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed in 41 XML-Suites mit `--rerun-tasks`), **16/16 Android-Instrumentierungstests** auf `emulator-5554`, alle **4 APK-Builds** (`assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`) erfolgreich, **0 Abweichungen** an allen 15 gebündelten Asset-Dateien.
+
+---
+
 ## [1.4.0-alpha.7] - 10.12.2026 (Phase 06: Jahresdesigns und Theme-Editor)
 
 ### 🚀 Phase 06 – Jahresdesigns und Theme-Editor (`versionCode = 21`)

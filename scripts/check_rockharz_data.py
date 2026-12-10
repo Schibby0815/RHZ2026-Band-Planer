@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""
+Automatischer ROCKHARZ-Datenchecker (Phase 07).
+
+Führt standardmäßig ausschließlich einen schonenden Dry-Run mit optionaler
+Kandidatenpaket-Erzeugung durch. Verändert niemals gebündelte App-Assets und
+veröffentlicht niemals automatisch.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+# Allow execution from repository root or scripts/ directory
+_SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from rockharz_checker.config import CheckerConfig
+from rockharz_checker.runner import execute_check
+
+
+def build_arg_parser() -> argparse.ArgumentParser:
+    repo_root = _SCRIPTS_DIR.parent
+    parser = argparse.ArgumentParser(
+        description="ROCKHARZ-Festival automatischer Datenchecker (Dry-Run & Kandidatenerzeugung)."
+    )
+    parser.add_argument(
+        "--baseline-dir",
+        type=Path,
+        default=repo_root / "app" / "src" / "main" / "assets",
+        help="Pfad zum letzten gültigen Datenpaket (Standard: app/src/main/assets).",
+    )
+    parser.add_argument(
+        "--schema-dir",
+        type=Path,
+        default=repo_root / "app" / "src" / "main" / "resources" / "schema",
+        help="Pfad zu den JSON-Schemadateien (Standard: app/src/main/resources/schema).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=repo_root / "build" / "rockharz-checker",
+        help="Ausgabeordner für Berichte und Datenpaket-Kandidaten (Standard: build/rockharz-checker).",
+    )
+    parser.add_argument(
+        "--state-file",
+        type=Path,
+        default=None,
+        help="Optionaler Pfad zu checker_status.json zur Fortschreibung der 4 Zeitstempel.",
+    )
+    parser.add_argument(
+        "--overrides-file",
+        type=Path,
+        default=None,
+        help="Optionaler Pfad zu manual_overrides.json zum Schutz manueller Korrekturen.",
+    )
+    parser.add_argument(
+        "--year",
+        type=int,
+        default=None,
+        help="Optionales Festivaljahr (sonst dynamisch aus offiziellen Quellen ermittelt).",
+    )
+    parser.add_argument(
+        "--fixture-dir",
+        type=Path,
+        default=None,
+        help="Optionaler lokaler Fixture-Ordner statt Live-HTTP-Abruf (für Offline-Tests).",
+    )
+    parser.add_argument(
+        "--now",
+        type=str,
+        default=None,
+        help="Optionaler UTC-Zeitstempel (ISO-8601, z. B. 2026-12-10T20:00:00Z) für deterministische Tests.",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=15.0,
+        help="HTTP-Timeout in Sekunden (Standard: 15.0).",
+    )
+    parser.add_argument(
+        "--polite-delay",
+        type=float,
+        default=0.6,
+        help="Schonende Pause zwischen HTTP-Anfragen in Sekunden (Standard: 0.6).",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=True,
+        help="Dry-Run & Kandidatenerzeugung ohne Veröffentlichung (in Phase 07 immer aktiv).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_arg_parser()
+    args = parser.parse_args(argv)
+
+    config = CheckerConfig(
+        timeout_seconds=args.timeout,
+        polite_delay_seconds=args.polite_delay,
+    )
+
+    result = execute_check(
+        baseline_dir=args.baseline_dir,
+        schema_dir=args.schema_dir,
+        output_dir=args.output_dir,
+        state_file=args.state_file,
+        overrides_file=args.overrides_file,
+        explicit_year=args.year,
+        dry_run=True,
+        fixture_dir=args.fixture_dir,
+        config=config,
+        now_iso=args.now,
+    )
+
+    print("=== ROCKHARZ Datenchecker Ergebnis ===")
+    print(f"Status:       {result.status.last_result}")
+    print(f"Zieljahr:     {result.status.target_year}")
+    print(
+        f"Datenversion: Baseline v{result.status.baseline_data_version} -> "
+        f"Kandidat v{result.status.candidate_data_version}"
+    )
+    print(f"Änderungen:   {result.report_payload.get('changesCount', 0)}")
+    meta_count = result.report_payload.get("metadataChangesCount", 0)
+    if meta_count:
+        print(f"Metadaten:    {meta_count}")
+    print(f"Prüfhinweise: {result.report_payload.get('reviewHintsCount', 0)}")
+    if result.report_md_path:
+        print(f"Bericht (MD): {result.report_md_path}")
+    if result.report_json_path:
+        print(f"Bericht (JS): {result.report_json_path}")
+    if result.status_path:
+        print(f"Statusdatei:  {result.status_path}")
+    if result.candidate_dir:
+        print(f"Kandidat:     {result.candidate_dir}")
+    if result.status.last_error:
+        print(f"Fehler:       {result.status.last_error}", file=sys.stderr)
+
+    return result.exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

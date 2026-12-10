@@ -1,0 +1,1075 @@
+"""Parsers for official ROCKHARZ WordPress REST API & HTML pages (no fabricated data)."""
+
+from __future__ import annotations
+
+import html
+import re
+from datetime import date, datetime, timedelta
+from html.parser import HTMLParser
+from typing import Any, Dict, List, Optional, Tuple
+
+from .config import (
+    DEFAULT_SIGNING_DURATION_MINUTES,
+    FESTIVAL_DAY_BOUNDARY_HOUR,
+    WP_BANDS_PAGE_URL,
+    WP_FESTIVAL_ABC_PAGE_URL,
+    WP_RECENT_POSTS_URL,
+    WP_RUNNING_ORDER_PAGES_SEARCH_URL,
+    WP_SIGNINGS_PAGE_URL,
+)
+from .http_client import FetchError, Fetcher
+from .models import (
+    OfficialSnapshot,
+    ParsedBandMention,
+    ParsedCancellationProof,
+    ParsedScheduleSlot,
+    ReviewHint,
+    SourceRef,
+)
+
+GERMAN_MONTHS: Dict[str, int] = {
+    "januar": 1,
+    "februar": 2,
+    "märz": 3,
+    "maerz": 3,
+    "april": 4,
+    "mai": 5,
+    "juni": 6,
+    "juli": 7,
+    "august": 8,
+    "september": 9,
+    "oktober": 10,
+    "november": 11,
+    "dezember": 12,
+}
+
+STAGE_NORMALIZATION: Dict[str, str] = {
+    "dark stage": "Dark Stage",
+    "darkstage": "Dark Stage",
+    "d": "Dark Stage",
+    "rock stage": "Rock Stage",
+    "rockstage": "Rock Stage",
+    "r": "Rock Stage",
+    "signing area": "Signing Area",
+    "autogrammstunden": "Signing Area",
+    "metal.de stand": "Signing Area",
+}
+
+# Suffixes printed on official ROCKHARZ Autogrammstunden pages that are annotations, not band names
+_SIGNING_ANNOTATION_RE = re.compile(
+    r"(?:\s+(?:[„\"'].*?[“\"']|\+.*|KrachmuckerTV|Meet\s*&\s*Greet.*))$",
+    re.IGNORECASE,
+)
+
+
+class StructureParseError(Exception):
+    """Raised when an official source returns unexpected or broken HTML/JSON structure."""
+
+
+def strip_html_to_lines(fragment: str) -> List[str]:
+    """Converts HTML content into clean logical text lines preserving block/br boundaries."""
+    if not fragment:
+        return []
+    text = re.sub(r"<(script|style)\b[^>]*>.*?</\1>", "", fragment, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"</?(?:p|div|h[1-6]|li|tr|section|article|hr)\b[^>]*>",
+        "\n",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(r"</t[dh]\s*>", "\t", text, flags=re.IGNORECASE)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = html.unescape(text)
+    lines: List[str] = []
+    for raw_line in text.splitlines():
+        cleaned = raw_line.replace("\u00a0", " ").strip()
+        if cleaned:
+            lines.append(cleaned)
+    return lines
+
+
+def parse_german_date(text: str, default_year: Optional[int] = None) -> Optional[str]:
+    """Parses German date expressions like 'Mittwoch, 7. Juli 2027' or '01.07.2026' into YYYY-MM-DD."""
+    # Format 1: DD.MM.YYYY
+    m_num = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b", text)
+    if m_num:
+        d, mo, y = int(m_num.group(1)), int(m_num.group(2)), int(m_num.group(3))
+        try:
+            return date(y, mo, d).isoformat()
+        except ValueError:
+            return None
+
+    # Format 2: D. Monat YYYY
+    m_word = re.search(
+        r"\b(\d{1,2})\.\s*([A-Za-zÄÖÜäöüß]+)\s+(20\d{2})\b",
+        text,
+    )
+    if m_word:
+        d = int(m_word.group(1))
+        month_name = m_word.group(2).lower()
+        y = int(m_word.group(3))
+        mo = GERMAN_MONTHS.get(month_name)
+        if mo:
+            try:
+                return date(y, mo, d).isoformat()
+            except ValueError:
+                return None
+
+    # Format 3: DD.MM. with default_year
+    if default_year is not None:
+        m_short = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(?!\d)", text)
+        if m_short:
+            d, mo = int(m_short.group(1)), int(m_short.group(2))
+            try:
+                return date(default_year, mo, d).isoformat()
+            except ValueError:
+                return None
+    return None
+
+
+def normalize_stage(raw_stage: Optional[str]) -> Optional[str]:
+    if not raw_stage:
+        return None
+    cleaned = re.sub(r"\s+", " ", raw_stage).strip()
+    if not cleaned:
+        return None
+    return STAGE_NORMALIZATION.get(cleaned.lower(), cleaned)
+
+
+def resolve_slot_datetimes(
+    festival_day_iso: str,
+    start_hhmm: str,
+    end_hhmm: Optional[str],
+    default_duration_minutes: Optional[int] = None,
+) -> Tuple[str, str, Optional[str]]:
+    """
+    Computes (dayDate, startTimeISO, endTimeISO) respecting the 06:00 festival day boundary.
+    - Slots starting before 06:00 (e.g. 00:05 - 01:05) belong to calendar day +1 while dayDate stays festival_day_iso.
+    - Slots spanning midnight (e.g. 23:30 - 00:30) have endTime on calendar day +1 while dayDate stays festival_day_iso.
+    """
+    base_day = date.fromisoformat(festival_day_iso)
+    sh, sm = (int(p) for p in start_hhmm.replace(".", ":").split(":"))
+    start_calendar_day = base_day + timedelta(days=1) if sh < FESTIVAL_DAY_BOUNDARY_HOUR else base_day
+    start_dt = datetime(start_calendar_day.year, start_calendar_day.month, start_calendar_day.day, sh, sm)
+
+    end_dt: Optional[datetime] = None
+    if end_hhmm:
+        eh, em = (int(p) for p in end_hhmm.replace(".", ":").split(":"))
+        end_calendar_day = start_calendar_day
+        candidate_end = datetime(end_calendar_day.year, end_calendar_day.month, end_calendar_day.day, eh, em)
+        if candidate_end <= start_dt:
+            candidate_end += timedelta(days=1)
+        end_dt = candidate_end
+    elif default_duration_minutes is not None:
+        end_dt = start_dt + timedelta(minutes=default_duration_minutes)
+
+    start_iso = start_dt.strftime("%Y-%m-%dT%H:%M")
+    end_iso = end_dt.strftime("%Y-%m-%dT%H:%M") if end_dt is not None else None
+    return festival_day_iso, start_iso, end_iso
+
+
+class _BandsPageHtmlParser(HTMLParser):
+    """Extracts band names from <div class='band_item'> blocks on rockharz-festival.com/bands."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._div_depth = 0
+        self._band_item_depth: Optional[int] = None
+        self._in_heading = False
+        self.headings: List[str] = []
+        self._current_heading: List[str] = []
+        self.bands: List[str] = []
+
+    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        t = tag.lower()
+        if t == "div":
+            self._div_depth += 1
+            classes = attr_map.get("class", "").split()
+            if "band_item" in classes and self._band_item_depth is None:
+                self._band_item_depth = self._div_depth
+        elif t in ("h1", "h2", "h3", "h4"):
+            self._in_heading = True
+            self._current_heading = []
+        elif t == "a" and self._band_item_depth is not None:
+            title = attr_map.get("title", "").strip()
+            rel = attr_map.get("rel", "").lower()
+            if title and ("band" in rel or "ngg-simplelightbox" in attr_map.get("class", "")):
+                self.bands.append(title)
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        if t == "div":
+            if self._band_item_depth is not None and self._div_depth == self._band_item_depth:
+                self._band_item_depth = None
+            self._div_depth = max(0, self._div_depth - 1)
+        elif t in ("h1", "h2", "h3", "h4") and self._in_heading:
+            self._in_heading = False
+            heading_text = re.sub(r"\s+", " ", "".join(self._current_heading)).strip()
+            if heading_text:
+                self.headings.append(heading_text)
+
+    def handle_data(self, data: str) -> None:
+        if self._in_heading:
+            self._current_heading.append(data)
+
+
+def parse_bands_page_html(
+    content_html: str,
+    source: SourceRef,
+) -> Tuple[Optional[int], List[ParsedBandMention]]:
+    """Parses the official /bands page content HTML."""
+    parser = _BandsPageHtmlParser()
+    parser.feed(content_html)
+    parser.close()
+
+    detected_year: Optional[int] = None
+    for heading in parser.headings:
+        m = re.search(r"(?<!\d)(20\d{2})(?!\d)", heading)
+        if m:
+            detected_year = int(m.group(1))
+            break
+
+    if not parser.bands:
+        raise StructureParseError(
+            "Bandübersicht (/bands) enthält keine erkennbaren 'band_item'-Einträge "
+            "(mögliche Strukturänderung der Webseite)."
+        )
+
+    mentions: List[ParsedBandMention] = []
+    seen_lower = set()
+    for raw in parser.bands:
+        cleaned = re.sub(r"\s+", " ", raw.replace("\u00a0", " ")).strip()
+        if not cleaned or cleaned.lower() in seen_lower:
+            continue
+        seen_lower.add(cleaned.lower())
+        mentions.append(ParsedBandMention(raw_name=cleaned, source=source))
+
+    return detected_year, mentions
+
+
+def parse_daily_split_html(
+    content_html: str,
+    target_year: int,
+    source: SourceRef,
+) -> Tuple[List[ParsedBandMention], Optional[str], Optional[str]]:
+    """Parses a Tagesaufteilung post (e.g. 'Mittwoch, 7. Juli 2027' -> comma-separated bands)."""
+    lines = strip_html_to_lines(content_html)
+    mentions: List[ParsedBandMention] = []
+    dates_found: List[str] = []
+    current_day: Optional[str] = None
+    in_section = False
+
+    weekday_re = re.compile(
+        r"^(?:Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)\s*,?\s+(.+)$",
+        re.IGNORECASE,
+    )
+
+    for line in lines:
+        if "tagesaufteilung" in line.lower() and len(line) < 60:
+            in_section = True
+            continue
+
+        m_day = weekday_re.match(line)
+        if m_day:
+            parsed_d = parse_german_date(line, default_year=target_year)
+            if parsed_d and parsed_d.startswith(f"{target_year}-"):
+                in_section = True
+                current_day = parsed_d
+                if parsed_d not in dates_found:
+                    dates_found.append(parsed_d)
+                continue
+
+        if in_section and current_day:
+            # Stop if we hit ticket/footer prose after the daily split
+            lower = line.lower()
+            if any(
+                stop in lower
+                for stop in (
+                    "tagestickets",
+                    "holt euch",
+                    "http://",
+                    "https://",
+                    "ticketpreis",
+                    "myticket",
+                    "campingplatz",
+                )
+            ):
+                current_day = None
+                continue
+
+            parts = [p.strip(" •·-\t") for p in re.split(r"[,;|\n]+", line) if p.strip(" •·-\t")]
+            if not parts:
+                continue
+            # Guard against prose sentences accidentally captured under a day heading
+            if len(parts) == 1 and len(parts[0].split()) > 6:
+                continue
+            for part in parts:
+                if len(part) >= 2 and not re.match(r"^\d{1,2}[:.]\d{2}", part):
+                    mentions.append(
+                        ParsedBandMention(raw_name=part, source=source, day_date=current_day)
+                    )
+
+    dates_sorted = sorted(dates_found)
+    start_date = dates_sorted[0] if dates_sorted else None
+    end_date = dates_sorted[-1] if dates_sorted else None
+    return mentions, start_date, end_date
+
+
+def parse_running_order_html(
+    content_html: str,
+    target_year: int,
+    source: SourceRef,
+) -> Tuple[Optional[int], List[ParsedScheduleSlot]]:
+    """
+    Parses an official ROCKHARZ Running Order page/post.
+    Supports:
+    - HTML tables with columns (time, stage, band) or (time, band, stage)
+    - Day headings ('Mittwoch, 07.07.2027' / 'Donnerstag, 8. Juli 2027') + lines like:
+      '15:30 - 16:15 Dark Stage: BANDNAME'
+      '15:30 - 16:15 | Dark Stage | BANDNAME'
+      '00:05 - 01:05 BANDNAME (Rock Stage)'
+    """
+    lines = strip_html_to_lines(content_html)
+    detected_years = set()
+    slots: List[ParsedScheduleSlot] = []
+    current_day: Optional[str] = None
+    current_stage: Optional[str] = None
+
+    time_range_re = re.compile(
+        r"^(?P<start>\d{1,2}[:.]\d{2})\s*[-–—]\s*(?P<end>\d{1,2}[:.]\d{2})\s*(?:Uhr)?\s*(?P<rest>.+)$",
+        re.IGNORECASE,
+    )
+    stage_prefix_re = re.compile(
+        r"^(?P<stage>Dark\s*Stage|Rock\s*Stage)\s*[:|\-–—\t]\s*(?P<band>.+)$",
+        re.IGNORECASE,
+    )
+    stage_suffix_re = re.compile(
+        r"^(?P<band>.+?)\s*(?:\((?P<stage>Dark\s*Stage|Rock\s*Stage)\)|\||\t\s*(?P<stage2>Dark\s*Stage|Rock\s*Stage))$",
+        re.IGNORECASE,
+    )
+
+    for line in lines:
+        parsed_d = parse_german_date(line)
+        if parsed_d:
+            yr = int(parsed_d[:4])
+            detected_years.add(yr)
+            if yr == target_year:
+                current_day = parsed_d
+            else:
+                current_day = None
+            continue
+
+        # Standalone stage subheading
+        if line.lower() in ("dark stage", "rock stage", "darkstage", "rockstage"):
+            current_stage = normalize_stage(line)
+            continue
+
+        if current_day is None:
+            continue
+
+        m_time = time_range_re.match(line)
+        if not m_time:
+            continue
+
+        start_raw = m_time.group("start").replace(".", ":")
+        end_raw = m_time.group("end").replace(".", ":")
+        rest = m_time.group("rest").strip(" |\t:-–—")
+        if not rest:
+            continue
+
+        stage: Optional[str] = None
+        band_name: Optional[str] = None
+
+        # Tab-separated table row?
+        if "\t" in rest:
+            cells = [c.strip() for c in rest.split("\t") if c.strip()]
+            if len(cells) >= 2:
+                if normalize_stage(cells[0]) in ("Dark Stage", "Rock Stage"):
+                    stage = normalize_stage(cells[0])
+                    band_name = cells[1]
+                elif normalize_stage(cells[1]) in ("Dark Stage", "Rock Stage"):
+                    band_name = cells[0]
+                    stage = normalize_stage(cells[1])
+                else:
+                    band_name = cells[0]
+                    stage = normalize_stage(cells[1])
+            elif len(cells) == 1:
+                band_name = cells[0]
+                stage = current_stage
+        else:
+            m_pref = stage_prefix_re.match(rest)
+            m_suff = stage_suffix_re.match(rest)
+            if m_pref:
+                stage = normalize_stage(m_pref.group("stage"))
+                band_name = m_pref.group("band").strip()
+            elif m_suff:
+                stage = normalize_stage(m_suff.group("stage") or m_suff.group("stage2"))
+                band_name = m_suff.group("band").strip()
+            else:
+                band_name = rest
+                stage = current_stage
+
+        if not band_name or len(band_name) < 2:
+            continue
+
+        day_iso, start_iso, end_iso = resolve_slot_datetimes(
+            festival_day_iso=current_day,
+            start_hhmm=start_raw,
+            end_hhmm=end_raw,
+        )
+        slots.append(
+            ParsedScheduleSlot(
+                raw_name=band_name,
+                event_type="BAND",
+                day_date=day_iso,
+                start_time=start_iso,
+                end_time=end_iso,
+                stage=stage,
+                source=source,
+            )
+        )
+
+    inferred_year = max(detected_years) if detected_years else None
+    return inferred_year, slots
+
+
+def parse_signings_page_html(
+    content_html: str,
+    target_year: int,
+    source: SourceRef,
+) -> Tuple[Optional[int], List[ParsedScheduleSlot]]:
+    """
+    Parses official /infos/autogrammstunden page HTML.
+    Format observed on rockharz-festival.com:
+      <h3>Mittwoch, 01.07.2026</h3>
+      <p>15:30 GRABENSCHLAMPEN<br />17:00 HEAVYSAURUS "Dino Foto Meet & Greet"<br />...</p>
+    Only returns slots matching target_year so stale previous-year signing schedules are never imported!
+    """
+    lines = strip_html_to_lines(content_html)
+    detected_years = set()
+    slots: List[ParsedScheduleSlot] = []
+    current_day: Optional[str] = None
+
+    # Supports both "15:30 BAND" and "15:30 - 16:00 BAND"
+    signing_line_re = re.compile(
+        r"^(?P<start>\d{1,2}[:.]\d{2})(?:\s*[-–—]\s*(?P<end>\d{1,2}[:.]\d{2}))?\s*(?:Uhr)?\s+(?P<band>.+)$",
+        re.IGNORECASE,
+    )
+
+    for line in lines:
+        parsed_d = parse_german_date(line)
+        if parsed_d:
+            yr = int(parsed_d[:4])
+            detected_years.add(yr)
+            current_day = parsed_d if yr == target_year else None
+            continue
+
+        if current_day is None:
+            continue
+
+        m = signing_line_re.match(line)
+        if not m:
+            continue
+
+        start_raw = m.group("start").replace(".", ":")
+        end_raw = m.group("end").replace(".", ":") if m.group("end") else None
+        band_raw = m.group("band").strip()
+        band_clean = _SIGNING_ANNOTATION_RE.sub("", band_raw).strip()
+        band_clean = re.sub(r"\s+", " ", band_clean).strip()
+        if not band_clean or len(band_clean) < 2:
+            continue
+
+        day_iso, start_iso, end_iso = resolve_slot_datetimes(
+            festival_day_iso=current_day,
+            start_hhmm=start_raw,
+            end_hhmm=end_raw,
+            default_duration_minutes=None if end_raw else DEFAULT_SIGNING_DURATION_MINUTES,
+        )
+        slots.append(
+            ParsedScheduleSlot(
+                raw_name=band_clean,
+                event_type="SIGNING",
+                day_date=day_iso,
+                start_time=start_iso,
+                end_time=end_iso,
+                stage="Signing Area",
+                source=source,
+            )
+        )
+
+    inferred_year = max(detected_years) if detected_years else None
+    return inferred_year, slots
+
+
+def parse_cancellation_and_replacement_posts(
+    posts: List[Dict[str, Any]],
+    target_year: int,
+    fetched_at: str,
+) -> Tuple[List[ParsedCancellationProof], List[ReviewHint]]:
+    """
+    Extracts explicit cancellation & confirmed replacement notices from official news posts for target_year.
+    Ambiguous cancellation/change posts produce ReviewHints instead of guessing.
+    """
+    proofs: List[ParsedCancellationProof] = []
+    hints: List[ReviewHint] = []
+
+    cancel_keywords = ("absagen", "abgesagt", "absage", "fällt aus", "faellt aus", "muss passen", "nicht auftreten")
+    replace_keywords = ("ersatz", "ersetzt", "springt ein", "springen ein", "nachfolger", "übernimmt", "uebernimmt", "lücke", "luecke", "stattdessen")
+    change_keywords = ("änderungen in der running order", "aenderungen in der running order", "änderungen im line up", "billing-update", "zeitänderung", "spielzeit")
+
+    # Structured German extraction patterns modeled on real ROCKHARZ 2026 news posts
+    # Pattern B: "Absage: <BAND>" or "Bestätigte Absage: <BAND>"
+    pat_cancel_label = re.compile(
+        r"(?:Bestätigte\s+)?Absage\s*:\s*(?P<band>[A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)(?:\s*[\(\n.;]|$)",
+        re.IGNORECASE,
+    )
+    # Pattern A1: "... mussten/müssen/muss <BAND> ihren Auftritt/ihr Gastspiel ... absagen"
+    pat_cancel_modal = re.compile(
+        r"\b(?:mussten|müssen|muss)\s+"
+        r"(?P<band>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)\s+"
+        r"(?:ihren\s+Auftritt|ihr\s+Gastspiel|die\s+Show|das\s+Konzert|die\s+Autogrammstunde)\b"
+        r"[^.\n]{0,90}?\b(?:absagen|abgesagt)\b",
+        re.IGNORECASE,
+    )
+    # Pattern A2: "<BAND> haben/hat/mussten/müssen/muss ihr Gastspiel/ihren Auftritt ... abgesagt/absagen"
+    pat_cancel_perf = re.compile(
+        r"(?:^|[.!?\n]\s*)(?P<band>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)\s+"
+        r"(?:haben|hat|mussten|müssen|muss)\s+(?:ihren\s+Auftritt|ihr\s+Gastspiel|die\s+Show|das\s+Konzert|die\s+Autogrammstunde)\b"
+        r"[^.\n]{0,90}?\b(?:absagen|abgesagt)\b",
+        re.IGNORECASE | re.MULTILINE,
+    )
+    # Pattern A3: "<BAND> fällt aus / sagt ab"
+    pat_cancel_short = re.compile(
+        r"(?:^|[.!?\n]\s*)(?P<band>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)\s+"
+        r"(?:fällt\s+leider\s+aus|fällt\s+aus|sagt\s+leider\s+ab|sagt\s+ab)\b",
+        re.IGNORECASE | re.MULTILINE,
+    )
+    # Pattern R1: "freuen (wir) uns (sehr), <BAND> für das ROCKHARZ ... ankündigen"
+    pat_replace_announce = re.compile(
+        r"freuen\s+(?:wir\s+)?uns(?:\s+sehr)?,\s*(?P<repl>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)\s+für\s+das\s+ROCKHARZ",
+        re.IGNORECASE,
+    )
+    # Pattern R2: "Ersatz: <BAND>" / "Ersatzband: <BAND>" / "ersetzt durch <BAND>"
+    pat_replace_explicit = re.compile(
+        r"(?:(?:Ersatzband|Ersatz)\s*:\s*|ersetzt\s+durch\s+|nachgerückt\s+ist\s+|springt\s+ein\s*:\s*|übernimmt\s*:\s*)"
+        r"(?P<repl>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)(?:\s*(?:für|am|auf|in|und\s+heizen|bereichert|[.,;\n(]|$))",
+        re.IGNORECASE,
+    )
+    # Pattern R3: "Den Opener spielen ... jetzt <BAND>"
+    pat_replace_opener = re.compile(
+        r"(?:spielen|übernimmt|übernehmen)[^.\n]{0,60}?\bjetzt\s+(?P<repl>[A-ZÄÖÜ0-9][A-ZÄÖÜ0-9 '&.\-!/øåáý]{2,})\b",
+    )
+
+    year_str = str(target_year)
+
+    for post in posts:
+        title = html.unescape(post.get("title", {}).get("rendered", ""))
+        slug = str(post.get("slug", ""))
+        link = str(post.get("link", ""))
+        post_modified_gmt = post.get("modified_gmt") or post.get("date_gmt")
+        content_html = post.get("content", {}).get("rendered", "")
+        plain_lines = strip_html_to_lines(content_html)
+        full_text = f"{title}\n" + "\n".join(plain_lines)
+        lower_text = full_text.lower()
+
+        has_cancel = any(kw in lower_text for kw in cancel_keywords)
+        has_change = any(kw in lower_text for kw in change_keywords)
+        if not has_cancel and not has_change:
+            continue
+
+        # Strictly verify which festival year(s) this post concerns.
+        # Historical, multi-year, or undated cancellation posts are NEVER applied automatically.
+        post_years = {int(y) for y in re.findall(r"(?<!\d)(20\d{2})(?!\d)", f"{slug} {title} {full_text[:1200]}")}
+        if not post_years:
+            post_date = str(post.get("date_gmt", ""))
+            if has_cancel and (post_date.startswith(f"{target_year}-") or post_date.startswith(f"{target_year - 1}-")):
+                hints.append(
+                    ReviewHint(
+                        code="UNDATED_CANCELLATION_POST",
+                        severity="MANUAL_REVIEW",
+                        message=(
+                            f"Absage-Meldung ohne eindeutige Festivaljahresangabe erkannt: '{title.strip()}'. "
+                            "Wird nicht automatisch angewendet."
+                        ),
+                        source_url=link or None,
+                        details={"postId": post.get("id"), "slug": slug},
+                    )
+                )
+            continue
+
+        if target_year not in post_years:
+            continue
+
+        if len(post_years) > 1:
+            # Post references multiple festival years (e.g. historical recap mentioning 2026 + 2027) -> manual review only!
+            if has_cancel:
+                hints.append(
+                    ReviewHint(
+                        code="HISTORICAL_OR_MULTIYEAR_CANCELLATION_POST",
+                        severity="MANUAL_REVIEW",
+                        message=(
+                            f"Meldung '{title.strip()}' nennt mehrere Festivaljahre ({sorted(post_years)}). "
+                            "Absage-/Ersatzband-Angaben werden nicht automatisch angewendet."
+                        ),
+                        source_url=link or None,
+                        details={"postId": post.get("id"), "slug": slug, "years": sorted(post_years)},
+                    )
+                )
+            continue
+
+        src = SourceRef(
+            source_id=f"src_rhz_{target_year}_post_{post.get('id', slug)}",
+            source_name=f"ROCKHARZ News: {title.strip()}",
+            url=link or None,
+            fetched_at=fetched_at,
+        )
+
+        if not has_cancel:
+            # Schedule/lineup change prose post without explicit cancellation -> emit review hint
+            hints.append(
+                ReviewHint(
+                    code="NEWS_SCHEDULE_CHANGE_NOTICE",
+                    severity="MANUAL_REVIEW",
+                    message=(
+                        f"Offizielle News-Meldung zu Programmänderungen ({year_str}) erkannt: "
+                        f"'{title.strip()}'. Bitte auf konkrete Zeit-/Bühnenänderungen prüfen."
+                    ),
+                    source_url=link or None,
+                    details={"postId": post.get("id"), "slug": slug},
+                )
+            )
+            continue
+
+        is_signing_cancel = "autogrammstunde" in lower_text and "auftritt" not in lower_text and "gastspiel" not in lower_text
+        evt_type = "SIGNING" if is_signing_cancel else "BAND"
+
+        cancelled_names: List[str] = []
+        for pat in (pat_cancel_label, pat_cancel_modal, pat_cancel_perf, pat_cancel_short):
+            for m in pat.finditer(full_text):
+                raw_grp = m.group("band").strip(" ,.:;-–—")
+                # Clean leading filler words if captured
+                raw_grp = re.sub(
+                    r"^(?:leider|kurzfristig|krankheitsbedingt|aus\s+persönlichen\s+gründen|aufgrund\s+von\s+\S+)\s+",
+                    "",
+                    raw_grp,
+                    flags=re.IGNORECASE,
+                ).strip()
+                # Split "EX DEO und KATAKLYSM"
+                sub_names = [p.strip() for p in re.split(r"\s+und\s+|,\s*", raw_grp) if p.strip()]
+                for sn in sub_names:
+                    if 2 <= len(sn) <= 60 and sn.lower() not in {"die", "der", "das", "wir", "ihr", "euch", "leider"}:
+                        if sn not in cancelled_names:
+                            cancelled_names.append(sn)
+            if cancelled_names:
+                break
+
+        replacement_names: List[str] = []
+        if (
+            any(kw in lower_text for kw in replace_keywords)
+            or "ankündigen" in lower_text
+            or "jetzt " in lower_text
+        ):
+            for pat in (pat_replace_announce, pat_replace_explicit, pat_replace_opener):
+                for m in pat.finditer(full_text):
+                    raw_r = m.group("repl").strip(" ,.:;-–—")
+                    sub_r = [p.strip() for p in re.split(r"\s+und\s+|,\s*", raw_r) if p.strip()]
+                    for sr in sub_r:
+                        if 2 <= len(sr) <= 60 and sr not in replacement_names and sr not in cancelled_names:
+                            replacement_names.append(sr)
+                if replacement_names:
+                    break
+
+        if not cancelled_names:
+            hints.append(
+                ReviewHint(
+                    code="AMBIGUOUS_CANCELLATION_POST",
+                    severity="MANUAL_REVIEW",
+                    message=(
+                        f"Meldung enthält Absage-Stichwörter, aber Bandname konnte nicht eindeutig "
+                        f"extrahiert werden: '{title.strip()}'"
+                    ),
+                    source_url=link or None,
+                    details={"postId": post.get("id"), "slug": slug},
+                )
+            )
+            continue
+
+        # Pair 1:1 when counts match; if replacement count is ambiguous, do NOT auto-apply ANY replacement or guess!
+        if len(replacement_names) == len(cancelled_names):
+            for c_name, r_name in zip(cancelled_names, replacement_names):
+                proofs.append(
+                    ParsedCancellationProof(
+                        cancelled_raw_name=c_name,
+                        replacement_raw_name=r_name,
+                        evidence_excerpt=title.strip(),
+                        source=src,
+                        event_type=evt_type,
+                        post_modified_gmt=str(post_modified_gmt) if post_modified_gmt else None,
+                    )
+                )
+        elif len(replacement_names) == 0:
+            for c_name in cancelled_names:
+                proofs.append(
+                    ParsedCancellationProof(
+                        cancelled_raw_name=c_name,
+                        replacement_raw_name=None,
+                        evidence_excerpt=title.strip(),
+                        source=src,
+                        event_type=evt_type,
+                        post_modified_gmt=str(post_modified_gmt) if post_modified_gmt else None,
+                    )
+                )
+        else:
+            # Ambiguous pairing (e.g. 2 cancellations, 1 replacement) -> do NOT auto-apply ambiguous pairing; flag for manual review!
+            hints.append(
+                ReviewHint(
+                    code="AMBIGUOUS_REPLACEMENT_PAIRING",
+                    severity="MANUAL_REVIEW",
+                    message=(
+                        f"Ersatzband-Zuordnung in '{title.strip()}' ist nicht 1:1 eindeutig "
+                        f"(Absagen: {cancelled_names}, mögliche Ersatzbands: {replacement_names}). "
+                        "Wird nicht automatisch angewendet."
+                    ),
+                    source_url=link or None,
+                    details={"cancelled": cancelled_names, "replacements": replacement_names},
+                )
+            )
+
+    return proofs, hints
+
+
+def extract_festival_dates_from_abc(content_html: str, target_year: int) -> Tuple[Optional[str], Optional[str]]:
+    """Extracts startDate and endDate from Festival-ABC text like '07. bis 10. Juli 2027'."""
+    text = " ".join(strip_html_to_lines(content_html))
+    m = re.search(
+        rf"\b(\d{{1,2}})\.\s*(?:bis|–|-)\s*(\d{{1,2}})\.\s*([A-Za-zÄÖÜäöüß]+)\s+{target_year}\b",
+        text,
+        re.IGNORECASE,
+    )
+    if m:
+        d1, d2 = int(m.group(1)), int(m.group(2))
+        mo = GERMAN_MONTHS.get(m.group(3).lower())
+        if mo:
+            try:
+                return date(target_year, mo, d1).isoformat(), date(target_year, mo, d2).isoformat()
+            except ValueError:
+                return None, None
+    return None, None
+
+
+def determine_target_year(
+    explicit_year: Optional[int],
+    bands_page_year: Optional[int],
+    posts: List[Dict[str, Any]],
+    baseline_latest_year: int,
+) -> Tuple[int, str]:
+    """Determines the active festival year dynamically unless explicitly passed."""
+    if explicit_year is not None:
+        return explicit_year, "CLI-Parameter (--year)"
+
+    if bands_page_year is not None and 2020 <= bands_page_year <= 2100:
+        return bands_page_year, "Offizielle Bandübersicht (/bands)"
+
+    # Fallback: latest year mentioned in recent bandwave / Tagesaufteilung posts
+    candidate_years: List[int] = []
+    for post in posts:
+        slug = str(post.get("slug", "")).lower()
+        title = html.unescape(post.get("title", {}).get("rendered", "")).lower()
+        if any(k in slug or k in title for k in ("bandwelle", "tagesaufteilung", "running-order", "neue-bands")):
+            for y_str in re.findall(r"(?<!\d)(20\d{2})(?!\d)", f"{slug} {title}"):
+                candidate_years.append(int(y_str))
+
+    if candidate_years:
+        return max(candidate_years), "Aktuelle offizielle Band-/Tagesaufteilungs-News"
+
+    return baseline_latest_year, "Fallback auf manifest.json latestYear"
+
+
+def fetch_official_snapshot(
+    fetcher: Fetcher,
+    baseline_latest_year: int,
+    fetched_at: str,
+    explicit_year: Optional[int] = None,
+) -> OfficialSnapshot:
+    """Fetches and normalizes all official ROCKHARZ sources via structured WP REST API."""
+    sources_checked: List[Dict[str, Any]] = []
+    review_hints: List[ReviewHint] = []
+
+    # 1. Fetch official /bands page via WP REST API
+    bands_resp, bands_pages = fetcher.fetch_json(WP_BANDS_PAGE_URL)
+    if not isinstance(bands_pages, list) or not bands_pages:
+        raise StructureParseError("WP-API '/pages?slug=bands' lieferte keine Seitenliste zurück.")
+    bands_page = bands_pages[0]
+    bands_link = str(bands_page.get("link") or "https://www.rockharz-festival.com/bands")
+    bands_source = SourceRef(
+        source_id="src_rhz_official_bands_api",
+        source_name="ROCKHARZ Festival - Offizielle Bandübersicht",
+        url=bands_link,
+        fetched_at=fetched_at,
+    )
+    bands_html = str(bands_page.get("content", {}).get("rendered", ""))
+    bands_page_year, bands_page_mentions = parse_bands_page_html(bands_html, bands_source)
+    sources_checked.append({
+        "name": "Bandübersicht (/wp-json/wp/v2/pages?slug=bands)",
+        "url": bands_resp.final_url,
+        "status": bands_resp.status_code,
+        "modifiedGmt": bands_page.get("modified_gmt"),
+        "detectedYear": bands_page_year,
+        "itemsParsed": len(bands_page_mentions),
+    })
+
+    # 2. Fetch recent official news posts via WP REST API
+    posts_resp, posts_data = fetcher.fetch_json(WP_RECENT_POSTS_URL)
+    if not isinstance(posts_data, list):
+        raise StructureParseError("WP-API '/posts' lieferte keine Beitragsliste zurück.")
+    sources_checked.append({
+        "name": "Offizielle News & Ankündigungen (/wp-json/wp/v2/posts)",
+        "url": posts_resp.final_url,
+        "status": posts_resp.status_code,
+        "itemsParsed": len(posts_data),
+    })
+
+    # 3. Determine active target year dynamically (or honor manual override)
+    target_year, year_source = determine_target_year(
+        explicit_year=explicit_year,
+        bands_page_year=bands_page_year,
+        posts=posts_data,
+        baseline_latest_year=baseline_latest_year,
+    )
+
+    if bands_page_year is not None and bands_page_year != target_year:
+        review_hints.append(
+            ReviewHint(
+                code="BANDS_PAGE_YEAR_MISMATCH",
+                severity="INFO",
+                message=(
+                    f"Offizielle /bands-Seite zeigt das Jahr {bands_page_year}, "
+                    f"geprüftes Zieljahr ist {target_year}. Bandübersicht wird für {target_year} ignoriert."
+                ),
+                source_url=bands_link,
+            )
+        )
+        bands_page_mentions = []
+
+    # 4. Find Tagesaufteilung post for target_year
+    daily_split_mentions: List[ParsedBandMention] = []
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    for post in posts_data:
+        slug = str(post.get("slug", "")).lower()
+        title = html.unescape(post.get("title", {}).get("rendered", ""))
+        if "tagesaufteilung" in slug or "tagesaufteilung" in title.lower():
+            if str(target_year) in slug or str(target_year) in title:
+                post_link = str(post.get("link") or "")
+                ds_source = SourceRef(
+                    source_id=f"src_rhz_{target_year}_daily_split",
+                    source_name=f"ROCKHARZ Festival - Tagesaufteilung {target_year}",
+                    url=post_link or None,
+                    fetched_at=fetched_at,
+                )
+                daily_split_mentions, start_date, end_date = parse_daily_split_html(
+                    str(post.get("content", {}).get("rendered", "")),
+                    target_year=target_year,
+                    source=ds_source,
+                )
+                sources_checked.append({
+                    "name": f"Tagesaufteilung {target_year} (Post #{post.get('id')})",
+                    "url": post_link,
+                    "status": 200,
+                    "modifiedGmt": post.get("modified_gmt"),
+                    "itemsParsed": len(daily_split_mentions),
+                })
+                break
+
+    # 5. Fetch Festival-ABC for festival dates if still missing
+    try:
+        abc_resp, abc_pages = fetcher.fetch_json(WP_FESTIVAL_ABC_PAGE_URL)
+        if isinstance(abc_pages, list) and abc_pages:
+            abc_page = abc_pages[0]
+            abc_start, abc_end = extract_festival_dates_from_abc(
+                str(abc_page.get("content", {}).get("rendered", "")),
+                target_year=target_year,
+            )
+            start_date = start_date or abc_start
+            end_date = end_date or abc_end
+            sources_checked.append({
+                "name": "Festival-ABC (/wp-json/wp/v2/pages?slug=festival-abc)",
+                "url": abc_resp.final_url,
+                "status": abc_resp.status_code,
+                "modifiedGmt": abc_page.get("modified_gmt"),
+                "datesExtracted": [abc_start, abc_end],
+            })
+    except FetchError as exc:
+        review_hints.append(
+            ReviewHint(
+                code="OPTIONAL_SOURCE_UNAVAILABLE",
+                severity="INFO",
+                message=f"Optionale Quelle Festival-ABC nicht abrufbar: {exc}",
+                source_url=WP_FESTIVAL_ABC_PAGE_URL,
+            )
+        )
+
+    # 6. Check Running Order page/posts for target_year
+    running_order_available = False
+    running_order_slots: List[ParsedScheduleSlot] = []
+    try:
+        ro_resp, ro_pages = fetcher.fetch_json(WP_RUNNING_ORDER_PAGES_SEARCH_URL)
+        sources_checked.append({
+            "name": "Running-Order-Seitensuche (/wp-json/wp/v2/pages?search=running-order)",
+            "url": ro_resp.final_url,
+            "status": ro_resp.status_code,
+            "itemsParsed": len(ro_pages) if isinstance(ro_pages, list) else 0,
+        })
+        if isinstance(ro_pages, list):
+            for page in ro_pages:
+                p_slug = str(page.get("slug", "")).lower()
+                p_title = html.unescape(page.get("title", {}).get("rendered", ""))
+                if "running" not in p_slug and "running" not in p_title.lower():
+                    continue
+                p_link = str(page.get("link") or "")
+                ro_src = SourceRef(
+                    source_id=f"src_rhz_{target_year}_running_order",
+                    source_name=f"ROCKHARZ Festival - Running Order {target_year}",
+                    url=p_link or None,
+                    fetched_at=fetched_at,
+                )
+                ro_year, slots = parse_running_order_html(
+                    str(page.get("content", {}).get("rendered", "")),
+                    target_year=target_year,
+                    source=ro_src,
+                )
+                if ro_year == target_year and slots:
+                    running_order_available = True
+                    running_order_slots = slots
+                    sources_checked.append({
+                        "name": f"Running Order {target_year} ({p_slug})",
+                        "url": p_link,
+                        "status": 200,
+                        "modifiedGmt": page.get("modified_gmt"),
+                        "itemsParsed": len(slots),
+                    })
+                    break
+    except FetchError as exc:
+        review_hints.append(
+            ReviewHint(
+                code="RUNNING_ORDER_SEARCH_UNAVAILABLE",
+                severity="INFO",
+                message=f"Running-Order-Suche nicht erreichbar: {exc}",
+                source_url=WP_RUNNING_ORDER_PAGES_SEARCH_URL,
+            )
+        )
+
+    # Also check if a Running Order post for target_year contains schedule slots directly
+    if not running_order_available:
+        for post in posts_data:
+            p_slug = str(post.get("slug", "")).lower()
+            p_title = html.unescape(post.get("title", {}).get("rendered", ""))
+            if "running-order" in p_slug or "running order" in p_title.lower():
+                if str(target_year) in p_slug or str(target_year) in p_title:
+                    p_link = str(post.get("link") or "")
+                    ro_src = SourceRef(
+                        source_id=f"src_rhz_{target_year}_running_order_post",
+                        source_name=f"ROCKHARZ Festival - Running Order {target_year}",
+                        url=p_link or None,
+                        fetched_at=fetched_at,
+                    )
+                    ro_year, slots = parse_running_order_html(
+                        str(post.get("content", {}).get("rendered", "")),
+                        target_year=target_year,
+                        source=ro_src,
+                    )
+                    if ro_year == target_year and slots:
+                        running_order_available = True
+                        running_order_slots = slots
+                        break
+
+    if not running_order_available:
+        review_hints.append(
+            ReviewHint(
+                code="RUNNING_ORDER_NOT_PUBLISHED",
+                severity="INFO",
+                message=(
+                    f"Running Order für ROCKHARZ {target_year} ist noch nicht veröffentlicht. "
+                    "Es werden keine künstlichen Auftrittszeiten oder Bühnen erzeugt."
+                ),
+            )
+        )
+
+    # 7. Fetch Autogrammstunden page
+    signings_available = False
+    signing_slots: List[ParsedScheduleSlot] = []
+    try:
+        sig_resp, sig_pages = fetcher.fetch_json(WP_SIGNINGS_PAGE_URL)
+        if isinstance(sig_pages, list) and sig_pages:
+            sig_page = sig_pages[0]
+            sig_link = str(sig_page.get("link") or "https://www.rockharz-festival.com/infos/autogrammstunden")
+            sig_src = SourceRef(
+                source_id=f"src_rhz_{target_year}_signings",
+                source_name=f"ROCKHARZ Festival - Autogrammstunden {target_year}",
+                url=sig_link,
+                fetched_at=fetched_at,
+            )
+            sig_year, sig_slots = parse_signings_page_html(
+                str(sig_page.get("content", {}).get("rendered", "")),
+                target_year=target_year,
+                source=sig_src,
+            )
+            sources_checked.append({
+                "name": "Autogrammstunden (/wp-json/wp/v2/pages?slug=autogrammstunden)",
+                "url": sig_resp.final_url,
+                "status": sig_resp.status_code,
+                "modifiedGmt": sig_page.get("modified_gmt"),
+                "detectedYear": sig_year,
+                "itemsParsed": len(sig_slots),
+            })
+            if sig_year == target_year and sig_slots:
+                signings_available = True
+                signing_slots = sig_slots
+            else:
+                review_hints.append(
+                    ReviewHint(
+                        code="SIGNINGS_NOT_PUBLISHED_FOR_YEAR",
+                        severity="INFO",
+                        message=(
+                            f"Autogrammstunden-Seite enthält aktuell Daten für {sig_year or 'unbekanntes Jahr'} "
+                            f"(noch nicht für {target_year} veröffentlicht)."
+                        ),
+                        source_url=sig_link,
+                    )
+                )
+    except FetchError as exc:
+        review_hints.append(
+            ReviewHint(
+                code="SIGNINGS_SOURCE_UNAVAILABLE",
+                severity="INFO",
+                message=f"Autogrammstunden-Seite nicht erreichbar: {exc}",
+                source_url=WP_SIGNINGS_PAGE_URL,
+            )
+        )
+
+    # 8. Parse explicit cancellations & replacement announcements from news posts
+    cancellations, post_hints = parse_cancellation_and_replacement_posts(
+        posts=posts_data,
+        target_year=target_year,
+        fetched_at=fetched_at,
+    )
+    review_hints.extend(post_hints)
+
+    return OfficialSnapshot(
+        target_year=target_year,
+        year_source=year_source,
+        fetched_at=fetched_at,
+        start_date=start_date,
+        end_date=end_date,
+        bands_page_bands=bands_page_mentions,
+        daily_split_bands=daily_split_mentions,
+        running_order_available=running_order_available,
+        running_order_slots=running_order_slots,
+        signings_available=signings_available,
+        signing_slots=signing_slots,
+        cancellations=cancellations,
+        sources_checked=sources_checked,
+        review_hints=review_hints,
+    )

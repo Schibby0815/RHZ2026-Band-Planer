@@ -6,9 +6,9 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ## 1. Aktueller Projektstand
 
-- **Entwicklungsphase:** `Phase 06 – Jahresdesigns und Theme-Editor` (Vollständig abgeschlossen)
-- **App-Version (`versionName`):** `1.4.0-alpha.7`
-- **Build-Nummer (`versionCode`):** `21`
+- **Entwicklungsphase:** `Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker & Absicherung` (Vollständig abgeschlossen – abgesicherte Dry-Run- & Kandidaten-Pipeline)
+- **App-Version (`versionName`):** `1.4.0-alpha.8`
+- **Build-Nummer (`versionCode`):** `22`
 - **Git-Branch:** `feature/festival-years-dynamic-data`
 - **Letzter stabiler Tag:** `v1.3.0-beta.2` (historisch unverändert)
 
@@ -16,7 +16,12 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ## 2. Status der Entwicklungsaufgaben
 
-### Abgeschlossene Aufgaben (Phase 01 bis Phase 06)
+### Abgeschlossene Aufgaben (Phase 01 bis Phase 07A)
+- [x] **Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker & Absicherung (`1.4.0-alpha.8` / `versionCode = 22`):**
+  - **Quellenanalyse (`docs/DATENQUELLEN_ROCKHARZ.md`):** Reale Struktur von `https://www.rockharz-festival.com/`, `robots.txt` und Impressum (Stand 10.12.2026) untersucht; Nutzung öffentlicher WP REST API v2 Endpunkte (`/wp-json/wp/v2/pages`, `/wp-json/wp/v2/posts`), reale Schreibvarianten (`HANDGEMENG`, `IGELS VS. SHARK`, `SETYOURSAILS`, `SKALD`, `STORMSEEKER`, `DARTAGNAN`) und technische Grenzen dokumentiert.
+  - **Plattformübergreifendes Prüfscript & Phase-07A-Härtung (`scripts/check_rockharz_data.py` & `scripts/rockharz_checker/`):** Pure Python-Standardbibliothek (Python-3.12-AST-geprüft); sichere Bandidentität (`VERIFIED_OFFICIAL_ALIASES` für `IGELS VS. SHARK`, `SequenceMatcher`-Ähnlichkeit und mehrdeutige Aliase nur als `MANUAL_REVIEW`-Vorschläge ohne automatische Änderung); Blockierung undatierter, historischer/mehrjähriger, mehrdeutiger und widersprüchlicher Absagemeldungen; `publishedAt = null` auf unveröffentlichten Kandidaten, Erhalt des ursprünglichen `detectedAt` bei wiederholter Erkennung sowie Erkennung isolierter Festivaldaten-/Programmstatus-Änderungen; vollständige Baseline-Validierung vor Verarbeitung, Pfad-/Asset-/Symlink-Schutz und automatische Bereinigung alter Kandidaten bei Fehlerläufen; HTTPS-/Host-/Redirect-/robots.txt-/5-MB-Schutz; strikter ID-, Profil-, Korrektur- und Archivschutz.
+  - **GitHub Actions & korrigiertes Sicherheitskonzept (`.github/workflows/rockharz-data-check.yml`, `docs/GITHUB_ACTIONS_EINRICHTUNG.md`):** Minimaler stündlicher Dry-Run-Workflow (`cron: "17 * * * *"`, `workflow_dispatch`, `contents: read`, keine Android-Builds, keine Secrets, `concurrency`, `timeout-minutes: 5`, `retention-days: 7`, alle Actions auf verifizierte Commit-SHAs gepinnt + `persist-credentials: false`); korrigierte Hinweise (`workflow_dispatch` benötigt `master`, zustandslose Actions-Läufe bis Phase 08) sowie korrigiertes Phase-08-Signaturmodell mit vollständig signiertem Paketindex über `manifest.json`, `bands.json`, `id_registry.json`, `themes.json`, `changelog.json` und alle Jahresdateien.
+  - **Tests & Verifikation:** **26/26 Python-Unit- & Regressionstests** inkl. eingechecktem Beispielszenario (`scripts/tests/fixtures/sample_change_scenario/`); echter Live-Dry-Run gegen `rockharz-festival.com` (`NO_CHANGES`, 50/50 Bands 2027, `VERIFIED_ALIAS_MATCHED`); **542 passed Kotlin-Unit-Tests** (544 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed in 41 XML-Suites inkl. `Phase07DataCheckerCompatibilityTest.kt` mit `publishedAt == null`-Prüfung); **16/16 Android-Instrumentierungstests** auf `emulator-5554`; alle **4 APK-Builds** erfolgreich; **0 Änderungen** an den 15 gebündelten Asset-Dateien.
 - [x] **Phase 06 – Jahresdesigns und Theme-Editor (`1.4.0-alpha.7` / `versionCode = 21`):**
   - **Qualitätsvorarbeiten:** Abgesicherte Interim-Favoritenmigration für 2025/2026/2027 mit geprüftem `.commit()` und Speichersperre (`FestivalRepositoryManager`); strikte `bandId`-Bindung bei Spotify-Links (`SpotifyHelper`); durchgängige `Clock`-Injektion; einheitliche Festivaltagesgrenze `06:00 Uhr`; Auslagerung von Bild-/Speicher-/Alarmoperationen auf `Dispatchers.IO`; Herkunftsflaggen gemäß Nutzervorgabe ausschließlich in `BandDetailDialog`.
   - **Dynamisches Theme-System:** Weiterverwendung von `ColorSet`, `ThemePreset`, `UserThemeSettings`, `UserThemeSettingsSerializer`, `ThemeValidator` ergänzt um `ThemeSettingsManager` & `FestivalThemeCatalog`. Vollständige Ableitung aller UI-Oberflächenfarben inklusive Status- und Navigationsleiste aus dem aktiven Theme.
@@ -51,14 +56,13 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
   - ID-Register, Alarm-ID-Registratur, Legacy-Seed, Schema-Validierung, WCAG-Contrast, Paritätsprüfungen.
 
 ### Nächster konkreter Entwicklungsschritt
-- **Phase 07:** Automatischer Datenchecker & GitHub Pipeline.
+- **Phase 08:** Signierte Online-Datenpaket-Veröffentlichung (GitHub Pages + Ed25519), Online-Versionsprüfung beim App-Start, Änderungsbanner und Änderungshistorie.
 
 ---
 
 ## 3. Dokumentierte offene Punkte & Sicherheitsprüfung
 - **Datenschutzprüfung:** 100 % konform. Keine personenbezogenen Pfade, Gerätekennungen, Zugangsdaten oder privaten E-Mail-Adressen in Quellcode, Assets oder Dokumenten.
-- **Automatischer Datenchecker (Phase 07):** GitHub-Actions-Pipeline und automatische Quellenerfassung stehen noch aus.
-- **Dynamische Datenupdates (Phase 08):** Online-Versionsprüfung beim App-Start, Änderungsbanner und interaktive Änderungshistorie stehen noch aus.
+- **Dynamische Datenupdates & Signierung (Phase 08):** Kryptografische Ed25519-Signierung veröffentlichter Datenpakete, GitHub-Pages-Auslieferung, Online-Versionsprüfung beim App-Start, Änderungsbanner und interaktive Änderungshistorie stehen noch aus.
 - **Dynamische Alarmplanung (Phase 09):** Automatische Alarm-Nachführung bei Zeitverschiebungen/Absagen und Schutz vor Band-Austausch stehen noch aus.
 - **Vollständige Bandrecherche:** Ergänzung noch ausstehender Bandprofile, Quellenverifikationen (2025/2026/2027) sowie offener Running-Order-Zeiten für 2027 sobald veröffentlicht.
 - **Verifizierte Spotify-Links:** Verifizierung noch offener bzw. fehlender Spotify-Künstler-IDs für einzelne Bands aus 2025/2026/2027 (bis zur eindeutigen Verifikation greift sicher die Spotify-Suche über `SpotifyHelper`).

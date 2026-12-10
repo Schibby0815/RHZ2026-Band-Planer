@@ -1,0 +1,80 @@
+name: ROCKHARZ Data Checker (Dry-Run)
+
+# Hinweis (Phase 07 / 07A):
+# - Sowohl zeitgesteuerte Workflows ('schedule') als auch manuelle Ausführungen
+#   ('workflow_dispatch') erfordern bei GitHub zunächst, dass die Workflow-Datei
+#   auf dem Standardbranch ('master') vorhanden ist.
+# - Erst nach Merge in 'master' erscheint der Workflow unter Actions und läuft
+#   stündlich (auf 'master') sowie manuell via 'workflow_dispatch' (auf 'master'
+#   oder wählbaren Branches).
+# - Alle GitHub Actions sind auf verifizierte Commit-SHAs gepinnt; 'persist-credentials'
+#   ist explizit deaktiviert.
+# - In Phase 07/07A erfolgen ausschließlich zustandslose Dry-Runs und
+#   Kandidatenerzeugung als Workflow-Artefakt (keine automatische Veröffentlichung,
+#   kein Push, keine Secrets).
+
+on:
+  schedule:
+    # Ungefähr stündliche Prüfung zur Minute 17 (vermeidet die volle Stunde)
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Optionales Festivaljahr (leer = dynamisch ermitteln)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rockharz-data-checker
+  cancel-in-progress: false
+
+jobs:
+  check-official-data:
+    name: Offizielle ROCKHARZ-Daten prüfen (Dry-Run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Repository auschecken (flach, ohne gespeicherte Zugangsdaten, ohne Android-Toolchain)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Python 3.12 bereitstellen (reine Standardbibliothek, kein pip install)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Automatisierte Datenchecker-Tests ausführen
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
+      - name: Schonenden Dry-Run gegen offizielle ROCKHARZ-Quellen ausführen
+        env:
+          INPUT_YEAR: ${{ inputs.year }}
+        run: |
+          ARGS="--baseline-dir app/src/main/assets --schema-dir app/src/main/resources/schema --output-dir build/rockharz-checker --dry-run"
+          if [ -n "$INPUT_YEAR" ]; then
+            case "$INPUT_YEAR" in
+              20[2-9][0-9]) ARGS="$ARGS --year $INPUT_YEAR" ;;
+              *) echo "Ungültiges Jahr: $INPUT_YEAR" >&2; exit 2 ;;
+            esac
+          fi
+          python3 scripts/check_rockharz_data.py $ARGS
+
+      - name: Prüfbericht in GitHub Step Summary ausgeben
+        if: always() && hashFiles('build/rockharz-checker/change_report.md') != ''
+        run: cat build/rockharz-checker/change_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prüfbericht und optionalen Datenpaket-Kandidaten als Artefakt sichern
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rockharz-checker-report-${{ github.run_id }}
+          path: build/rockharz-checker/
+          retention-days: 7
+          if-no-files-found: warn
