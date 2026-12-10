@@ -14,8 +14,8 @@ android {
         applicationId = "com.rhz2026bandplaner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "1.4.0-alpha.5"
+        versionCode = 20
+        versionName = "1.4.0-alpha.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,6 +37,12 @@ android {
             matchingFallbacks += listOf("debug")
         }
     }
+    testOptions {
+        unitTests.all {
+            it.systemProperty("rhz.enable.asset.generation", System.getProperty("rhz.enable.asset.generation") ?: "false")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11

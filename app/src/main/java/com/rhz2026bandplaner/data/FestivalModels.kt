@@ -18,6 +18,14 @@ data class FestivalBand(
     val countryName: String = "",
     val genre: String = "",
     val foundedYear: String = "",
+    val subgenres: List<String> = emptyList(),
+    val description: String = "",
+    val trivia: String = "",
+    val spotifyUrl: String = "",
+    val spotifyId: String = "",
+    val logoUrl: String = "",
+    val images: List<BandImage> = emptyList(),
+    val bandId: String = "",
 ) {
     val formattedTime: String
         get() = if (startTime != null && endTime != null) {

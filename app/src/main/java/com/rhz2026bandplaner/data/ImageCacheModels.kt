@@ -1,5 +1,14 @@
 package com.rhz2026bandplaner.data
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.security.MessageDigest
 
 enum class CacheStatus {
@@ -23,14 +32,6 @@ data class ImageCacheEntry(
 
 /**
  * UI-unabhängiger Generator für sichere, kollisionsfreie Offline-Cache-Schlüssel.
- *
- * Eigenschaften:
- * - Der Hash wird aus einer eindeutigen, nicht mehrdeutigen NUL-Trennzeichen-Kombination der ursprünglichen Eingabewerte
- *   (bandId, imageId, sourceUrl, contentChecksum) ohne unzulässige Vereinheitlichung der Groß/Kleinschreibung berechnet.
- * - Dadurch erzeugen selbst ähnlich klingende IDs wie 'band_a-b' vs 'band_a_b' oder 'Band_A' vs 'band_a' garantiert unterschiedliche Schlüssel.
- * - Längenbegrenzung der Namenspräfixe schützt das Dateisystem vor Überläufen bei extrem langen IDs.
- * - Hinweis zu Inhaltsänderungen: Wenn 'contentChecksum' null ist, können Veränderungen des Bildinhalts bei unveränderter
- *   Quell-URL erst durch einen späteren HTTP-Abruf erkannt werden.
  */
 object ImageCacheKeyGenerator {
 
@@ -55,12 +56,10 @@ object ImageCacheKeyGenerator {
         require(MediaValidator.isSecureUrl(sourceUrl)) { "Unsichere oder ungültige Quell-URL: '$sourceUrl'" }
         require(MediaValidator.isValidChecksum(contentChecksum)) { "Ungültiges SHA-256-Prüfsummenformat: '$contentChecksum'" }
 
-        // Eindeutige, längencodierte String-Kombination mit NUL-Trennzeichen
         val cleanChecksum = contentChecksum?.trim()?.lowercase() ?: ""
         val payload = "${bandId.length}:$bandId\u0000${imageId.length}:$imageId\u0000${sourceUrl.length}:$sourceUrl\u0000${cleanChecksum.length}:$cleanChecksum"
         val fullSha256 = computeSha256Hex(payload)
 
-        // Dateisystemtauglicher Präfix und vollständiger 64-stelliger SHA-256-Hash
         val cleanBand = bandId.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(20)
         val cleanImage = imageId.replace(Regex("[^a-zA-Z0-9_-]"), "_").take(20)
 
@@ -87,5 +86,139 @@ object ImageCacheKeyGenerator {
             lastFetchedAtEpochMilli = lastFetchedAtEpochMilli,
             availabilityStatus = availabilityStatus
         )
+    }
+}
+
+/**
+ * Begrenzter Offline-Bildcache mit LRU-Arbeitsspeicher (Byte-basiert), Abmessungs-Begrenzung, Dateigrößenbeschränkung und Gesamtgrößenlimit.
+ */
+object ImageCacheManager {
+    const val MAX_MEMORY_BYTES = 10 * 1024 * 1024 // 10 MB Arbeitsspeicher-Limit
+    const val MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024L // 2 MB Einzeldateilimit
+    const val MAX_TOTAL_CACHE_BYTES = 10 * 1024 * 1024L // 10 MB Gesamt-Diskcache-Limit
+    const val MAX_IMAGE_DIMENSION = 2048 // Maximale Kantenlänge in Pixeln
+
+    private val memoryCache = object : LruCache<String, Bitmap>(MAX_MEMORY_BYTES) {
+        override fun sizeOf(key: String, bitmap: Bitmap): Int {
+            return bitmap.byteCount
+        }
+    }
+
+    fun getCachedBitmap(context: Context, cacheKey: String): Bitmap? {
+        val cachedInMemory = memoryCache.get(cacheKey)
+        if (cachedInMemory != null && !cachedInMemory.isRecycled) return cachedInMemory
+
+        val cacheDir = File(context.cacheDir, "band_image_cache")
+        val cacheFile = File(cacheDir, "$cacheKey.png")
+        if (cacheFile.exists() && cacheFile.length() in 1..MAX_SINGLE_FILE_BYTES) {
+            val bitmap = BitmapFactory.decodeFile(cacheFile.absolutePath)
+            if (bitmap != null) {
+                val boundedBmp = ensureMaxDimensions(bitmap)
+                memoryCache.put(cacheKey, boundedBmp)
+                return boundedBmp
+            }
+        }
+        return null
+    }
+
+    fun ensureMaxDimensions(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width <= MAX_IMAGE_DIMENSION && height <= MAX_IMAGE_DIMENSION) {
+            return bitmap
+        }
+        val aspectRatio = width.toFloat() / height.toFloat()
+        val targetWidth: Int
+        val targetHeight: Int
+        if (width > height) {
+            targetWidth = MAX_IMAGE_DIMENSION
+            targetHeight = (MAX_IMAGE_DIMENSION / aspectRatio).toInt().coerceAtLeast(1)
+        } else {
+            targetHeight = MAX_IMAGE_DIMENSION
+            targetWidth = (MAX_IMAGE_DIMENSION * aspectRatio).toInt().coerceAtLeast(1)
+        }
+        return Bitmap.createScaledBitmap(bitmap, targetWidth, targetHeight, true)
+    }
+
+    fun enforceCacheLimits(cacheDir: File) {
+        if (!cacheDir.exists()) return
+        val files = cacheDir.listFiles() ?: return
+        var totalSize = files.sumOf { it.length() }
+
+        if (totalSize > MAX_TOTAL_CACHE_BYTES) {
+            val sortedFiles = files.sortedBy { it.lastModified() }
+            for (f in sortedFiles) {
+                if (totalSize <= MAX_TOTAL_CACHE_BYTES) break
+                val size = f.length()
+                if (f.delete()) {
+                    totalSize -= size
+                }
+            }
+        }
+    }
+
+    fun storeBitmapInCache(context: Context, cacheKey: String, rawBitmap: Bitmap): Boolean {
+        val bitmap = ensureMaxDimensions(rawBitmap)
+        val baos = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+        val bytes = baos.toByteArray()
+
+        if (bytes.size > MAX_SINGLE_FILE_BYTES) {
+            return false // Einzeldateilimit überschritten
+        }
+
+        memoryCache.put(cacheKey, bitmap)
+        val cacheDir = File(context.cacheDir, "band_image_cache")
+        cacheDir.mkdirs()
+
+        enforceCacheLimits(cacheDir)
+
+        val cacheFile = File(cacheDir, "$cacheKey.png")
+        return try {
+            FileOutputStream(cacheFile).use { out ->
+                out.write(bytes)
+            }
+            enforceCacheLimits(cacheDir)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun clearCacheForTesting(context: Context) {
+        memoryCache.evictAll()
+        val cacheDir = File(context.cacheDir, "band_image_cache")
+        if (cacheDir.exists()) {
+            cacheDir.deleteRecursively()
+        }
+    }
+
+    fun getOrLoadBandImageBitmap(context: Context, band: FestivalBand): ImageBitmap? {
+        val bandProfileId = band.bandId.ifBlank { band.id }
+
+        // 1. Suche nach freigegebenen Bildern
+        val approvedImg = band.images.find { MediaValidator.isLicenseInfoComplete(it.license) && it.isApproved }
+        if (approvedImg != null && MediaValidator.isSecureUrl(approvedImg.url)) {
+            val cacheKey = ImageCacheKeyGenerator.generateCacheKey(bandProfileId, approvedImg.imageId, approvedImg.url, approvedImg.checksum)
+            val cachedBmp = getCachedBitmap(context, cacheKey)
+            if (cachedBmp != null) return cachedBmp.asImageBitmap()
+        }
+
+        // 2. Prüfe auf isoliertes Testbild in der Archiv-Testvariante / Drawables
+        val resName = "test_band_" + bandProfileId.replace("band_", "").replace("-", "_")
+        val resId = context.resources.getIdentifier(resName, "drawable", context.packageName)
+        if (resId != 0) {
+            val cacheKey = "res_$resName"
+            val cached = getCachedBitmap(context, cacheKey)
+            if (cached != null) return cached.asImageBitmap()
+
+            val bmp = BitmapFactory.decodeResource(context.resources, resId)
+            if (bmp != null) {
+                storeBitmapInCache(context, cacheKey, bmp)
+                return bmp.asImageBitmap()
+            }
+        }
+
+        return null
     }
 }

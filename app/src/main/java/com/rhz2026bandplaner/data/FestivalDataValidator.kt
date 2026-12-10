@@ -563,6 +563,28 @@ object FavoritesMigrationHelper {
         )
     )
 
+    val INTERIM_ID_MIGRATION_MAP: Map<String, String> = Collections.unmodifiableMap(
+        mapOf(
+            "band_t_r" to "band_tyr",
+            "evt_rhz_2025_band_t_r_live_1" to "evt_rhz_2025_band_tyr_live_1",
+            "evt_rhz_2026_band_t_r_live_1" to "evt_rhz_2026_band_tyr_live_1",
+            "evt_rhz_2027_band_t_r_live_1" to "evt_rhz_2027_band_tyr_live_1",
+
+            "band_handgemeng" to "band_h_ndgemeng",
+            "evt_rhz_2027_band_handgemeng_live_1" to "evt_rhz_2027_band_h_ndgemeng_live_1",
+
+            "band_setyoursails" to "band_sety_ursails",
+            "evt_rhz_2027_band_setyoursails_live_1" to "evt_rhz_2027_band_sety_ursails_live_1",
+
+            "band_skald" to "band_sk_ld",
+            "evt_rhz_2027_band_skald_live_1" to "evt_rhz_2027_band_sk_ld_live_1"
+        )
+    )
+
+    fun migrateInterimId(id: String): String {
+        return INTERIM_ID_MIGRATION_MAP[id] ?: id
+    }
+
     fun validateMappingEntries(entries: List<MappingValidationEntry>): List<String> {
         val issues = mutableListOf<String>()
         val legacySeen = mutableSetOf<String>()
@@ -739,7 +761,8 @@ object FavoritesMigrationHelper {
         val conflicts = mutableListOf<String>()
         val conflictCandidatesMap = mutableMapOf<String, List<String>>()
 
-        for (legacyId in legacyFavoriteIds) {
+        for (rawId in legacyFavoriteIds) {
+            val legacyId = migrateInterimId(rawId)
             if (!isKnown2026Origin && HISTORICAL_CONFLICT_IDS.contains(legacyId)) {
                 conflicts.add(legacyId)
                 HISTORICAL_CONFLICT_CANDIDATES[legacyId]?.let { candidates ->
@@ -793,7 +816,8 @@ object FavoritesMigrationHelper {
         val conflicts = mutableListOf<String>()
         val conflictCandidatesMap = mutableMapOf<String, List<String>>()
 
-        for (legacyId in legacyFavoriteIds) {
+        for (rawId in legacyFavoriteIds) {
+            val legacyId = migrateInterimId(rawId)
             if (!isKnown2026Origin && HISTORICAL_CONFLICT_IDS.contains(legacyId)) {
                 conflicts.add(legacyId)
                 HISTORICAL_CONFLICT_CANDIDATES[legacyId]?.let { candidates ->

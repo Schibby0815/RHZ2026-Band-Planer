@@ -124,6 +124,14 @@ object FestivalRepositoryManager {
                         countryName = band.country ?: "",
                         genre = band.genre ?: "",
                         foundedYear = band.foundedYear?.toString() ?: "",
+                        subgenres = band.subgenres,
+                        description = band.description ?: "",
+                        trivia = band.trivia ?: "",
+                        spotifyUrl = band.spotifyUrl ?: "",
+                        spotifyId = band.spotifyId ?: "",
+                        logoUrl = band.logoUrl ?: "",
+                        images = band.images,
+                        bandId = band.bandId,
                     )
                 }
 
@@ -137,7 +145,13 @@ object FestivalRepositoryManager {
                     } else {
                         val favKey = getFavoriteKeyForYear(chosenYear)
                         val favSet = prefs.getStringSet(favKey, emptySet()) ?: emptySet()
-                        MigrationInfo(favoriteIds = favSet, conflictIds = emptySet(), unknownIds = emptySet(), isSuccess = true)
+                        val resolvedFavSet = favSet.map { FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
+                        if (resolvedFavSet != favSet) {
+                            try {
+                                prefs.edit().putStringSet(favKey, resolvedFavSet).apply()
+                            } catch (_: Exception) {}
+                        }
+                        MigrationInfo(favoriteIds = resolvedFavSet, conflictIds = emptySet(), unknownIds = emptySet(), isSuccess = true)
                     }
                 }
 
@@ -331,10 +345,11 @@ object FestivalRepositoryManager {
         val hasExisting2026Favs = prefs.contains(KEY_FAVORITE_BANDS_2026)
 
         val migratedSet = if (hasExisting2026Favs) {
-            existingFavs2026.filterNot { it.startsWith("debug_") }.toSet()
+            existingFavs2026.filterNot { it.startsWith("debug_") }.map { FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
         } else {
             (migrationResult.migratedFavoriteIds.toSet() + existingFavs2026)
                 .filterNot { it.startsWith("debug_") }
+                .map { FavoritesMigrationHelper.migrateInterimId(it) }
                 .toSet()
         }
 

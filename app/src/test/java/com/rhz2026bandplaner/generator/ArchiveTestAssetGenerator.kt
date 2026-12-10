@@ -28,23 +28,41 @@ class ArchiveTestAssetGenerator {
     fun generateArchiveTestAssets() {
         val isExplicitlyAllowed = System.getProperty("rhz.enable.asset.generation") == "true"
         val triggerFile = listOf(
+            File("src/test/resources/trigger_archive_asset_generation.txt"),
+            File("app/src/test/resources/trigger_archive_asset_generation.txt"),
+            File("trigger_archive_asset_generation.txt"),
+            File("app/trigger_archive_asset_generation.txt"),
+            File("../trigger_archive_asset_generation.txt"),
             File("build/tmp/trigger_archive_asset_generation.txt"),
             File("../build/tmp/trigger_archive_asset_generation.txt"),
-            File("app/build/tmp/trigger_archive_asset_generation.txt")
+            File("app/build/tmp/trigger_archive_asset_generation.txt"),
+            File("../app/build/tmp/trigger_archive_asset_generation.txt")
         ).find { it.exists() }
 
-        if (!isExplicitlyAllowed || triggerFile == null) {
-            println("Skipping archive test asset generation because system property 'rhz.enable.asset.generation=true' or trigger file is missing.")
+        if (!isExplicitlyAllowed && triggerFile == null) {
+            println("Skipping archive test asset generation because neither system property 'rhz.enable.asset.generation=true' nor trigger file is present.")
             return
         }
 
-        // Trigger vor der Generierung zuverlässig verbrauchen
+        if (isExplicitlyAllowed && triggerFile == null) {
+            throw IllegalStateException("Archiv-Asset-Generierung wurde per System-Property '-Drhz.enable.asset.generation=true' angefordert, aber die Triggerdatei 'trigger_archive_asset_generation.txt' wurde auf der Festplatte nicht gefunden!")
+        }
+
+        if (triggerFile != null && !isExplicitlyAllowed) {
+            throw IllegalStateException("Triggerdatei 'trigger_archive_asset_generation.txt' ist vorhanden, aber die System-Property '-Drhz.enable.asset.generation=true' fehlt im Gradle-Testprozess!")
+        }
+
+        checkNotNull(triggerFile)
         if (!triggerFile.delete()) {
             throw IllegalStateException("Löschen der Triggerdatei '${triggerFile.absolutePath}' fehlgeschlagen. Generierung wird abgebrochen.")
         }
 
         val fileMap = mutableMapOf<String, ByteArray>()
-        val mainAssetsDir = File("src/main/assets")
+        val mainAssetsDir = listOf(
+            File("src/main/assets"),
+            File("app/src/main/assets")
+        ).find { it.exists() } ?: File("src/main/assets")
+
         mainAssetsDir.walkTopDown().filter { it.isFile }.forEach { file ->
             val relPath = file.relativeTo(mainAssetsDir).path.replace('\\', '/')
             fileMap[relPath] = file.readBytes()
@@ -60,7 +78,7 @@ class ArchiveTestAssetGenerator {
         val rawConcerts = listOf(
             // Wednesday 02.07.2025
             EventSpec("2025-07-02", "15:30", "16:05", "D", "Excrementory Grindfuckers", EventType.BAND),
-            EventSpec("2025-07-02", "16:10", "16:45", "R", "Tyr", EventType.BAND),
+            EventSpec("2025-07-02", "16:10", "16:45", "R", "Týr", EventType.BAND),
             EventSpec("2025-07-02", "16:50", "17:30", "D", "April Art", EventType.BAND),
             EventSpec("2025-07-02", "17:35", "18:15", "R", "Primal Fear", EventType.BAND),
             EventSpec("2025-07-02", "18:20", "19:05", "D", "Rhapsody of Fire", EventType.BAND),
@@ -212,17 +230,22 @@ class ArchiveTestAssetGenerator {
 
         for (spec in all2025Events) {
             val bandName = spec.bandName
-            val bandId = existingBandsByCanonicalName.getOrPut(bandName) {
-                StableIdGenerator.generateBandId(bandName)
+            val bandId = if (bandName in setOf("Týr", "Tyr")) {
+                "band_tyr"
+            } else {
+                existingBandsByCanonicalName.getOrPut(bandName) {
+                    StableIdGenerator.generateBandId(bandName)
+                }
             }
             bandIdToName[bandId] = bandName
 
             if (!regBandsMap.containsKey(bandId)) {
+                val aliases = if (bandName in setOf("Týr", "Tyr")) listOf("Týr", "Tyr", "band_t_r") else listOf(bandName)
                 regBandsMap[bandId] = RegisteredBandIdentity(
                     bandId = bandId,
                     canonicalName = bandName,
                     internalSourceKey = "src_rhz_2025_$bandId",
-                    knownAliases = listOf(bandName),
+                    knownAliases = aliases,
                     requiresManualReview = false
                 )
             }
@@ -278,13 +301,55 @@ class ArchiveTestAssetGenerator {
         for ((bId, bName) in bandIdToName) {
             if (!writtenBandIds.contains(bId)) {
                 writtenBandIds.add(bId)
+                val research = FestivalDataPackageGenerator.BAND_RESEARCH_DATA[bName.lowercase()]
                 val newBandObj = JSONObject().apply {
                     put("bandId", bId)
                     put("name", bName)
-                    put("alternativeNames", JSONArray().apply { put(bName) })
-                    put("subgenres", JSONArray())
+                    if (research?.countryCode != null) put("countryCode", research.countryCode)
+                    if (research?.country != null) put("country", research.country)
+                    if (research?.foundedYear != null) put("foundedYear", research.foundedYear)
+                    if (research?.genre != null) put("genre", research.genre)
+                    put("subgenres", JSONArray(research?.subgenres ?: emptyList<String>()))
+                    if (research?.description?.isNotBlank() == true) put("description", research.description)
+                    if (research?.trivia?.isNotBlank() == true) put("trivia", research.trivia)
+                    if (research?.spotifyId != null) {
+                        put("spotifyId", research.spotifyId)
+                        put("spotifyUrl", "https://open.spotify.com/artist/${research.spotifyId}")
+                    }
+                    val altNames = if (bName in setOf("Týr", "Tyr")) listOf("Týr", "Tyr") else listOf(bName)
+                    put("alternativeNames", JSONArray(altNames))
                     put("images", JSONArray())
-                    put("sources", JSONArray())
+                    put("sources", JSONArray().apply {
+                        if (bName.lowercase() == "arch enemy") {
+                            put(JSONObject().apply {
+                                put("sourceId", "src_band_arch_enemy_spotify")
+                                put("sourceName", "Spotify Artist Profile - Arch Enemy")
+                                put("url", "https://open.spotify.com/artist/0DCw6lHkzh9t7f8Hb4Z0Sx")
+                            })
+                            put(JSONObject().apply {
+                                put("sourceId", "src_band_arch_enemy_official")
+                                put("sourceName", "Arch Enemy Official Website")
+                                put("url", "https://www.archenemy.net/")
+                            })
+                        } else if (bName.lowercase() in setOf("týr", "tyr")) {
+                            put(JSONObject().apply {
+                                put("sourceId", "src_band_tyr_spotify")
+                                put("sourceName", "Spotify Artist Profile - Týr")
+                                put("url", "https://open.spotify.com/artist/6TmGNPW2oDM5uaXBILozGa")
+                            })
+                            put(JSONObject().apply {
+                                put("sourceId", "src_band_tyr_official")
+                                put("sourceName", "Týr Official Website")
+                                put("url", "https://www.tyr.fo/")
+                            })
+                        } else {
+                            put(JSONObject().apply {
+                                put("sourceId", "src_band_${bId}_official")
+                                put("sourceName", "ROCKHARZ Festival - Künstlerverzeichnis")
+                                put("url", "https://www.rockharz-festival.com/bands")
+                            })
+                        }
+                    })
                 }
                 finalBandsArray.put(newBandObj)
             }
@@ -310,12 +375,8 @@ class ArchiveTestAssetGenerator {
             put("timeZone", "Europe/Berlin")
             put("programStatus", "ARCHIVED")
             put("bandIds", JSONArray(bandIdToName.keys.toList()))
-            put("eventIds", JSONArray(all2025Events.indices.map { idx ->
-                val spec = all2025Events[idx]
-                val bId = existingBandsByCanonicalName[spec.bandName] ?: StableIdGenerator.generateBandId(spec.bandName)
-                val slot = 1
-                StableIdGenerator.generateEventId("rhz-2025", bId, spec.type, slot)
-            }.distinct()))
+            val eventIdsList = (0 until eventsArray.length()).map { eventsArray.getJSONObject(it).getString("eventId") }.distinct()
+            put("eventIds", JSONArray(eventIdsList))
             put("themePresetId", JSONObject.NULL)
             put("dataVersion", 1)
             put("sources", JSONArray())
@@ -381,15 +442,27 @@ class ArchiveTestAssetGenerator {
             expectedPackageChecksums = checksums
         )
 
+        if (validationResult is PackageValidationResult.Error) {
+            println("VALIDATION ERRORS IN ARCHIVE GENERATOR: ${validationResult.errors}")
+        }
         assertTrue("Generiertes Archivpaket muss 100% valide sein", validationResult is PackageValidationResult.Success)
 
         // 9. Write validated files to disk
-        val assetsDir = File("src/archiveTest/assets")
+        val assetsDir = listOf(
+            File("src/archiveTest/assets"),
+            File("app/src/archiveTest/assets")
+        ).find { it.exists() || it.parentFile?.exists() == true } ?: File("src/archiveTest/assets")
         assetsDir.mkdirs()
         for ((relPath, bytes) in fileMap) {
             val outFile = File(assetsDir, relPath)
             outFile.parentFile?.mkdirs()
             outFile.writeBytes(bytes)
+        }
+
+        System.err.println("=== GENERATED ARCHIVE CHECKSUMS ===")
+        System.err.println("EXPECTED_MANIFEST_SHA256 = \"$manifestSha\"")
+        for ((relPath, sha) in checksums) {
+            System.err.println("\"$relPath\" to \"$sha\",")
         }
 
         println("=== ARCHIVE TEST CHECKSUMS ===")

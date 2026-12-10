@@ -766,9 +766,13 @@
     {
       "bandId": "band_tyr",
       "requiresManualReview": false,
-      "knownAliases": ["Tyr"],
+      "knownAliases": [
+        "Týr",
+        "Tyr",
+        "band_t_r"
+      ],
       "internalSourceKey": "src_rhz_2025_band_tyr",
-      "canonicalName": "Tyr"
+      "canonicalName": "Týr"
     },
     {
       "bandId": "band_april_art",

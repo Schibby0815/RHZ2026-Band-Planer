@@ -76,9 +76,12 @@ fun RunningOrderScreen(
     var selectedBandForDetail by remember { mutableStateOf<FestivalBand?>(null) }
 
     if (selectedBandForDetail != null) {
-        BandDetailDialog(band = selectedBandForDetail!!) {
-            selectedBandForDetail = null
-        }
+        val currentBand = bands.find { it.id == selectedBandForDetail!!.id } ?: selectedBandForDetail!!
+        BandDetailDialog(
+            band = currentBand,
+            onDismiss = { selectedBandForDetail = null },
+            onToggleFavorite = onToggleFavorite,
+        )
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
@@ -164,6 +167,7 @@ fun FavoritesScreen(
     allBands: List<FestivalBand> = bands,
     sharedPreferences: SharedPreferences,
     onEnableSignings: () -> Unit = {},
+    onToggleFavorite: ((String) -> Unit)? = null,
 ) {
     val visibleFavorites = remember(bands) { bands.filter { it.isFavorite } }
     val allFavorites = remember(allBands) { allBands.filter { it.isFavorite } }
@@ -175,9 +179,12 @@ fun FavoritesScreen(
     var selectedBandForDetail by remember { mutableStateOf<FestivalBand?>(null) }
 
     if (selectedBandForDetail != null) {
-        BandDetailDialog(band = selectedBandForDetail!!) {
-            selectedBandForDetail = null
-        }
+        val currentBand = allBands.find { it.id == selectedBandForDetail!!.id } ?: selectedBandForDetail!!
+        BandDetailDialog(
+            band = currentBand,
+            onDismiss = { selectedBandForDetail = null },
+            onToggleFavorite = onToggleFavorite,
+        )
     }
 
     if (allFavorites.isEmpty()) {

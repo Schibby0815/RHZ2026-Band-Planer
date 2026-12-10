@@ -406,11 +406,20 @@ fun RockharzApp(
                                                 if (requestId == activeLoadRequestId) {
                                                     if (newRes is FestivalRepositoryManager.LoadResult.Success) {
                                                         val prefs = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
-                                                        prefs.edit().putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, newRes.selectedYear).commit()
-                                                        loadResultState = newRes
-                                                        bandsState = newRes.bands
-                                                        showConflictBanner = newRes.hasConflicts
-                                                        targetSelectedYear = newRes.selectedYear
+                                                        val commitSuccess = try {
+                                                            prefs.edit().putInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, newRes.selectedYear).commit()
+                                                        } catch (e: Exception) {
+                                                            e.printStackTrace()
+                                                            false
+                                                        }
+                                                        if (!commitSuccess) {
+                                                            FestivalRepositoryManager.lockStorage("rockharz_prefs")
+                                                        } else {
+                                                            loadResultState = newRes
+                                                            bandsState = newRes.bands
+                                                            showConflictBanner = newRes.hasConflicts
+                                                            targetSelectedYear = newRes.selectedYear
+                                                        }
                                                     }
                                                     // Bei Ladefehlern: Bisherigen gültigen Zustand erhalten, ohne unkontrollierten erneuten Ladevorgang
                                                 }
@@ -669,6 +678,32 @@ fun RockharzApp(
                 }
             }
 
+            val onToggleFavoriteAction: (String) -> Unit = { bandId ->
+                val previousBands = bandsState
+                val updatedBands = bandsState.map { band ->
+                    if (band.id == bandId) {
+                        band.copy(isFavorite = !band.isFavorite)
+                    } else {
+                        band
+                    }
+                }
+                val favoriteIds = updatedBands.asSequence()
+                    .filter { it.isFavorite }
+                    .map { it.id }
+                    .toSet()
+
+                val selectedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2026
+                val commitSuccess = FestivalRepositoryManager.saveFavorites(sharedPreferences, year = selectedYear, favoriteIds = favoriteIds)
+
+                if (!commitSuccess) {
+                    // Bei SharedPreferences-Commit-Fehler: RAM-Zustand zurückrollen, um RAM/Disk-Synchronität zu bewahren
+                    bandsState = previousBands
+                } else {
+                    bandsState = updatedBands
+                    reconcileAlarms(context, allBands = updatedBands, selectedYear = selectedYear)
+                }
+            }
+
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -677,31 +712,8 @@ fun RockharzApp(
                     0 -> RunningOrderScreen(
                         bands = filteredBands,
                         sharedPreferences = sharedPreferences,
-                    ) { bandId ->
-                        val previousBands = bandsState
-                        val updatedBands = bandsState.map { band ->
-                            if (band.id == bandId) {
-                                band.copy(isFavorite = !band.isFavorite)
-                            } else {
-                                band
-                            }
-                        }
-                        val favoriteIds = updatedBands.asSequence()
-                            .filter { it.isFavorite }
-                            .map { it.id }
-                            .toSet()
-
-                        val selectedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2026
-                        val commitSuccess = FestivalRepositoryManager.saveFavorites(sharedPreferences, year = selectedYear, favoriteIds = favoriteIds)
-
-                        if (!commitSuccess) {
-                            // Bei SharedPreferences-Commit-Fehler: RAM-Zustand zurückrollen, um RAM/Disk-Synchronität zu bewahren
-                            bandsState = previousBands
-                        } else {
-                            bandsState = updatedBands
-                            reconcileAlarms(context, allBands = updatedBands, selectedYear = selectedYear)
-                        }
-                    }
+                        onToggleFavorite = onToggleFavoriteAction,
+                    )
 
                     1 -> FavoritesScreen(
                         bands = filteredBands,
@@ -711,6 +723,7 @@ fun RockharzApp(
                             showSignings = true
                             sharedPreferences.edit(commit = true) { putBoolean("show_signings", true) }
                         },
+                        onToggleFavorite = onToggleFavoriteAction,
                     )
                 }
             }

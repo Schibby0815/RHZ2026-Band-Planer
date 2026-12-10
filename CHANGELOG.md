@@ -4,6 +4,43 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.6] - 10.12.2026 (Phase 05: Bandprofile, Herkunftsflaggen und Bandbilder)
+
+### 🚀 Phase 05 – Bandprofile, Herkunftsflaggen und Bandbilder
+
+1. **Absicherung & Fehlerkorrektur:**
+   - Korrektur der Commit-Erfolgsprüfung beim Jahreswechsel in `MainActivity.kt`: Bei fehlgeschlagenem SharedPreferences-Commit wird die Speichersperre aktiviert, um RAM/Disk-Inkonsistenz zu verhindern.
+   - Kontrolle der doppelten Generatorfreigabe (`rhz.enable.asset.generation=true` + Triggerdatei) für `ExplicitAssetGenerationTask` und `ArchiveTestAssetGenerator`.
+   - Korrekte Differenzierung von Veröffentlichungsdatum (`publishedAt`) und Abrufdatum (`fetchedAt` = 2026-12-10).
+   - Datenschutzprüfung durchgeführt: Kein Tracking, keine Telemetrie, keine PII-Übertragung.
+
+2. **Herkunftsflaggen in Listen- & Detailansichten:**
+   - Sichtbare Darstellung der Länderflaggen (Emoji) direkt neben dem Bandnamen in der Running Order und den Favoriten (`BandRow` & `CompactBandCard`).
+   - Länderflagge und Ländername ebenso in der neuen Band-Detailansicht verankert.
+
+3. **Vollständige Banddaten & Profile (2027, 2026, 2025):**
+   - Vervollständigung der Bandprofile für alle 50 bestätigten ROCKHARZ 2027 Bands mit Herkunftsland, ISO-Code, Gründungsjahr, Genre, Subgenres, deutschsprachiger Kurzbeschreibung, Wissenswertem (Trivia) und verifizierter Spotify-Künstler-ID.
+   - Erhaltung aller bestehenden Bandprofile aus 2026 und 2025.
+   - Nutzung stabiler Band-IDs für wiederkehrende Künstler und Autogrammstunden.
+
+4. **Band-Detailansicht & Interaktionen:**
+   - Eigene Vollbild-Detailansicht (`BandDetailDialog`) mit Zurück-Button, Bandname, Flagge, Land, Gründungsjahr, Genre, Subgenres, Beschreibung, Wissenswertem, Auftrittsdetails (Tag, Zeit, Bühne) und Favoriten-Umschalter.
+   - Beim Schließen/Zurückkehren bleiben ausgewähltes Festivaljahr, Tab, aufgeklappte Tage und Scrollposition vollständig erhalten.
+   - Verifizierte Spotify-Verlinkung: Öffnet verifiziertes Künstlerprofil bei vorhandener ID (`https://open.spotify.com/artist/<id>`) oder die Spotify-Suche (`https://open.spotify.com/search/<query>`) mit automatischem Browser-/App-Fallback.
+
+5. **Bandbilder & Vollbild-Zoom:**
+   - Platzhaltergrafiken bei fehlenden/nicht-freigegebenen Bildern.
+   - Tippbare Bildansicht öffnet interaktiven Vollbild-Zoom (`FullscreenImageZoomDialog`) mit Gesten-Steuerung (Pinch-to-Zoom & Verschieben) und Zoom-Reset.
+
+6. **Technischer Abschluss der Bandprofile (Phase 05E):**
+   - **Stabile ID-Erhaltung:** Wiederherstellung der ursprünglichen Band-ID `band_tyr` und Event-ID `evt_rhz_2025_band_tyr_live_1` für Týr. Erweiterung von `StableIdGenerator` um Akzent-Ersetzung (`ý` -> `y`), um unbeabsichtigte ID-Veränderungen bei Namenskorrekturen zu verhindern.
+   - **Spotify-Zuordnung & Validierung:** Eindeutige Zuordnung verifizierter Spotify-IDs zu Künstleridentitäten (`SpotifyHelper.isVerifiedArtistCombination`). Ablehnung falscher Kombinationen von Bandname und Spotify-ID mit automatischem Fallback auf die korrekt kodierte Spotify-Suche.
+   - **Generierung & Datenqualität:** Erhaltung der doppelten Generatorfreigabe (`rhz.enable.asset.generation=true` + Triggerdatei). Hinterlegung tatsächlicher, belegter Quellen mit realen Abrufzeitpunkten für Arch Enemy und Týr. 100 %ige Übereinstimmung zwischen in-memory validierten und auf Festplatte geschriebenen Paketdaten.
+   - **Prüfsummen-Harmonisierung:** Aktualisierung der fest hinterlegten Soll-Prüfsummen in `BundledPackageChecksums.kt` für Debug, Release und ArchiveTest.
+   - **Sicherheits- & Abschlussprüfung:** 505 bestandene Unit-Tests in XML-Evaluierung bestätigt (507 gesamt, 2 skipped, 0 failed). Asset-Prüfsummen vor und nach dem Testlauf 100 % identisch. Erfolgreicher Build aller 4 Ziele (`assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`) sowie 12 bestandene Android-Instrumentierungstests. Bereitstellung und Verifikation beider Apps auf dem Emulator.
+
+---
+
 ## [1.4.0-alpha.5] - 10.12.2026 (Phase 04: Integration ROCKHARZ 2027)
 
 ### 🚀 Phase 04 – Integration ROCKHARZ 2027

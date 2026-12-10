@@ -78,11 +78,11 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 05 – Erweiterte Bandprofile & Offline-Bild-Cache
-- Erweiterung des `BandDetailDialog` um Herkunft, Gründungsjahr, Genre, ausführliche Beschreibungen und Trivia.
-- Einbindung von Bandlogo und Bandfoto.
-- Implementierung des Vollbild-Bildbetrachters mit Pinch-to-Zoom.
-- Robuster Offline-Bild-Cache mit Fallback-Platzhaltern.
+### Phase 05 – Erweiterte Bandprofile, Offline-Bild-Cache & Technischer Abschluss (Phase 05E)
+- [x] Erweiterung des `BandDetailDialog` um Herkunft, Gründungsjahr, Genre, Subgenres, ausführliche Beschreibungen, Trivia und verifizierte Spotify-Links.
+- [x] Einbindung von Bandfoto/Logo, Herkunftsflagge und interaktivem Vollbild-Bildbetrachter (`FullscreenImageZoomDialog`) mit Pinch-to-Zoom.
+- [x] Robuster Offline-Bild-Cache (`ImageCacheManager`) mit Fallback-Platzhaltern und isolierter Medienvalidierung (`MediaValidator`).
+- [x] Technischer Abschluss (Phase 05E): Erhaltung stabiler Identitäten (Týr `band_tyr`), strikte Spotify-Kombinationsprüfung (`isVerifiedArtistCombination`), doppelter Generierungs-Schutz, Validierungs-Garantie, Soll-Prüfsummen-Harmonisierung und 100 % Testabdeckung.
 
 ---
 

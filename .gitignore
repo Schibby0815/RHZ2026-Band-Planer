@@ -9,3 +9,5 @@
 .externalNativeBuild
 .cxx
 local.properties
+trigger_asset_generation.txt
+trigger_archive_asset_generation.txt

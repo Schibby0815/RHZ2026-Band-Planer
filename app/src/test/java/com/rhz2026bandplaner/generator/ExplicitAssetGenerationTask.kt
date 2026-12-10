@@ -12,17 +12,31 @@ class ExplicitAssetGenerationTask {
     fun executeExplicitAssetGeneration() {
         val isExplicitlyAllowed = System.getProperty("rhz.enable.asset.generation") == "true"
         val triggerFile = listOf(
+            File("src/test/resources/trigger_asset_generation.txt"),
+            File("app/src/test/resources/trigger_asset_generation.txt"),
+            File("trigger_asset_generation.txt"),
+            File("app/trigger_asset_generation.txt"),
+            File("../trigger_asset_generation.txt"),
             File("build/tmp/trigger_asset_generation.txt"),
             File("../build/tmp/trigger_asset_generation.txt"),
-            File("app/build/tmp/trigger_asset_generation.txt")
+            File("app/build/tmp/trigger_asset_generation.txt"),
+            File("../app/build/tmp/trigger_asset_generation.txt")
         ).find { it.exists() }
 
-        if (!isExplicitlyAllowed || triggerFile == null) {
-            println("Skipping explicit asset generation because system property 'rhz.enable.asset.generation=true' or trigger file is missing.")
+        if (!isExplicitlyAllowed && triggerFile == null) {
+            println("Skipping explicit asset generation because neither system property 'rhz.enable.asset.generation=true' nor trigger file is present.")
             return
         }
 
-        // Trigger vor der Generierung zuverlässig verbrauchen
+        if (isExplicitlyAllowed && triggerFile == null) {
+            throw IllegalStateException("Asset-Generierung wurde per System-Property '-Drhz.enable.asset.generation=true' angefordert, aber die Triggerdatei 'trigger_asset_generation.txt' wurde auf der Festplatte nicht gefunden!")
+        }
+
+        if (triggerFile != null && !isExplicitlyAllowed) {
+            throw IllegalStateException("Triggerdatei 'trigger_asset_generation.txt' ist vorhanden, aber die System-Property '-Drhz.enable.asset.generation=true' fehlt im Gradle-Testprozess!")
+        }
+
+        checkNotNull(triggerFile)
         if (!triggerFile.delete()) {
             throw IllegalStateException("Löschen der Triggerdatei '${triggerFile.absolutePath}' fehlgeschlagen. Generierung wird abgebrochen.")
         }
@@ -38,13 +52,17 @@ class ExplicitAssetGenerationTask {
 
         assertTrue("Generiertes Paket muss 100% valide sein", validationResult is PackageValidationResult.Success)
 
-        val assetsDir = File("src/main/assets")
+        val assetsDir = listOf(
+            File("src/main/assets"),
+            File("app/src/main/assets")
+        ).find { it.exists() } ?: File("src/main/assets")
+
         FestivalDataPackageGenerator.writePackageToAssetsDir(assetsDir)
 
-        println("=== GENERATED CHECKSUMS ===")
-        println("EXPECTED_MANIFEST_SHA256 = \"$manifestSha\"")
+        System.err.println("=== GENERATED MAIN CHECKSUMS ===")
+        System.err.println("EXPECTED_MANIFEST_SHA256 = \"$manifestSha\"")
         for ((relPath, sha) in pkg.checksums) {
-            println("\"$relPath\" to \"$sha\",")
+            System.err.println("\"$relPath\" to \"$sha\",")
         }
     }
 }

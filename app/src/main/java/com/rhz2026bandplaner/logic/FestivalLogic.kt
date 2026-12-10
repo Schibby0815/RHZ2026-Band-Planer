@@ -304,7 +304,7 @@ fun reconcileAlarms(
             return
         }
 
-        val favoriteIds = if (currentYear == 2026) {
+        val rawFavoriteIds = if (currentYear == 2026) {
             if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
                 sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
             } else {
@@ -314,6 +314,8 @@ fun reconcileAlarms(
             val prefKey = com.rhz2026bandplaner.data.FestivalRepositoryManager.getFavoriteKeyForYear(currentYear)
             sharedPreferences.getStringSet(prefKey, emptySet()) ?: emptySet()
         }
+        
+        val favoriteIds = rawFavoriteIds.map { com.rhz2026bandplaner.data.FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
 
         scheduler.reconcile(
             allBands = allBands,
@@ -361,7 +363,7 @@ fun reconcileAlarms(
                 )
             }
 
-            val favoriteIds = if (yr == 2026) {
+            val rawFavoriteIds = if (yr == 2026) {
                 if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
                     sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
                 } else {
@@ -371,6 +373,8 @@ fun reconcileAlarms(
                 val prefKey = com.rhz2026bandplaner.data.FestivalRepositoryManager.getFavoriteKeyForYear(yr)
                 sharedPreferences.getStringSet(prefKey, emptySet()) ?: emptySet()
             }
+            
+            val favoriteIds = rawFavoriteIds.map { com.rhz2026bandplaner.data.FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
 
             scheduler.reconcile(
                 allBands = festivalBands,
