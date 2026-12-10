@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "festivalId": { "type": "string", "pattern": "^(?!\\s*$).+" },
-    "year": { "type": "integer", "minimum": 2026 },
+    "year": { "type": "integer", "minimum": 2020 },
     "name": { "type": "string", "pattern": "^(?!\\s*$).+" },
     "startDate": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
     "endDate": { "type": ["string", "null"], "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },

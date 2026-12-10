@@ -17,9 +17,10 @@ class ExplicitAssetGenerationTask {
             return
         }
 
-        val assetsDir = File("src/main/assets")
+        // Trigger vor der Generierung zuverlässig verbrauchen
+        triggerFile.delete()
+
         val pkg = FestivalDataPackageGenerator.generatePackageFiles()
-        FestivalDataPackageGenerator.writePackageToAssetsDir(assetsDir)
 
         val manifestSha = pkg.checksums["manifest.json"]!!
         val validationResult = FestivalDataPackageValidator.validatePackageFiles(
@@ -28,13 +29,15 @@ class ExplicitAssetGenerationTask {
             expectedPackageChecksums = pkg.checksums
         )
 
+        assertTrue("Generiertes Paket muss 100% valide sein", validationResult is PackageValidationResult.Success)
+
+        val assetsDir = File("src/main/assets")
+        FestivalDataPackageGenerator.writePackageToAssetsDir(assetsDir)
+
         println("=== GENERATED CHECKSUMS ===")
         println("EXPECTED_MANIFEST_SHA256 = \"$manifestSha\"")
         for ((relPath, sha) in pkg.checksums) {
             println("\"$relPath\" to \"$sha\",")
         }
-
-        assertTrue("Generiertes Paket muss 100% valide sein", validationResult is PackageValidationResult.Success)
-        triggerFile.delete()
     }
 }

@@ -51,10 +51,12 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 ---
 
 ### Phase 03 – Jahresauswahl & Archivansicht
-- Einbau des Jahres-Dropdown-Menüs in die App-TopBar.
-- Unterstützung der Festivaljahre 2026 (Archiv) und 2027 (Aktuell).
-- Jahresspezifische Favoritenspeicherung (`favorite_bands_2026`, `favorite_bands_2027`).
-- Abhaltung der Alarmplanung auf zukünftige Festivaljahre.
+- [x] Einbau des zweizeiligen Layouts mit zentriertem App-Titel und Steuerungszeile in die App-TopBar.
+- [x] Dynamisches Jahres-Dropdown-Menü mit aktuellem Jahr, Archivkennzeichnung und Unterstützung von 2025, 2026, 2027.
+- [x] Dynamische Startjahr-Auswahl (`determineDefaultYear`) für kalten App-Start.
+- [x] Jahresspezifische Favoritenspeicherung (`favorite_bands_$year`).
+- [x] Isolierung der Alarmplanung auf das aktive Festivaljahr; Vermeidung unbefugter Alarmänderungen durch UI-Jahreswechsel.
+- [x] **491 Unit-Tests passed, 100 % GREEN**.
 
 ---
 

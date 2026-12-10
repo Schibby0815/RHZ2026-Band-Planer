@@ -15,14 +15,23 @@ import kotlinx.coroutines.withContext
 object FestivalRepositoryManager {
 
     private const val PREFS_NAME = "rockharz_prefs"
+    const val KEY_SELECTED_YEAR = "selected_year"
     const val KEY_FAVORITES_MIGRATED_2026 = "favorites_migrated_2026"
     const val KEY_FAVORITE_BANDS_2026 = "favorite_bands_2026"
     const val KEY_LEGACY_FAVORITE_BANDS = "favorite_bands"
     const val KEY_UNKNOWN_FAVORITE_IDS = "unknown_favorite_ids"
     const val KEY_CONFLICT_FAVORITE_IDS = "conflict_favorite_ids"
 
+    fun getFavoriteKeyForYear(year: Int): String {
+        return "favorite_bands_$year"
+    }
+
     sealed class LoadResult {
         data class Success(
+            val selectedYear: Int = 2026,
+            val availableYears: List<Int> = listOf(2026),
+            val archivedYears: Set<Int> = setOf(2026),
+            val isArchived: Boolean = false,
             val bands: List<FestivalBand>,
             val manifest: FestivalManifest,
             val themes: List<ThemePreset>,
@@ -39,22 +48,53 @@ object FestivalRepositoryManager {
     /**
      * Lädt die validierten Festivaldaten außerhalb des UI-Hauptthreads.
      */
-    suspend fun loadFestivalData(context: Context): LoadResult = withContext(Dispatchers.IO) {
-        loadFestivalDataSync(context)
+    suspend fun loadFestivalData(
+        context: Context,
+        targetYear: Int? = null,
+        clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE),
+        repositoryProvider: ((Context) -> AssetFestivalRepository)? = null,
+    ): LoadResult = withContext(Dispatchers.IO) {
+        loadFestivalDataSync(context, targetYear, clock, repositoryProvider)
     }
 
     /**
      * Synchrone Hilfsmethode für Hintergrundkomponenten (z. B. Receivers).
      */
-    fun loadFestivalDataSync(context: Context): LoadResult {
-        val repository = AssetFestivalRepository(context)
+    fun loadFestivalDataSync(
+        context: Context,
+        targetYear: Int? = null,
+        clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE),
+        repositoryProvider: ((Context) -> AssetFestivalRepository)? = null,
+    ): LoadResult {
+        val repository = repositoryProvider?.invoke(context) ?: AssetFestivalRepository(context)
         val result = repository.loadBundledPackage()
 
         return when (result) {
             is RepositoryResult.Error -> LoadResult.Error(result.errors)
             is RepositoryResult.Success -> {
-                val (_, events) = result.yearDataList.firstOrNull()
-                    ?: return LoadResult.Error(listOf("Keine Festivaljahresdaten für 2026 im Paket gefunden."))
+                val availableYears = result.manifest.years.map { it.year }.sortedDescending()
+                if (availableYears.isEmpty()) {
+                    return LoadResult.Error(listOf("Keine Festivaljahre im Manifest gefunden."))
+                }
+
+                val archivedYears = result.yearDataList
+                    .filter { isYearArchived(it.first, clock) }
+                    .map { it.first.year }
+                    .toSet()
+
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+                val chosenYear = if (targetYear != null && availableYears.contains(targetYear)) {
+                    targetYear
+                } else {
+                    determineDefaultYear(result.yearDataList.map { it.first }, clock)
+                }
+
+                val yearDataPair = result.yearDataList.firstOrNull { it.first.year == chosenYear }
+                    ?: return LoadResult.Error(listOf("Keine Festivaljahresdaten für Jahr $chosenYear im Paket gefunden."))
+
+                val (yearData, events) = yearDataPair
+                val isArchived = isYearArchived(yearData)
 
                 val bandsMap = result.bands.associateBy { it.bandId }
 
@@ -67,9 +107,8 @@ object FestivalRepositoryManager {
                     val stage = evt.stage ?: if (evt.type == EventType.SIGNING) "Signing Area" else "Bühne"
 
                     val startTime = evt.startTime
-                        ?: throw IllegalStateException("Event '${evt.eventId}' hat keine gültige Startzeit.")
                     val endTime = evt.endTime
-                        ?: throw IllegalStateException("Event '${evt.eventId}' hat keine gültige Endzeit.")
+                    val dayDate = evt.dayDate
 
                     FestivalBand(
                         id = evt.eventId,
@@ -77,6 +116,7 @@ object FestivalRepositoryManager {
                         stage = stage,
                         startTime = startTime,
                         endTime = endTime,
+                        dayDate = dayDate,
                         type = evt.type,
                         countryEmoji = isoCodeToEmoji(band.countryCode),
                         countryName = band.country ?: "",
@@ -87,12 +127,34 @@ object FestivalRepositoryManager {
 
                 val mergedBands = DebugTestHelper.getMergedBandsWithDebugEvents(context, festivalBands)
 
-                // Favoriten-Migration durchführen (oder bestehende geladene Favoriten zuweisen)
-                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                val migrationInfo = migrateOrGetFavorites(prefs, mergedBands)
+                val migrationInfo = if (chosenYear == 2026) {
+                    migrateOrGetFavorites(prefs, mergedBands)
+                } else {
+                    if (isLocked(PREFS_NAME)) {
+                        MigrationInfo(emptySet(), emptySet(), emptySet(), isSuccess = false)
+                    } else {
+                        val favKey = getFavoriteKeyForYear(chosenYear)
+                        val favSet = prefs.getStringSet(favKey, emptySet()) ?: emptySet()
+                        MigrationInfo(favoriteIds = favSet, conflictIds = emptySet(), unknownIds = emptySet(), isSuccess = true)
+                    }
+                }
 
                 if (!migrationInfo.isSuccess) {
                     return LoadResult.Error(listOf("Fehler bei der Favoriten-Migration: SharedPreferences-Commit ist fehlgeschlagen oder Speicher ist gesperrt."))
+                }
+
+                // Erst nach erfolgreichem Laden dauerhaft in SharedPreferences speichern
+                if (!prefs.contains(KEY_SELECTED_YEAR) || prefs.getInt(KEY_SELECTED_YEAR, -1) != chosenYear) {
+                    val commitSuccess = try {
+                        prefs.edit().putInt(KEY_SELECTED_YEAR, chosenYear).commit()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        false
+                    }
+                    if (!commitSuccess) {
+                        lockStorage(PREFS_NAME)
+                        return LoadResult.Error(listOf("Fehler beim Speichern der Jahresauswahl ($chosenYear) in SharedPreferences."))
+                    }
                 }
 
                 val finalBandsWithFavorites = mergedBands.map { band ->
@@ -100,6 +162,10 @@ object FestivalRepositoryManager {
                 }
 
                 LoadResult.Success(
+                    selectedYear = chosenYear,
+                    availableYears = availableYears,
+                    archivedYears = archivedYears,
+                    isArchived = isArchived,
                     bands = finalBandsWithFavorites,
                     manifest = result.manifest,
                     themes = result.themes,
@@ -109,6 +175,61 @@ object FestivalRepositoryManager {
                 )
             }
         }
+    }
+
+    fun isYearArchived(yearData: FestivalYearData, clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE)): Boolean {
+        if (yearData.programStatus == ProgramStatus.ARCHIVED) return true
+        val endDateStr = yearData.endDate ?: return false
+        return try {
+            val endLocalDate = java.time.LocalDate.parse(endDateStr)
+            val today = java.time.LocalDate.now(clock)
+            today.isAfter(endLocalDate)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun determineDefaultYear(
+        yearDataList: List<FestivalYearData>,
+        clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE)
+    ): Int {
+        if (yearDataList.isEmpty()) return 2026
+
+        val today = java.time.LocalDate.now(clock)
+
+        // 1. Laufendes Festival bevorzugen (today in [startDate, endDate] und nicht archiviert)
+        val runningYear = yearDataList.firstOrNull { yd ->
+            !isYearArchived(yd, clock) && yd.startDate != null && yd.endDate != null && try {
+                val start = java.time.LocalDate.parse(yd.startDate)
+                val end = java.time.LocalDate.parse(yd.endDate)
+                !today.isBefore(start) && !today.isAfter(end)
+            } catch (_: Exception) {
+                false
+            }
+        }
+        if (runningYear != null) return runningYear.year
+
+        // 2. Nächste angekündigte Festivalausgabe (nicht-archiviert)
+        val nonArchivedYears = yearDataList.filter { !isYearArchived(it, clock) }
+        if (nonArchivedYears.isNotEmpty()) {
+            val upcomingFuture = nonArchivedYears.filter { yd ->
+                yd.startDate != null && try {
+                    val start = java.time.LocalDate.parse(yd.startDate)
+                    !start.isBefore(today)
+                } catch (_: Exception) {
+                    false
+                }
+            }.minByOrNull { it.year }
+
+            if (upcomingFuture != null) {
+                return upcomingFuture.year
+            }
+
+            return nonArchivedYears.maxOf { it.year }
+        }
+
+        // 3. Sind ausschließlich Archivjahre verfügbar: jüngstes Archivjahr
+        return yearDataList.maxOf { it.year }
     }
 
     private val migrationLock = Any()
@@ -139,14 +260,16 @@ object FestivalRepositoryManager {
      */
     fun saveFavorites(
         prefs: SharedPreferences,
+        year: Int,
         favoriteIds: Set<String>,
     ): Boolean = synchronized(migrationLock) {
         if (isLocked(PREFS_NAME)) {
             return false
         }
         val productiveFavs = favoriteIds.filterNot { it.startsWith("debug_") }.toSet()
+        val prefKey = getFavoriteKeyForYear(year)
         return try {
-            val success = prefs.edit().putStringSet(KEY_FAVORITE_BANDS_2026, productiveFavs).commit()
+            val success = prefs.edit().putStringSet(prefKey, productiveFavs).commit()
             if (!success) {
                 lockStorage(PREFS_NAME)
             }
@@ -156,6 +279,17 @@ object FestivalRepositoryManager {
             lockStorage(PREFS_NAME)
             false
         }
+    }
+
+    /**
+     * Überladene Methode für Abwärtskompatibilität (Standard: aktuell gewähltes Jahr).
+     */
+    fun saveFavorites(
+        prefs: SharedPreferences,
+        favoriteIds: Set<String>,
+    ): Boolean {
+        val selectedYear = prefs.getInt(KEY_SELECTED_YEAR, 2026)
+        return saveFavorites(prefs, selectedYear, favoriteIds)
     }
 
     /**
@@ -192,9 +326,6 @@ object FestivalRepositoryManager {
             validNewEventIds = validEventIds,
         )
 
-        // Wenn der Schlüssel KEY_FAVORITE_BANDS_2026 in SharedPreferences existiert,
-        // wurden die 2026er Favoriten bereits bearbeitet (selbst bei einer bewusst leeren Favoritenliste).
-        // In diesem Fall keine bereits gelöschten Alt-Favoriten wiederherstellen.
         val hasExisting2026Favs = prefs.contains(KEY_FAVORITE_BANDS_2026)
 
         val migratedSet = if (hasExisting2026Favs) {
@@ -226,7 +357,6 @@ object FestivalRepositoryManager {
             val commitSuccess = editor.commit()
 
             if (!commitSuccess) {
-                // Bei SharedPreferences Commit-Fehler: Speicher prozessweit sperren und explizit Fehler zurückgeben
                 lockStorage(PREFS_NAME)
                 MigrationInfo(favoriteIds = migratedSet, conflictIds = conflictSet, unknownIds = unknownSet, isSuccess = false)
             } else {

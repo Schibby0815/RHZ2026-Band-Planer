@@ -14,8 +14,8 @@ android {
         applicationId = "com.rhz2026bandplaner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 17
-        versionName = "1.4.0-alpha.3"
+        versionCode = 18
+        versionName = "1.4.0-alpha.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -28,6 +28,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("archiveTest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".archiveTest"
+            versionNameSuffix = "-archiveTest"
+            resValue("string", "app_name", "RHZ Archiv-Test")
+            matchingFallbacks += listOf("debug")
         }
     }
     compileOptions {

@@ -122,12 +122,16 @@ fun BandDetailDialog(band: FestivalBand, onDismiss: () -> Unit) {
                     color = textColor
                 )
                 
-                val duration = java.time.Duration.between(band.startTime, band.endTime).toMinutes()
-                Text(
-                    text = "Dauer: $duration Minuten",
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
+                if (band.startTime != null && band.endTime != null) {
+                    val duration = java.time.Duration.between(band.startTime, band.endTime).toMinutes()
+                    if (duration > 0) {
+                        Text(
+                            text = "Dauer: $duration Minuten",
+                            fontSize = 14.sp,
+                            color = Color.Gray
+                        )
+                    }
+                }
             }
         },
         confirmButton = {

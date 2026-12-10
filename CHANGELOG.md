@@ -4,6 +4,66 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.4] - 10.12.2026 (Phase 03C: UI-Optimierung und Abschluss der Jahresauswahl)
+
+### 🚀 Phase 03C – UI-Optimierung und Abschluss der Jahresauswahl
+
+1. **Titelleisten-Neugestaltung:**
+   - Umbau der bisherigen TopAppBar in ein klares, zweizeiliges Layout zur Vermeidung von Enge und Textkürzungen auf schmalen Bildschirmen.
+   - Erste Zeile: Zentrierte Darstellung des App-Titels `RHZ Band Planer` (ohne fest integrierte Jahreszahl).
+   - Zweite Zeile (von links nach rechts): Festivaljahresauswahl-Dropdown, Erinnerungs-/Wecker-Einstellungen, Autogrammstundenfilter, Informationsbutton und Hell-/Dunkel-Umschaltung.
+   - Großzügige Touchflächen, vollständige WCAG-Farbschemaerhaltung und dynamische Zeilenanpassung.
+
+2. **Dynamische Standardjahr-Auswahl:**
+   - Beim vollständigen App-Kaltstart wird immer das aktive/aktuelle Festivaljahr gewählt, anstatt ein altes Archivjahr wiederzuöffnen.
+   - Bevorzugung laufender Festivals; andernfalls Auswahl der nächsten angekündigten Ausgabe (sobald ROCKHARZ 2027 verfügbar ist, startet die App bereits vor dem Jahreswechsel damit).
+   - Bei reinen Archivdatenbeständen automatische Öffnung des jüngsten Archivjahres.
+   - Vollständiger Erhalt manueller Archivauswahlen während der laufenden App-Sitzung, auch bei Theme-Wechsel und Bildschirmrotation via `rememberSaveable`.
+
+3. **Technische Härtungen & Korrekturen:**
+   - Entfernung des erfundenen 30-Minuten-Fallbacks in der Zeitleiste; bei unbekannten Endzeiten (`endTime == null`) werden keine gefälschten Zeiträume, Pausen oder Überschneidungen erzeugt.
+   - Absicherung schneller, aufeinanderfolgender Jahreswechsel durch Entwertung veralteter asynchroner Ladevorgänge (`targetSelectedYear`).
+   - Beibehaltung der letzten gültigen Ansicht und Favoriten bei Lade- oder Speicherausfällen.
+   - Verhinderung unbeabsichtigter Alarmänderungen durch bloße UI-Jahreswechsel oder fehlgeschlagene Ladevorgänge.
+   - Härtung aller Generator-Klassen (`ArchiveTestAssetGenerator`, `ExplicitAssetGenerationTask`): Generierte Datenpakete werden in-memory validiert, bevor Dateien geschrieben werden, und normale Testläufe verändern keine Assets.
+
+4. **Verifikation & Testabdeckung:**
+   - **491 bestandene Unit-Tests in 34 Testklassen passed (0 failed, 2 skipped)**.
+   - Erfolgreiche Builds aller Build-Varianten: `assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`.
+   - Nachweis aller 99 Veranstaltungen aus 2025 (59 Konzerte, 40 Autogrammstunden) und 96 Veranstaltungen aus 2026 (56 Konzerte, 40 Autogrammstunden).
+
+---
+
+## [1.4.0-alpha.4-prev] - 09.12.2026 (Phase 03: Jahresauswahl und Festivalarchiv)
+
+### 🚀 Phase 03 – Jahresauswahl und Festivalarchiv
+
+1. **Jahresauswahl im App-Titel:**
+   - Einbindung eines interaktiven Dropdowns direkt im App-Titel (`RHZ [2026 (Archiv) ▼] - Band Planer`).
+   - Dynamische Ermittlung der verfügbaren Festivaljahre aus dem validierten Manifest (`manifest.json`), sortiert in absteigender Reihenfolge.
+   - Kennzeichnung abgeschlossener Festivaljahre als Archiv.
+   - Automatische Auswahl des aktuellsten verfügbaren Festivals beim ersten Start und Wiederherstellung des zuletzt gewählten Jahres beim Neustart.
+   - Kontrollierter Fallback auf das aktuellste verfügbare Jahr, falls ein gespeichertes Jahr nicht mehr im Manifest vorhanden ist.
+   - Optimiertes UI-Layout für Smartphones mit Textkürzung (`TextOverflow.Ellipsis`) zum Schutz der Bedienungselemente und Action-Icons.
+
+2. **Dynamische Datenquelle & Archivverwaltung:**
+   - Erweiterung von `FestivalRepositoryManager` zur jahresspezifischen Bereitstellung von Festivaldaten anhand des ausgewählten Festivaljahres.
+   - Zuordnung von Künstlern und Events über stabile IDs (`bandId`, `eventId`).
+   - Vollständiger Erhalt des validierten 2026er Archiv-Datenbestands (58 Künstler, 56 Konzerte, 40 Autogrammstunden, 96 Gesamt-Events, Running Order und Tagesansichten).
+
+3. **Jahresbezogene Favoriten & Alarmarchitektur:**
+   - Strikte Trennung der Favoriten pro Festivaljahr in SharedPreferences (`favorite_bands_$year`), wodurch Favoriten beim Jahreswechsel weder verloren gehen noch überschrieben oder umgeordnet werden.
+   - Erhalt und Schutz der bestehenden 2026er Migration (`favorites_migrated_2026`).
+   - Abgeschlossene Festivaljahre erhalten keine neuen Alarme.
+   - Der Wechsel des angezeigten Jahres storniert oder verändert keine Alarme anderer Festivaljahre.
+
+4. **Qualitätssicherung & Tests:**
+   - Hinzufügen einer umfassenden Regressionstest-Suite (`FestivalYearSelectionRegressionTest.kt`) für dynamische Jahresauswahl, Fallback-Verhalten, jahresspezifische Favoriten und Alarmisolierung.
+   - 488 bestandene Unit-Tests in 33 Testklassen.
+   - 12 bestandene Android-Instrumentierungstests auf dem verifizierten Emulator (`emulator-5554`).
+
+---
+
 ## [1.4.0-alpha.3] - 07.12.2026 (Phase 02B: Produktive App-Umstellung auf JSON)
 
 ### 🚀 Phase 02B – Produktive App-Umstellung auf JSON

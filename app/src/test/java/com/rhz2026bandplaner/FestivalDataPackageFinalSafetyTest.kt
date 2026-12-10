@@ -1,5 +1,6 @@
 package com.rhz2026bandplaner
 
+import com.rhz2026bandplaner.data.BundledPackageChecksums
 import com.rhz2026bandplaner.data.CentralIdRegistry
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FavoritesMigrationHelper
@@ -239,10 +240,10 @@ class FestivalDataPackageFinalSafetyTest {
             // Prüfe Startzeit, Endzeit, Bühne und Festivaltag
             assertTrue("Startzeit muss angegeben sein", origBand.startTime != null)
             assertTrue("Endzeit muss angegeben sein", origBand.endTime != null)
-            assertTrue("Endzeit muss nach Startzeit liegen", origBand.endTime.isAfter(origBand.startTime))
+            assertTrue("Endzeit muss nach Startzeit liegen", origBand.endTime!!.isAfter(origBand.startTime!!))
             assertFalse("Bühne darf nicht leer sein", origBand.stage.isBlank())
 
-            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime)
+            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime!!)
             assertNotNull("Festivaltag muss ableitbar sein", derivedDay)
         }
 
@@ -265,7 +266,7 @@ class FestivalDataPackageFinalSafetyTest {
             val legacyId = origBand.id
             val newEventId = seedMap[legacyId]!!
             val regEvt = regEvents[newEventId]!!
-            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime)
+            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime!!)
 
             eventsArr.put(JSONObject().apply {
                 put("eventId", newEventId)
@@ -274,8 +275,8 @@ class FestivalDataPackageFinalSafetyTest {
                 put("type", origBand.type.name)
                 put("status", "SCHEDULED")
                 put("dayDate", derivedDay.toString())
-                put("startTime", origBand.startTime.toString())
-                put("endTime", origBand.endTime.toString())
+                put("startTime", origBand.startTime!!.toString())
+                put("endTime", origBand.endTime!!.toString())
                 put("stage", origBand.stage)
                 put("sources", JSONArray())
             })
@@ -540,5 +541,20 @@ class FestivalDataPackageFinalSafetyTest {
         assertTrue("Theme mit nicht existierender festivalYearRef muss abgelehnt werden", res is PackageValidationResult.Error)
         val err = res as PackageValidationResult.Error
         assertTrue(err.errors.any { it.contains("nicht im Manifest enthalten ist") })
+    }
+
+    @Test
+    fun testAssetFilesChecksums_remain100PercentUnchanged() {
+        val mainAssetsDir = File("src/main/assets")
+        val archiveAssetsDir = File("src/archiveTest/assets")
+
+        val targetDir = if (mainAssetsDir.exists()) mainAssetsDir else File("app/src/main/assets")
+        assertTrue("Assets-Ordner muss existieren", targetDir.exists())
+
+        val diskFiles = targetDir.walkTopDown().filter { it.isFile }.associate { file ->
+            file.relativeTo(targetDir).path.replace('\\', '/') to FestivalDataPackageValidator.computeSha256(file.readBytes())
+        }
+
+        assertEquals("Alle physischen Asset-Prüfsummen müssen exakt den fest hinterlegten Soll-Prüfsummen entsprechen", BundledPackageChecksums.EXPECTED_CHECKSUMS, diskFiles)
     }
 }

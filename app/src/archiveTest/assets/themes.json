@@ -1,0 +1,23 @@
+[{
+  "festivalYearRef": 2026,
+  "lightColors": {
+    "surface": "#FFFFFF",
+    "background": "#F4F6F4",
+    "primaryText": "#1A241A",
+    "warning": "#A02000",
+    "error": "#B71C1C",
+    "accent": "#1B5E20",
+    "secondaryText": "#4A5D4A"
+  },
+  "darkColors": {
+    "surface": "#1E261E",
+    "background": "#121812",
+    "primaryText": "#E8F0E8",
+    "warning": "#FFB74D",
+    "error": "#FF5252",
+    "accent": "#66BB6A",
+    "secondaryText": "#A0B2A0"
+  },
+  "name": "ROCKHARZ 2026 Theme",
+  "themeId": "theme_rockharz_2026"
+}]

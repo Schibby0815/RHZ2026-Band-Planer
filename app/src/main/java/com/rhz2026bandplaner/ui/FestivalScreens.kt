@@ -35,12 +35,31 @@ fun RunningOrderScreen(
 ) {
     val groupedBands = remember(bands) {
         bands.groupBy { band ->
-            if (band.startTime.hour < 5) band.startTime.toLocalDate().minusDays(1) else band.startTime.toLocalDate()
+            if (!band.dayDate.isNullOrBlank()) {
+                band.dayDate
+            } else if (band.startTime != null) {
+                val st = band.startTime
+                if (st.hour < 5) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
+            } else {
+                "Unbekannter Tag"
+            }
         }
             .mapValues { (_, bandsInDay) ->
-                bandsInDay.sortedBy { band ->
-                    if (band.startTime.hour < 5) band.startTime.plusDays(1) else band.startTime
-                }
+                bandsInDay.sortedWith(Comparator { a, b ->
+                    val aTime = a.startTime
+                    val bTime = b.startTime
+                    if (aTime != null && bTime != null) {
+                        val aSort = if (aTime.hour < 5) aTime.plusDays(1) else aTime
+                        val bSort = if (bTime.hour < 5) bTime.plusDays(1) else bTime
+                        aSort.compareTo(bSort)
+                    } else if (aTime != null) {
+                        -1
+                    } else if (bTime != null) {
+                        1
+                    } else {
+                        a.name.compareTo(b.name, ignoreCase = true)
+                    }
+                })
             }
             .toSortedMap()
     }
@@ -63,8 +82,7 @@ fun RunningOrderScreen(
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        groupedBands.forEach { (localDate, bandsInDay) ->
-            val dateKey = localDate.toString()
+        groupedBands.forEach { (dateKey, bandsInDay) ->
             val isCollapsed = dateKey in collapsedDaysList
 
             stickyHeader {
@@ -90,7 +108,11 @@ fun RunningOrderScreen(
                         .padding(12.dp),
                 ) {
                     val formatter = java.time.format.DateTimeFormatter.ofPattern("EEEE, dd. MMMM", Locale.GERMAN)
-                    val displayDate = localDate.format(formatter)
+                    val displayDate = try {
+                        java.time.LocalDate.parse(dateKey).format(formatter)
+                    } catch (e: Exception) {
+                        dateKey
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -189,7 +211,14 @@ fun FavoritesScreen(
     } else {
         val sortedDays = remember(visibleFavorites) {
             visibleFavorites.groupBy { band ->
-                if (band.startTime.hour < 5) band.startTime.toLocalDate().minusDays(1) else band.startTime.toLocalDate()
+                val st = band.startTime
+                if (st != null) {
+                    if (st.hour < 5) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
+                } else if (band.dayDate != null) {
+                    band.dayDate
+                } else {
+                    "Unbekannter Tag"
+                }
             }.keys.sorted()
         }
 
@@ -234,13 +263,19 @@ fun FavoritesScreen(
                 }
             }
 
-            sortedDays.forEach { localDate ->
-                val dateKey = localDate.toString()
+            sortedDays.forEach { dateKey ->
                 val isCollapsed = dateKey in collapsedFavoritesList
 
                 val bandsInDay = visibleFavorites.filter { band ->
-                    val festivalDay = if (band.startTime.hour < 5) band.startTime.toLocalDate().minusDays(1) else band.startTime.toLocalDate()
-                    festivalDay == localDate
+                    val st = band.startTime
+                    val bandDateKey = if (st != null) {
+                        if (st.hour < 5) st.toLocalDate().minusDays(1).toString() else st.toLocalDate().toString()
+                    } else if (band.dayDate != null) {
+                        band.dayDate
+                    } else {
+                        "Unbekannter Tag"
+                    }
+                    bandDateKey == dateKey
                 }
 
                 stickyHeader {
@@ -267,7 +302,11 @@ fun FavoritesScreen(
                             .padding(12.dp),
                     ) {
                         val formatter = java.time.format.DateTimeFormatter.ofPattern("EEEE, dd. MMMM", Locale.GERMAN)
-                        val displayDate = localDate.format(formatter)
+                        val displayDate = try {
+                            java.time.LocalDate.parse(dateKey).format(formatter)
+                        } catch (e: Exception) {
+                            dateKey
+                        }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -313,36 +352,34 @@ fun FavoritesScreen(
                                 )
                             }
                             is FavoriteTimelineItem.ConflictItem -> {
-                                val blockStart = item.bands.minOf { it.startTime }.let { bStart ->
-                                    val sStart = item.signings.minOf { it.startTime }
-                                    if (bStart.isBefore(sStart)) bStart else sStart
-                                }
-                                val blockEnd = item.bands.maxOf { it.endTime }.let { bEnd ->
-                                    val sEnd = item.signings.maxOf { it.endTime }
-                                    if (bEnd.isAfter(sEnd)) bEnd else sEnd
-                                }
+                                val allStartTimes = (item.bands + item.signings).mapNotNull { it.startTime }
+                                if (allStartTimes.isNotEmpty()) {
+                                    val blockStart = allStartTimes.minOrNull()!!
+                                    val validEndTimes = (item.bands + item.signings).mapNotNull { it.endTime }
+                                    val blockEnd = if (validEndTimes.isNotEmpty()) validEndTimes.maxOrNull()!! else allStartTimes.maxOrNull()!!
 
-                                val totalDuration = Duration.between(blockStart, blockEnd).toMinutes()
-                                val blockHeight = (totalDuration * 3).toInt().dp
+                                    val totalDuration = Duration.between(blockStart, blockEnd).toMinutes().coerceAtLeast(15L)
+                                    val blockHeight = (totalDuration * 3).toInt().dp
 
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(blockHeight)
-                                        .padding(vertical = 4.dp),
-                                ) {
-                                    TimelineColumn(
-                                        items = item.bands,
-                                        blockStart = blockStart,
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        onBandClick = { selectedBandForDetail = it },
-                                    )
-                                    TimelineColumn(
-                                        items = item.signings,
-                                        blockStart = blockStart,
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        onBandClick = { selectedBandForDetail = it },
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(blockHeight)
+                                            .padding(vertical = 4.dp),
+                                    ) {
+                                        TimelineColumn(
+                                            items = item.bands,
+                                            blockStart = blockStart,
+                                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                                            onBandClick = { selectedBandForDetail = it },
+                                        )
+                                        TimelineColumn(
+                                            items = item.signings,
+                                            blockStart = blockStart,
+                                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                                            onBandClick = { selectedBandForDetail = it },
+                                        )
+                                    }
                                 }
                             }
                             is FavoriteTimelineItem.FreeTimeItem -> {
@@ -384,20 +421,30 @@ fun TimelineColumn(
         var currentTime = blockStart
 
         items.forEach { band ->
-            val gapMinutes = Duration.between(currentTime, band.startTime).toMinutes()
+            val gapMinutes = Duration.between(currentTime, band.startTime!!).toMinutes()
             if (gapMinutes > 0) {
                 Spacer(modifier = Modifier.height((gapMinutes * 3).toInt().dp))
             }
 
-            val durationMinutes = Duration.between(band.startTime, band.endTime).toMinutes().coerceAtLeast(1L)
-            CompactBandCard(
-                band = band,
-                modifier = Modifier.height((durationMinutes * 3).toInt().dp).fillMaxWidth(),
-                isConflict = true,
-                onClick = { onBandClick(band) },
-            )
-
-            currentTime = band.endTime
+            val bandEndTime = band.endTime
+            if (bandEndTime != null) {
+                val durationMinutes = Duration.between(band.startTime!!, bandEndTime).toMinutes().coerceAtLeast(15L)
+                CompactBandCard(
+                    band = band,
+                    modifier = Modifier.height((durationMinutes * 3).toInt().dp).fillMaxWidth(),
+                    isConflict = true,
+                    onClick = { onBandClick(band) },
+                )
+                currentTime = bandEndTime
+            } else {
+                CompactBandCard(
+                    band = band,
+                    modifier = Modifier.fillMaxWidth(),
+                    isConflict = true,
+                    onClick = { onBandClick(band) },
+                )
+                currentTime = band.startTime!!
+            }
         }
     }
 }

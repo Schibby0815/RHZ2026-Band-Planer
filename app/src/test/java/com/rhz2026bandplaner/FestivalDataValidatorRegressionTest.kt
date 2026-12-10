@@ -44,7 +44,7 @@ class FestivalDataValidatorRegressionTest {
         rockharz2026Bands.map { origBand ->
             val mappedEventId = Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP[origBand.id]!!
             val regEvent = regEventsMap[mappedEventId]!!
-            val startTime = origBand.startTime
+            val startTime = origBand.startTime!!
             val derivedDayDate = if (startTime.hour < FestivalDataValidator.FESTIVAL_DAY_BOUNDARY_HOUR) {
                 startTime.toLocalDate().minusDays(1).toString()
             } else {
@@ -57,7 +57,7 @@ class FestivalDataValidatorRegressionTest {
                 type = regEvent.type,
                 dayDate = derivedDayDate,
                 startTime = startTime,
-                endTime = origBand.endTime,
+                endTime = origBand.endTime!!,
                 stage = origBand.stage,
                 status = EventStatus.SCHEDULED
             )

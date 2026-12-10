@@ -14,6 +14,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DropdownMenu
@@ -31,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,9 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -221,17 +226,22 @@ fun RockharzApp(
         mutableStateOf(sharedPreferences.getBoolean("show_signings", true))
     }
 
+    var activeLoadRequestId by remember { mutableLongStateOf(0L) }
+    var targetSelectedYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var loadResultState by remember { mutableStateOf<FestivalRepositoryManager.LoadResult?>(null) }
     var bandsState by remember { mutableStateOf<List<FestivalBand>>(emptyList()) }
     var showConflictBanner by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        val res = FestivalRepositoryManager.loadFestivalData(context)
+        val res = FestivalRepositoryManager.loadFestivalData(context, targetYear = targetSelectedYear)
         loadResultState = res
         if (res is FestivalRepositoryManager.LoadResult.Success) {
             bandsState = res.bands
             showConflictBanner = res.hasConflicts
-            reconcileAlarms(context, allBands = res.bands)
+            targetSelectedYear = res.selectedYear
+            if (!res.isArchived) {
+                reconcileAlarms(context, allBands = res.bands, selectedYear = res.selectedYear)
+            }
         } else {
             // Bei Lade- oder Migrationsfehlern keine Alarmplanung ausführen
             bandsState = emptyList()
@@ -250,10 +260,11 @@ fun RockharzApp(
         else -> ReminderStatus.ACTIVE_EXACT
     }
 
-    LaunchedEffect(appNotifGranted, channelBlocked, exactPermitted, bandsState, loadResultState) {
+    LaunchedEffect(appNotifGranted, channelBlocked, exactPermitted) {
         reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
-        if (loadResultState is FestivalRepositoryManager.LoadResult.Success && bandsState.isNotEmpty()) {
-            reconcileAlarms(context, allBands = bandsState)
+        val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+        if (currentSuccess != null && bandsState.isNotEmpty() && !currentSuccess.isArchived) {
+            reconcileAlarms(context, allBands = bandsState, selectedYear = currentSuccess.selectedYear)
         }
     }
 
@@ -263,8 +274,9 @@ fun RockharzApp(
         if (minutes != -1 && !appNotifGranted) {
             onRequestNotificationPermission()
         }
-        if (loadResultState is FestivalRepositoryManager.LoadResult.Success && bandsState.isNotEmpty()) {
-            reconcileAlarms(context, allBands = bandsState)
+        val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+        if (currentSuccess != null && bandsState.isNotEmpty() && !currentSuccess.isArchived) {
+            reconcileAlarms(context, allBands = bandsState, selectedYear = currentSuccess.selectedYear)
         }
         showTimeMenu = false
     }
@@ -283,115 +295,243 @@ fun RockharzApp(
         }
     }
 
+    var yearSwitchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(id = R.string.app_name), fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                actions = {
-                    Box {
-                        IconButton(onClick = { showTimeMenu = true }) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shadowElevation = 3.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    // Erste Zeile: App-Titel mittig darstellen
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "RHZ Band Planer",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    // Zweite Zeile: Von links nach rechts: Dropdown, Wecker, Signings, Info, Theme
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        var showYearMenu by remember { mutableStateOf(false) }
+                        val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+                        val selectedYear = currentSuccess?.selectedYear ?: 2026
+                        val availableYears = currentSuccess?.availableYears ?: listOf(2026)
+                        val archivedYears = currentSuccess?.archivedYears ?: setOf(2026)
+                        val isArchived = currentSuccess?.isArchived ?: false
+
+                        // 1. Dropdown zur Festivaljahresauswahl
+                        Box {
+                            Surface(
+                                onClick = { showYearMenu = true },
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                             ) {
-                                when (currentStatus) {
-                                    ReminderStatus.OFF -> {
-                                        Text(text = "🔇", fontSize = 20.sp)
-                                    }
-                                    ReminderStatus.CHANNEL_BLOCKED,
-                                    ReminderStatus.NOTIFICATIONS_BLOCKED -> {
-                                        Text(text = "🔔", fontSize = 18.sp)
-                                        Text(text = "🚫", fontSize = 14.sp)
-                                    }
-                                    ReminderStatus.EXACT_ALARM_RESTRICTED -> {
-                                        Text(text = "⏱️", fontSize = 18.sp)
-                                        Text(text = "⚠️", fontSize = 14.sp)
-                                    }
-                                    ReminderStatus.ACTIVE_EXACT -> {
-                                        Text(text = "⏱️", fontSize = 20.sp)
-                                    }
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    val yearText = if (isArchived) "$selectedYear (Archiv) ▼" else "$selectedYear ▼"
+                                    Text(
+                                        text = yearText,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+
+                            DropdownMenu(
+                                expanded = showYearMenu,
+                                onDismissRequest = { showYearMenu = false },
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Festivaljahr auswählen", fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                    onClick = {},
+                                    enabled = false,
+                                )
+                                HorizontalDivider()
+                                availableYears.forEach { yr ->
+                                    val isYrArchived = archivedYears.contains(yr)
+                                    val itemText = if (isYrArchived) "$yr (Archiv)" else "$yr"
+
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically,
+                                            ) {
+                                                Text(
+                                                    text = itemText,
+                                                    fontWeight = if (yr == selectedYear) FontWeight.Bold else FontWeight.Normal,
+                                                )
+                                                if (yr == selectedYear) {
+                                                    Text(text = " ✓", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            showYearMenu = false
+                                            activeLoadRequestId++
+                                            val requestId = activeLoadRequestId
+                                            targetSelectedYear = yr
+                                            yearSwitchJob?.cancel()
+                                            yearSwitchJob = coroutineScope.launch {
+                                                val newRes = FestivalRepositoryManager.loadFestivalData(context, targetYear = yr)
+                                                if (requestId == activeLoadRequestId) {
+                                                    if (newRes is FestivalRepositoryManager.LoadResult.Success) {
+                                                        loadResultState = newRes
+                                                        bandsState = newRes.bands
+                                                        showConflictBanner = newRes.hasConflicts
+                                                        targetSelectedYear = newRes.selectedYear
+                                                    }
+                                                    // Bei Ladefehlern: Bisherigen gültigen Zustand erhalten, ohne unkontrollierten erneuten Ladevorgang
+                                                }
+                                            }
+                                        },
+                                    )
                                 }
                             }
                         }
-                        DropdownMenu(
-                            expanded = showTimeMenu,
-                            onDismissRequest = { showTimeMenu = false },
-                        ) {
-                            val statusHeader = when (currentStatus) {
-                                ReminderStatus.OFF -> "Status: Wecker deaktiviert ❌"
-                                ReminderStatus.CHANNEL_BLOCKED -> "Status: Benachrichtigungskanal 'Festival Wecker' gesperrt 🚫"
-                                ReminderStatus.NOTIFICATIONS_BLOCKED -> "Status: Benachrichtigungen gesperrt 🚫"
-                                ReminderStatus.EXACT_ALARM_RESTRICTED -> "Status: Ungenauer Wecker (kann verzögert werden) ⚠️"
-                                ReminderStatus.ACTIVE_EXACT -> "Status: Exakte Erinnerungen aktiv ⏱️"
-                            }
-                            DropdownMenuItem(
-                                text = { Text(statusHeader, fontWeight = FontWeight.Bold, fontSize = 13.sp) },
-                                onClick = {},
-                                enabled = false,
-                            )
 
-                            if (currentStatus == ReminderStatus.CHANNEL_BLOCKED) {
-                                DropdownMenuItem(
-                                    text = { Text("Kanal 'Festival Wecker' in Einstellungen freigeben ⚙️") },
-                                    onClick = {
-                                        showTimeMenu = false
-                                        openNotificationChannelSettings(context)
-                                    },
-                                )
-                            }
-                            if (currentStatus == ReminderStatus.NOTIFICATIONS_BLOCKED) {
-                                DropdownMenuItem(
-                                    text = { Text("Benachrichtigungen im System freigeben ⚙️") },
-                                    onClick = {
-                                        showTimeMenu = false
-                                        openNotificationSettings(context)
-                                    },
-                                )
-                            }
-                            if (currentStatus == ReminderStatus.EXACT_ALARM_RESTRICTED) {
-                                DropdownMenuItem(
-                                    text = { Text("Exakte Alarme in Einstellungen freigeben ⚙️") },
-                                    onClick = {
-                                        showTimeMenu = false
-                                        openExactAlarmSettings(context)
-                                    },
-                                )
-                            }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text("Wecker deaktivieren ❌ ${if (reminderMinutes == -1) "✓" else ""}") },
-                                onClick = { handleTimeSelection(-1) },
-                            )
-                            HorizontalDivider()
-                            listOf(5, 10, 15, 30).forEach { mins ->
-                                DropdownMenuItem(
-                                    text = { Text("Erinnerung: $mins Min vorher ${if (reminderMinutes == mins) "✓" else ""}") },
-                                    onClick = { handleTimeSelection(mins) },
-                                )
-                            }
-                        }
-                    }
-                    IconButton(onClick = {
-                        showSignings = !showSignings
-                        sharedPreferences.edit { putBoolean("show_signings", showSignings) }
-                    }) {
+                        // Rechter Block: Wecker, Signings, Info, Theme
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            if (showSignings) {
-                                Text(text = "✍️", fontSize = 20.sp)
-                            } else {
-                                Text(text = "🚫", fontSize = 14.sp)
-                                Text(text = "✍️", fontSize = 18.sp)
+                            // 2. Erinnerungs-/Wecker-Einstellungen
+                            Box {
+                                IconButton(onClick = { showTimeMenu = true }) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        when (currentStatus) {
+                                            ReminderStatus.OFF -> Text(text = "🔇", fontSize = 18.sp)
+                                            ReminderStatus.CHANNEL_BLOCKED,
+                                            ReminderStatus.NOTIFICATIONS_BLOCKED -> {
+                                                Text(text = "🔔", fontSize = 16.sp)
+                                                Text(text = "🚫", fontSize = 12.sp)
+                                            }
+                                            ReminderStatus.EXACT_ALARM_RESTRICTED -> {
+                                                Text(text = "⏱️", fontSize = 16.sp)
+                                                Text(text = "⚠️", fontSize = 12.sp)
+                                            }
+                                            ReminderStatus.ACTIVE_EXACT -> Text(text = "⏱️", fontSize = 18.sp)
+                                        }
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = showTimeMenu,
+                                    onDismissRequest = { showTimeMenu = false },
+                                ) {
+                                    val statusHeader = when (currentStatus) {
+                                        ReminderStatus.OFF -> "Status: Wecker deaktiviert ❌"
+                                        ReminderStatus.CHANNEL_BLOCKED -> "Status: Benachrichtigungskanal 'Festival Wecker' gesperrt 🚫"
+                                        ReminderStatus.NOTIFICATIONS_BLOCKED -> "Status: Benachrichtigungen gesperrt 🚫"
+                                        ReminderStatus.EXACT_ALARM_RESTRICTED -> "Status: Ungenauer Wecker (kann verzögert werden) ⚠️"
+                                        ReminderStatus.ACTIVE_EXACT -> "Status: Exakte Erinnerungen aktiv ⏱️"
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(statusHeader, fontWeight = FontWeight.Bold, fontSize = 13.sp) },
+                                        onClick = {},
+                                        enabled = false,
+                                    )
+
+                                    if (currentStatus == ReminderStatus.CHANNEL_BLOCKED) {
+                                        DropdownMenuItem(
+                                            text = { Text("Kanal 'Festival Wecker' in Einstellungen freigeben ⚙️") },
+                                            onClick = {
+                                                showTimeMenu = false
+                                                openNotificationChannelSettings(context)
+                                            },
+                                        )
+                                    }
+                                    if (currentStatus == ReminderStatus.NOTIFICATIONS_BLOCKED) {
+                                        DropdownMenuItem(
+                                            text = { Text("Benachrichtigungen im System freigeben ⚙️") },
+                                            onClick = {
+                                                showTimeMenu = false
+                                                openNotificationSettings(context)
+                                            },
+                                        )
+                                    }
+                                    if (currentStatus == ReminderStatus.EXACT_ALARM_RESTRICTED) {
+                                        DropdownMenuItem(
+                                            text = { Text("Exakte Alarme in Einstellungen freigeben ⚙️") },
+                                            onClick = {
+                                                showTimeMenu = false
+                                                openExactAlarmSettings(context)
+                                            },
+                                        )
+                                    }
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = { Text("Wecker deaktivieren ❌ ${if (reminderMinutes == -1) "✓" else ""}") },
+                                        onClick = { handleTimeSelection(-1) },
+                                    )
+                                    HorizontalDivider()
+                                    listOf(5, 10, 15, 30).forEach { mins ->
+                                        DropdownMenuItem(
+                                            text = { Text("Erinnerung: $mins Min vorher ${if (reminderMinutes == mins) "✓" else ""}") },
+                                            onClick = { handleTimeSelection(mins) },
+                                        )
+                                    }
+                                }
                             }
+
+                            // 3. Autogrammstundenfilter
+                            IconButton(onClick = {
+                                showSignings = !showSignings
+                                sharedPreferences.edit { putBoolean("show_signings", showSignings) }
+                            }) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    if (showSignings) {
+                                        Text(text = "✍️", fontSize = 18.sp)
+                                    } else {
+                                        Text(text = "🚫", fontSize = 12.sp)
+                                        Text(text = "✍️", fontSize = 16.sp)
+                                    }
+                                }
+                            }
+
+                            // 4. Informationsbutton
+                            IconButton(onClick = { showInfoDialog = true }) { Text(text = "ℹ️", fontSize = 18.sp) }
+
+                            // 5. Hell-/Dunkel-Umschaltung
+                            IconButton(onClick = onToggleTheme) { Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 18.sp) }
                         }
                     }
-                    IconButton(onClick = { showInfoDialog = true }) { Text(text = "ℹ️", fontSize = 20.sp) }
-                    IconButton(onClick = onToggleTheme) { Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 20.sp) }
-                },
-            )
+                }
+            }
         },
     ) { paddingValues ->
         val filteredBands = remember(bandsState, showSignings) {
@@ -531,14 +671,15 @@ fun RockharzApp(
                             .map { it.id }
                             .toSet()
 
-                        val commitSuccess = FestivalRepositoryManager.saveFavorites(sharedPreferences, favoriteIds)
+                        val selectedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2026
+                        val commitSuccess = FestivalRepositoryManager.saveFavorites(sharedPreferences, year = selectedYear, favoriteIds = favoriteIds)
 
                         if (!commitSuccess) {
                             // Bei SharedPreferences-Commit-Fehler: RAM-Zustand zurückrollen, um RAM/Disk-Synchronität zu bewahren
                             bandsState = previousBands
                         } else {
                             bandsState = updatedBands
-                            reconcileAlarms(context, allBands = updatedBands)
+                            reconcileAlarms(context, allBands = updatedBands, selectedYear = selectedYear)
                         }
                     }
 

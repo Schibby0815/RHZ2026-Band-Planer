@@ -64,8 +64,8 @@ class Original2026DataParityTest {
             val regEvent = regEventsMap[newEventId] ?: throw AssertionError("Referenziertes Registry-Event '$newEventId' für Original-Event '${orig.id}' nicht gefunden.")
             val regBand = regBandsMap[regEvent.bandId] ?: throw AssertionError("Referenzierte Registry-Band '${regEvent.bandId}' für Event '$newEventId' nicht gefunden.")
 
-            val start = orig.startTime
-            val end = orig.endTime
+            val start = orig.startTime!!
+            val end = orig.endTime!!
 
             val festivalDate = if (start.toLocalTime().isBefore(LocalTime.of(6, 0))) {
                 start.toLocalDate().minusDays(1).toString()
@@ -267,10 +267,10 @@ class Original2026DataParityTest {
 
         assertEquals(LocalDateTime.of(2026, 7, 2, 0, 10), steveSeagulls!!.startTime)
 
-        val festivalDate = if (steveSeagulls.startTime.toLocalTime().isBefore(LocalTime.of(6, 0))) {
-            steveSeagulls.startTime.toLocalDate().minusDays(1)
+        val festivalDate = if (steveSeagulls.startTime!!.toLocalTime().isBefore(LocalTime.of(6, 0))) {
+            steveSeagulls.startTime!!.toLocalDate().minusDays(1)
         } else {
-            steveSeagulls.startTime.toLocalDate()
+            steveSeagulls.startTime!!.toLocalDate()
         }
 
         assertEquals(LocalDate.of(2026, 7, 1), festivalDate)
@@ -357,10 +357,10 @@ class Original2026DataParityTest {
                 var evtMatches = true
                 val evtIssueSb = StringBuilder()
 
-                val expectedFestivalDate = if (orig.startTime.toLocalTime().isBefore(LocalTime.of(6, 0))) {
-                    orig.startTime.toLocalDate().minusDays(1)
+                val expectedFestivalDate = if (orig.startTime!!.toLocalTime().isBefore(LocalTime.of(6, 0))) {
+                    orig.startTime!!.toLocalDate().minusDays(1)
                 } else {
-                    orig.startTime.toLocalDate()
+                    orig.startTime!!.toLocalDate()
                 }
 
                 if (importedEvt.dayDate != expectedFestivalDate.toString()) {
@@ -380,13 +380,13 @@ class Original2026DataParityTest {
                     evtMatches = false
                     evtIssueSb.append("Typ mismatch (${orig.type} vs ${importedEvt.type}); ")
                 }
-                if (importedEvt.startTime != orig.startTime) {
+                if (importedEvt.startTime != orig.startTime!!) {
                     evtMatches = false
-                    evtIssueSb.append("Startzeit mismatch (${orig.startTime} vs ${importedEvt.startTime}); ")
+                    evtIssueSb.append("Startzeit mismatch (${orig.startTime!!} vs ${importedEvt.startTime}); ")
                 }
-                if (importedEvt.endTime != orig.endTime) {
+                if (importedEvt.endTime != orig.endTime!!) {
                     evtMatches = false
-                    evtIssueSb.append("Endzeit mismatch (${orig.endTime} vs ${importedEvt.endTime}); ")
+                    evtIssueSb.append("Endzeit mismatch (${orig.endTime!!} vs ${importedEvt.endTime}); ")
                 }
                 if (importedEvt.stage != orig.stage) {
                     evtMatches = false

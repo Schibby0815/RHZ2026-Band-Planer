@@ -15,7 +15,7 @@
         "additionalProperties": false,
         "properties": {
           "festivalId": { "type": "string", "pattern": "^(?!\\s*$).+" },
-          "year": { "type": "integer", "minimum": 2026 },
+          "year": { "type": "integer", "minimum": 2020 },
           "dataVersion": { "type": "integer", "minimum": 1 },
           "dataUrl": { "type": "string", "pattern": "^(?!\\s*$).+" },
           "checksumSha256": {

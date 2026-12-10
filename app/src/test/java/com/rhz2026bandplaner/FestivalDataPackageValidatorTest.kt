@@ -175,7 +175,7 @@ class FestivalDataPackageValidatorTest {
             val legacyId = origBand.id
             val newEventId = seedMap[legacyId]!!
             val regEvt = regEvents[newEventId]!!
-            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime)
+            val derivedDay = FestivalDataValidator.deriveFestivalDay(origBand.startTime!!)
 
             eventsArr.put(JSONObject().apply {
                 put("eventId", newEventId)
@@ -184,8 +184,8 @@ class FestivalDataPackageValidatorTest {
                 put("type", origBand.type.name)
                 put("status", "SCHEDULED")
                 put("dayDate", derivedDay.toString())
-                put("startTime", origBand.startTime.toString())
-                put("endTime", origBand.endTime.toString())
+                put("startTime", origBand.startTime!!.toString())
+                put("endTime", origBand.endTime!!.toString())
                 put("stage", origBand.stage)
                 put("sources", JSONArray())
             })

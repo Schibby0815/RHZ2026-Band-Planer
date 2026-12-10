@@ -99,12 +99,16 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
             return
         }
 
-        val startEpochMilli = band.startTime
+        val startTime = band.startTime ?: return
+        val endTime = band.endTime ?: return
+        if (!endTime.isAfter(startTime)) return
+
+        val startEpochMilli = startTime
             .atZone(FESTIVAL_ZONE)
             .toInstant()
             .toEpochMilli()
 
-        val endEpochMilli = band.endTime
+        val endEpochMilli = endTime
             .atZone(FESTIVAL_ZONE)
             .toInstant()
             .toEpochMilli()
@@ -236,8 +240,13 @@ class AlarmScheduler(
 
         for (band in allBands) {
             val isFavorite = favoriteBandIds.contains(band.id)
-            if (reminderMinutes != -1 && isNotificationPermitted && isFavorite) {
-                val triggerTimeEpochMilli = band.startTime
+            val startTime = band.startTime
+            val endTime = band.endTime
+            val isSchedulable = reminderMinutes != -1 && isNotificationPermitted && isFavorite 
+                && startTime != null && endTime != null && endTime.isAfter(startTime)
+
+            if (isSchedulable) {
+                val triggerTimeEpochMilli = startTime!!
                     .atZone(FESTIVAL_ZONE)
                     .toInstant()
                     .toEpochMilli() - (reminderMinutes * 60 * 1000L)
@@ -258,6 +267,7 @@ fun reconcileAlarms(
     context: Context,
     clock: Clock = Clock.system(FESTIVAL_ZONE),
     allBands: List<FestivalBand>? = null,
+    selectedYear: Int? = null,
 ) {
     if (com.rhz2026bandplaner.data.FestivalRepositoryManager.isLocked()) {
         // Bei gesperrtem Favoritenspeicher: Keine Alarmänderungen ausführen!
@@ -266,44 +276,123 @@ fun reconcileAlarms(
 
     val sharedPreferences = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
 
-    val bandsToReconcile = allBands ?: run {
-        val loadResult = com.rhz2026bandplaner.data.FestivalRepositoryManager.loadFestivalDataSync(context)
-        if (loadResult is com.rhz2026bandplaner.data.FestivalRepositoryManager.LoadResult.Success) {
-            loadResult.bands
+    if (allBands != null) {
+        val currentYear = selectedYear
+            ?: allBands.firstOrNull()?.startTime?.year
+            ?: sharedPreferences.getInt(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_SELECTED_YEAR, 2026)
+
+        val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
+        val isNotifPermitted = checkNotificationPermission(context)
+        val isExactPermitted = checkExactAlarmPermission(context)
+
+        val delegate = AndroidAlarmDelegate(context)
+        val scheduler = AlarmScheduler(delegate, clock)
+
+        val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(context)
+        val repoResult = repository.loadBundledPackage()
+        val isArchived = if (repoResult is com.rhz2026bandplaner.data.RepositoryResult.Success) {
+            val yrData = repoResult.yearDataList.firstOrNull { it.first.year == currentYear }?.first
+            if (yrData != null) com.rhz2026bandplaner.data.FestivalRepositoryManager.isYearArchived(yrData, clock) else false
         } else {
-            // Bei Ladefehler: Keine Alarmänderungen durchführen!
+            false
+        }
+
+        if (isArchived) {
+            for (band in allBands) {
+                delegate.cancel(band)
+            }
             return
         }
-    }
 
-    val favoriteIds = if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
-        sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
+        val favoriteIds = if (currentYear == 2026) {
+            if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
+                sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
+            } else {
+                sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
+            }
+        } else {
+            val prefKey = com.rhz2026bandplaner.data.FestivalRepositoryManager.getFavoriteKeyForYear(currentYear)
+            sharedPreferences.getStringSet(prefKey, emptySet()) ?: emptySet()
+        }
+
+        scheduler.reconcile(
+            allBands = allBands,
+            favoriteBandIds = favoriteIds,
+            reminderMinutes = reminderMinutes,
+            isNotificationPermitted = isNotifPermitted,
+            isExactAlarmPermitted = isExactPermitted,
+        )
     } else {
-        sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
+        // Bei Aufruf aus BootReceiver / Systemänderungen ohne vorgegebene Bands:
+        // Alle Festivaljahre aus dem Paket laden und Alarme für alle verarbeitbaren Jahre wiederherstellen
+        val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(context)
+        val result = repository.loadBundledPackage()
+        if (result !is com.rhz2026bandplaner.data.RepositoryResult.Success) return
+
+        val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
+        val isNotifPermitted = checkNotificationPermission(context)
+        val isExactPermitted = checkExactAlarmPermission(context)
+        val delegate = AndroidAlarmDelegate(context)
+        val scheduler = AlarmScheduler(delegate, clock)
+
+        val bandsMap = result.bands.associateBy { it.bandId }
+
+        for ((yearData, events) in result.yearDataList) {
+            val yr = yearData.year
+            val festivalBands = events.mapNotNull { evt ->
+                val band = bandsMap[evt.bandId] ?: return@mapNotNull null
+                val cleanBandName = band.name
+                val displayName = if (evt.type == com.rhz2026bandplaner.data.EventType.SIGNING) "$cleanBandName (Signing)" else cleanBandName
+                val stage = evt.stage ?: if (evt.type == com.rhz2026bandplaner.data.EventType.SIGNING) "Signing Area" else "Bühne"
+                val startTime = evt.startTime ?: return@mapNotNull null
+                val endTime = evt.endTime ?: return@mapNotNull null
+
+                com.rhz2026bandplaner.data.FestivalBand(
+                    id = evt.eventId,
+                    name = displayName,
+                    stage = stage,
+                    startTime = startTime,
+                    endTime = endTime,
+                    type = evt.type,
+                    countryEmoji = com.rhz2026bandplaner.data.FestivalRepositoryManager.isoCodeToEmoji(band.countryCode),
+                    countryName = band.country ?: "",
+                    genre = band.genre ?: "",
+                    foundedYear = band.foundedYear?.toString() ?: "",
+                )
+            }
+
+            val favoriteIds = if (yr == 2026) {
+                if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
+                    sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
+                } else {
+                    sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
+                }
+            } else {
+                val prefKey = com.rhz2026bandplaner.data.FestivalRepositoryManager.getFavoriteKeyForYear(yr)
+                sharedPreferences.getStringSet(prefKey, emptySet()) ?: emptySet()
+            }
+
+            scheduler.reconcile(
+                allBands = festivalBands,
+                favoriteBandIds = favoriteIds,
+                reminderMinutes = reminderMinutes,
+                isNotificationPermitted = isNotifPermitted,
+                isExactAlarmPermitted = isExactPermitted,
+            )
+        }
     }
-
-    val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
-
-    val isNotifPermitted = checkNotificationPermission(context)
-    val isExactPermitted = checkExactAlarmPermission(context)
-
-    val delegate = AndroidAlarmDelegate(context)
-    val scheduler = AlarmScheduler(delegate, clock)
-    scheduler.reconcile(
-        allBands = bandsToReconcile,
-        favoriteBandIds = favoriteIds,
-        reminderMinutes = reminderMinutes,
-        isNotificationPermitted = isNotifPermitted,
-        isExactAlarmPermitted = isExactPermitted,
-    )
 }
 
 fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimelineItem> {
     if (bandsInDay.isEmpty()) return emptyList()
 
+    val bandsWithTime = bandsInDay.filter { it.startTime != null }
+    val bandsWithoutTime = bandsInDay.filter { it.startTime == null }.sortedBy { it.name.lowercase() }
+
     // 1. Sortieren
-    val sortedBands = bandsInDay.sortedBy { band ->
-        if (band.startTime.hour < 5) band.startTime.plusDays(1) else band.startTime
+    val sortedBands = bandsWithTime.sortedBy { band ->
+        val st = band.startTime!!
+        if (st.hour < 5) st.plusDays(1) else st
     }
 
     // 2. Cluster bilden (Alle Events, die sich zeitlich überschneiden)
@@ -313,10 +402,11 @@ fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimeline
             clusters.add(mutableListOf(band))
         } else {
             val lastCluster = clusters.last()
-            val clusterEnd = lastCluster.maxOf { it.endTime }
+            val validEndTimes = lastCluster.mapNotNull { it.endTime }
+            val clusterEnd = if (validEndTimes.isNotEmpty()) validEndTimes.maxOrNull()!! else lastCluster.maxOf { it.startTime!! }
 
             // Wenn das neue Event vor dem Ende des aktuellen Clusters startet -> hinzufügen
-            if (band.startTime.isBefore(clusterEnd)) {
+            if (band.startTime!!.isBefore(clusterEnd)) {
                 lastCluster.add(band)
             } else {
                 clusters.add(mutableListOf(band))
@@ -339,7 +429,7 @@ fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimeline
             // Wenn nur Bands oder nur Signings im Cluster sind, einzeln hinzufügen
             cluster.forEach { band ->
                 // Lücken-Logik innerhalb des Clusters
-                addGapIfNecessary(timeline, lastEndTime, band.startTime)
+                addGapIfNecessary(timeline, lastEndTime, band.startTime!!)
                 timeline.add(FavoriteTimelineItem.BandItem(band))
                 lastEndTime = band.endTime
             }
@@ -347,11 +437,21 @@ fun buildFavoriteTimeline(bandsInDay: List<FestivalBand>): List<FavoriteTimeline
         }
 
         // Lücken-Logik vor dem Cluster
-        val currentStartTime = cluster.minOf { it.startTime }
+        val currentStartTime = cluster.minOf { it.startTime!! }
         addGapIfNecessary(timeline, lastEndTime, currentStartTime)
 
         timeline.add(itemToAdd)
-        lastEndTime = cluster.maxOf { it.endTime }
+        val allEndTimes = cluster.map { it.endTime }
+        lastEndTime = if (allEndTimes.all { it != null }) {
+            cluster.maxOf { it.endTime!! }
+        } else {
+            null
+        }
+    }
+    
+    // Add events without specific times at the end of the timeline
+    bandsWithoutTime.forEach { band ->
+        timeline.add(FavoriteTimelineItem.BandItem(band))
     }
 
     return timeline
@@ -377,7 +477,8 @@ fun scheduleNotification(context: Context, band: FestivalBand, minutesBefore: In
         cancelNotification(context, band)
         return
     }
-    val triggerTime = band.startTime
+    val startTime = band.startTime ?: return
+    val triggerTime = startTime
         .atZone(FESTIVAL_ZONE)
         .toInstant()
         .toEpochMilli() - (minutesBefore * 60 * 1000L)

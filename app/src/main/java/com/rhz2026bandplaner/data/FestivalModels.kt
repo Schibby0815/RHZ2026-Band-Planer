@@ -9,8 +9,9 @@ data class FestivalBand(
     val id: String,
     val name: String,
     val stage: String,
-    val startTime: LocalDateTime,
-    val endTime: LocalDateTime,
+    val startTime: LocalDateTime?,
+    val endTime: LocalDateTime?,
+    val dayDate: String? = null,
     val isFavorite: Boolean = false,
     val type: EventType = EventType.BAND,
     val countryEmoji: String = "",
@@ -19,7 +20,13 @@ data class FestivalBand(
     val foundedYear: String = "",
 ) {
     val formattedTime: String
-        get() = "${startTime.format(DateTimeFormatter.ofPattern("HH:mm"))} - ${endTime.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+        get() = if (startTime != null && endTime != null) {
+            "${startTime.format(DateTimeFormatter.ofPattern("HH:mm"))} - ${endTime.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+        } else if (startTime != null) {
+            "${startTime.format(DateTimeFormatter.ofPattern("HH:mm"))} Uhr – Ende offen"
+        } else {
+            "Uhrzeit noch nicht bekannt"
+        }
 }
 
 sealed class FavoriteTimelineItem {

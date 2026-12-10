@@ -86,8 +86,8 @@ object FestivalDataPackageGenerator {
             val regBand = regBandsMap[regEvent.bandId]
                 ?: throw IllegalStateException("Referenzierte Registry-Band '${regEvent.bandId}' nicht gefunden.")
 
-            val start = orig.startTime
-            val end = orig.endTime
+            val start = orig.startTime!!
+            val end = orig.endTime!!
 
             val festivalDate = if (start.toLocalTime().isBefore(LocalTime.of(6, 0))) {
                 start.toLocalDate().minusDays(1).toString()
