@@ -1,9 +1,13 @@
 package com.rhz2026bandplaner.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,12 +15,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,10 +33,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,23 +59,35 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import com.rhz2026bandplaner.data.ColorSet
 import com.rhz2026bandplaner.data.ThemePreset
 import com.rhz2026bandplaner.data.ThemeSelectionMode
@@ -75,7 +99,7 @@ import com.rhz2026bandplaner.ui.theme.RockharzPlanerTheme
 import com.rhz2026bandplaner.ui.theme.parseHexColorOrFallback
 import java.util.Locale
 
-private enum class ColorRoleField(val label: String) {
+internal enum class ColorRoleField(val label: String) {
     BACKGROUND("Hintergrund"),
     SURFACE("Kartenhintergrund"),
     PRIMARY_TEXT("Primäre Textfarbe"),
@@ -85,7 +109,7 @@ private enum class ColorRoleField(val label: String) {
     ERROR("Fehlerfarbe"),
 }
 
-private fun ColorSet.getHex(field: ColorRoleField): String = when (field) {
+internal fun ColorSet.getHex(field: ColorRoleField): String = when (field) {
     ColorRoleField.BACKGROUND -> background
     ColorRoleField.SURFACE -> surface
     ColorRoleField.PRIMARY_TEXT -> primaryText
@@ -95,7 +119,7 @@ private fun ColorSet.getHex(field: ColorRoleField): String = when (field) {
     ColorRoleField.ERROR -> error
 }
 
-private fun ColorSet.withHex(field: ColorRoleField, hex: String): ColorSet = when (field) {
+internal fun ColorSet.withHex(field: ColorRoleField, hex: String): ColorSet = when (field) {
     ColorRoleField.BACKGROUND -> copy(background = hex)
     ColorRoleField.SURFACE -> copy(surface = hex)
     ColorRoleField.PRIMARY_TEXT -> copy(primaryText = hex)
@@ -105,23 +129,276 @@ private fun ColorSet.withHex(field: ColorRoleField, hex: String): ColorSet = whe
     ColorRoleField.ERROR -> copy(error = hex)
 }
 
-private fun hexToHsv(hex: String): FloatArray {
-    val hsv = FloatArray(3)
-    val color = parseHexColorOrFallback(hex, Color(0xFF1B5E20))
-    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
-    return hsv
+/**
+ * Zentrale produktive Zustandsverwaltung für den Custom-Farbwähler im Theme-Editor.
+ * Hält Hell-/Dunkelpalette, ausgewählte Farbrolle, HSV-Regler und HEX-Eingabe jederzeit synchron
+ * und schließt veraltete Lambda-Captures (z. B. aus pointerInput) strukturell aus.
+ */
+internal class CustomColorEditorState(
+    initialLightColors: ColorSet,
+    initialDarkColors: ColorSet,
+    initialDarkPalette: Boolean,
+    initialSelectedField: ColorRoleField = ColorRoleField.ACCENT,
+) {
+    var draftCustomLight by mutableStateOf(initialLightColors)
+        private set
+
+    var draftCustomDark by mutableStateOf(initialDarkColors)
+        private set
+
+    var editingDarkPalette by mutableStateOf(initialDarkPalette)
+        private set
+
+    var selectedField by mutableStateOf(initialSelectedField)
+        private set
+
+    var hue by mutableFloatStateOf(0f)
+        private set
+
+    var saturation by mutableFloatStateOf(0f)
+        private set
+
+    var brightness by mutableFloatStateOf(0f)
+        private set
+
+    var hexInputText by mutableStateOf("")
+        private set
+
+    val activePalette: ColorSet
+        get() = if (editingDarkPalette) draftCustomDark else draftCustomLight
+
+    val currentHex: String
+        get() = activePalette.getHex(selectedField)
+
+    init {
+        syncControlsFromCurrentSelection()
+    }
+
+    fun selectField(field: ColorRoleField) {
+        selectedField = field
+        syncControlsFromCurrentSelection()
+    }
+
+    fun selectPaletteMode(dark: Boolean) {
+        editingDarkPalette = dark
+        syncControlsFromCurrentSelection()
+    }
+
+    fun updateHue(newHue: Float) {
+        hue = newHue.coerceIn(0f, 360f)
+        applyCurrentHsvToSelectedField()
+    }
+
+    fun updateSaturation(newSaturation: Float) {
+        saturation = newSaturation.coerceIn(0f, 1f)
+        applyCurrentHsvToSelectedField()
+    }
+
+    fun updateBrightness(newBrightness: Float) {
+        brightness = newBrightness.coerceIn(0f, 1f)
+        applyCurrentHsvToSelectedField()
+    }
+
+    fun selectQuickSwatch(swatchHex: String) {
+        val normalized = swatchHex.trim().uppercase(Locale.US)
+        hexInputText = normalized
+        writeSelectedFieldHex(normalized)
+        if (ThemeValidator.isValidHexColor(normalized)) {
+            val hsv = hexToHsv(normalized)
+            hue = hsv[0]
+            saturation = hsv[1]
+            brightness = hsv[2]
+        }
+    }
+
+    fun updateHexInput(rawInput: String) {
+        val cleaned = rawInput.trim().uppercase(Locale.US).take(7)
+        hexInputText = cleaned
+        writeSelectedFieldHex(cleaned)
+        if (ThemeValidator.isValidHexColor(cleaned)) {
+            val hsv = hexToHsv(cleaned)
+            hue = hsv[0]
+            saturation = hsv[1]
+            brightness = hsv[2]
+        }
+    }
+
+    fun loadFromPreset(preset: ThemePreset) {
+        draftCustomLight = preset.lightColors
+        draftCustomDark = preset.darkColors
+        syncControlsFromCurrentSelection()
+    }
+
+    private fun applyCurrentHsvToSelectedField() {
+        val newHex = hsvToHex(hue, saturation, brightness)
+        hexInputText = newHex
+        writeSelectedFieldHex(newHex)
+    }
+
+    private fun writeSelectedFieldHex(newHex: String) {
+        if (editingDarkPalette) {
+            draftCustomDark = draftCustomDark.withHex(selectedField, newHex)
+        } else {
+            draftCustomLight = draftCustomLight.withHex(selectedField, newHex)
+        }
+    }
+
+    private fun syncControlsFromCurrentSelection() {
+        val hex = currentHex
+        hexInputText = hex
+        if (ThemeValidator.isValidHexColor(hex)) {
+            val hsv = hexToHsv(hex)
+            hue = hsv[0]
+            saturation = hsv[1]
+            brightness = hsv[2]
+        }
+    }
 }
 
-private fun hsvToHex(hue: Float, saturation: Float, value: Float): String {
-    val argb = android.graphics.Color.HSVToColor(
-        floatArrayOf(
-            hue.coerceIn(0f, 360f),
-            saturation.coerceIn(0f, 1f),
-            value.coerceIn(0f, 1f),
-        ),
-    )
-    return String.format(Locale.US, "#%06X", 0xFFFFFF and argb)
+internal enum class ThemeSaveAction {
+    BLOCKED_INVALID_INPUT,
+    REQUIRE_CONTRAST_CONFIRMATION,
+    SAVE_IMMEDIATELY,
 }
+
+/**
+ * Produktive Entscheidungs- und Dialogsteuerung beim Speichern im Theme-Editor:
+ * - Ungültige HEX-Farbcodes bleiben blockiert.
+ * - Kontrastwarnungen öffnen den separaten Bestätigungsdialog („Weiter bearbeiten“ / „Trotzdem speichern“).
+ * - Warnungsfreie Designs werden direkt gespeichert.
+ */
+internal class ThemeSaveConfirmationState {
+    var showContrastWarningDialog by mutableStateOf(false)
+        private set
+
+    fun evaluateSaveAction(validation: ThemeSettingsManager.SaveValidationResult): ThemeSaveAction = when {
+        !validation.canSave -> ThemeSaveAction.BLOCKED_INVALID_INPUT
+        validation.requiresContrastConfirmation -> ThemeSaveAction.REQUIRE_CONTRAST_CONFIRMATION
+        else -> ThemeSaveAction.SAVE_IMMEDIATELY
+    }
+
+    fun onSaveClicked(
+        validation: ThemeSettingsManager.SaveValidationResult,
+        onCommitSave: (allowContrastWarnings: Boolean) -> Unit,
+    ): ThemeSaveAction {
+        val action = evaluateSaveAction(validation)
+        when (action) {
+            ThemeSaveAction.BLOCKED_INVALID_INPUT -> showContrastWarningDialog = false
+            ThemeSaveAction.REQUIRE_CONTRAST_CONFIRMATION -> showContrastWarningDialog = true
+            ThemeSaveAction.SAVE_IMMEDIATELY -> {
+                showContrastWarningDialog = false
+                onCommitSave(false)
+            }
+        }
+        return action
+    }
+
+    fun onContinueEditing() {
+        showContrastWarningDialog = false
+    }
+
+    fun onConfirmSaveAnyway(
+        validation: ThemeSettingsManager.SaveValidationResult,
+        onCommitSave: (allowContrastWarnings: Boolean) -> Unit,
+    ): Boolean {
+        if (!validation.canSave) {
+            showContrastWarningDialog = false
+            return false
+        }
+        showContrastWarningDialog = false
+        onCommitSave(true)
+        return true
+    }
+}
+
+/**
+ * Pure Berechnungshelfer für interaktiven Regenbogen-Farbwähler und Scroll-Pfeil-Steuerung
+ * (direkt in Unit-Tests verifizierbar).
+ */
+internal object ThemeEditorControlsMath {
+    /**
+     * Berechnet den Farbton (0f..360f) anhand einer horizontalen Tip-/Ziehposition auf der Regenbogenleiste.
+     */
+    fun calculateHueFromOffset(offsetX: Float, widthPx: Float): Float {
+        if (widthPx <= 0f) return 0f
+        val fraction = (offsetX / widthPx).coerceIn(0f, 1f)
+        return fraction * 360f
+    }
+
+    /**
+     * Normalisiert einen Farbton (0f..360f) auf den Anteil 0f..1f zur Marker-Positionierung.
+     */
+    fun calculateHueFraction(hue: Float): Float = (hue.coerceIn(0f, 360f) / 360f)
+
+    /**
+     * Ermittelt die Sichtbarkeit des linken und rechten Navigationspfeils einer horizontalen Scrollleiste.
+     */
+    fun computeScrollArrowVisibility(scrollValue: Int, maxValue: Int): Pair<Boolean, Boolean> {
+        if (maxValue <= 0) return false to false
+        val clamped = scrollValue.coerceIn(0, maxValue)
+        return (clamped > 0) to (clamped < maxValue)
+    }
+
+    /**
+     * Berechnet das nächste Scroll-Ziel nach Antippen eines Pfeils.
+     */
+    fun computeNextScrollOffset(currentValue: Int, maxValue: Int, delta: Int): Int {
+        if (maxValue <= 0) return 0
+        return (currentValue + delta).coerceIn(0, maxValue)
+    }
+
+    /**
+     * Wandelt HSV-Werte in ein 6-stelliges HEX-Format (#RRGGBB) um.
+     */
+    fun hsvToHex(hue: Float, saturation: Float, value: Float): String {
+        val h = ((hue % 360f) + 360f) % 360f
+        val s = saturation.coerceIn(0f, 1f)
+        val v = value.coerceIn(0f, 1f)
+        val c = v * s
+        val x = c * (1f - kotlin.math.abs((h / 60f) % 2f - 1f))
+        val m = v - c
+        val (r1, g1, b1) = when {
+            h < 60f -> Triple(c, x, 0f)
+            h < 120f -> Triple(x, c, 0f)
+            h < 180f -> Triple(0f, c, x)
+            h < 240f -> Triple(0f, x, c)
+            h < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        val r = ((r1 + m) * 255f).roundToInt().coerceIn(0, 255)
+        val g = ((g1 + m) * 255f).roundToInt().coerceIn(0, 255)
+        val b = ((b1 + m) * 255f).roundToInt().coerceIn(0, 255)
+        return String.format(Locale.US, "#%02X%02X%02X", r, g, b)
+    }
+
+    /**
+     * Wandelt ein 6-stelliges HEX-Format (#RRGGBB) plattformunabhängig in HSV [hue, sat, val] um.
+     */
+    fun hexToHsv(hex: String): FloatArray {
+        val cleaned = hex.trim().removePrefix("#")
+        if (cleaned.length != 6) return floatArrayOf(120f, 0.7f, 0.37f)
+        val rgb = cleaned.toIntOrNull(16) ?: return floatArrayOf(120f, 0.7f, 0.37f)
+        val r = ((rgb shr 16) and 0xFF) / 255f
+        val g = ((rgb shr 8) and 0xFF) / 255f
+        val b = (rgb and 0xFF) / 255f
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val delta = max - min
+        val hue = when {
+            delta == 0f -> 0f
+            max == r -> 60f * (((g - b) / delta) % 6f)
+            max == g -> 60f * (((b - r) / delta) + 2f)
+            else -> 60f * (((r - g) / delta) + 4f)
+        }.let { if (it < 0f) it + 360f else it }
+        val sat = if (max == 0f) 0f else delta / max
+        return floatArrayOf(hue, sat, max)
+    }
+}
+
+private fun hexToHsv(hex: String): FloatArray = ThemeEditorControlsMath.hexToHsv(hex)
+
+private fun hsvToHex(hue: Float, saturation: Float, value: Float): String =
+    ThemeEditorControlsMath.hsvToHex(hue, saturation, value)
 
 private val QuickColorSwatches = listOf(
     "#FFFFFF", "#F4F6F4", "#FBF3EE", "#F5F2E4", "#ECF3F5", "#EDF1F6", "#F4EFFA",
@@ -140,7 +417,7 @@ fun ThemeEditorDialog(
     viewedYear: Int,
     yearThemePresetId: String?,
     availableThemes: List<ThemePreset>,
-    onSave: (UserThemeSettings) -> Unit,
+    onSave: (UserThemeSettings, Boolean) -> Unit,
     onRestoreYearDesign: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -162,15 +439,18 @@ fun ThemeEditorDialog(
                 ?: ThemePreset.DEFAULT_ROCKHARZ.themeId,
         )
     }
-    var draftCustomLight by remember {
-        mutableStateOf(currentSettings.customLightColors ?: initialActiveTheme.lightColors)
-    }
-    var draftCustomDark by remember {
-        mutableStateOf(currentSettings.customDarkColors ?: initialActiveTheme.darkColors)
+    val customEditorState = remember {
+        CustomColorEditorState(
+            initialLightColors = currentSettings.customLightColors ?: initialActiveTheme.lightColors,
+            initialDarkColors = currentSettings.customDarkColors ?: initialActiveTheme.darkColors,
+            initialDarkPalette = currentIsDarkMode,
+            initialSelectedField = ColorRoleField.ACCENT,
+        )
     }
 
-    var editingDarkPalette by remember { mutableStateOf(currentIsDarkMode) }
-    var selectedColorField by remember { mutableStateOf(ColorRoleField.ACCENT) }
+    val draftCustomLight = customEditorState.draftCustomLight
+    val draftCustomDark = customEditorState.draftCustomDark
+    val editingDarkPalette = customEditorState.editingDarkPalette
 
     val selectedManualPreset = remember(draftPresetId, availableThemes, currentSettings) {
         availableThemes.firstOrNull { it.themeId == draftPresetId }
@@ -228,10 +508,40 @@ fun ThemeEditorDialog(
         }
     }
 
-    BackHandler(onBack = onDismiss)
+    val saveConfirmationState = remember { ThemeSaveConfirmationState() }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
+    BackHandler(onBack = {
+        if (saveConfirmationState.showContrastWarningDialog) {
+            saveConfirmationState.onContinueEditing()
+        } else {
+            onDismiss()
+        }
+    })
+
+    if (saveConfirmationState.showContrastWarningDialog) {
+        ContrastWarningConfirmationDialog(
+            warnings = saveValidation.warnings,
+            darkTheme = currentIsDarkMode,
+            onContinueEditing = { saveConfirmationState.onContinueEditing() },
+            onSaveAnyway = {
+                saveConfirmationState.onConfirmSaveAnyway(saveValidation) { allowWarnings ->
+                    onSave(draftSettings, allowWarnings)
+                }
+            },
+        )
+    }
+
+    // Sichere, kontrastgeprüfte Bedienoberfläche für den gesamten Theme-Editor, damit Bearbeitung
+    // und Rückkehr zum automatischen Jahresdesign selbst bei extrem kontrastarmen eigenen Farben
+    // jederzeit lesbar bleiben. Die Live-Vorschau (ThemeLivePreviewCard) zeigt weiterhin die
+    // individuell gewählten Farben.
+    RockharzPlanerTheme(
+        themePreset = ThemePreset.DEFAULT_ROCKHARZ,
+        darkTheme = currentIsDarkMode,
+        applySystemBars = false,
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
@@ -283,8 +593,12 @@ fun ThemeEditorDialog(
                                 Text("Abbrechen")
                             }
                             Button(
-                                onClick = { onSave(draftSettings) },
-                                enabled = saveValidation.isValid,
+                                onClick = {
+                                    saveConfirmationState.onSaveClicked(saveValidation) { allowWarnings ->
+                                        onSave(draftSettings, allowWarnings)
+                                    }
+                                },
+                                enabled = saveValidation.canSave,
                                 modifier = Modifier.weight(1f),
                             ) {
                                 Text("Speichern")
@@ -294,16 +608,31 @@ fun ThemeEditorDialog(
                 }
             },
         ) { innerPadding ->
+            val density = LocalDensity.current
+            val isImeVisible = WindowInsets.ime.getBottom(density) > 0
+            val isCompactScreen = LocalConfiguration.current.screenHeightDp < 700
+            val useCompactPreview = isImeVisible || isCompactScreen
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(innerPadding),
             ) {
-                    // 1. Live-Vorschau mit eigener Theme-Kapselung (Editor bleibt immer lesbar)
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // 1. Fixierte Live-Vorschau außerhalb des scrollbaren Bearbeitungsbereichs
+                Surface(
+                    color = MaterialTheme.colorScheme.background,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = 16.dp,
+                                vertical = if (useCompactPreview) 6.dp else 10.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(if (useCompactPreview) 4.dp else 6.dp),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -311,20 +640,26 @@ fun ThemeEditorDialog(
                         ) {
                             Text(
                                 text = "Live-Vorschau",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = if (useCompactPreview) {
+                                    MaterialTheme.typography.titleSmall
+                                } else {
+                                    MaterialTheme.typography.titleMedium
+                                },
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 FilterChip(
                                     selected = !editingDarkPalette,
-                                    onClick = { editingDarkPalette = false },
+                                    onClick = { customEditorState.selectPaletteMode(false) },
                                     label = { Text("☀️ Hell", fontSize = 12.sp) },
+                                    modifier = Modifier.height(if (useCompactPreview) 30.dp else 34.dp),
                                 )
                                 FilterChip(
                                     selected = editingDarkPalette,
-                                    onClick = { editingDarkPalette = true },
+                                    onClick = { customEditorState.selectPaletteMode(true) },
                                     label = { Text("🌙 Dunkel", fontSize = 12.sp) },
+                                    modifier = Modifier.height(if (useCompactPreview) 30.dp else 34.dp),
                                 )
                             }
                         }
@@ -332,10 +667,23 @@ fun ThemeEditorDialog(
                         ThemeLivePreviewCard(
                             previewPreset = previewThemePreset,
                             darkTheme = editingDarkPalette,
+                            compact = useCompactPreview,
                         )
                     }
+                }
 
-                    // 2. Modus-Auswahl
+                HorizontalDivider()
+
+                // Scrollbarer Bearbeitungsbereich unterhalb der fixierten Live-Vorschau
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    // 2. Modus-Auswahl (mehrzeilig, alle drei Modi unmittelbar sichtbar)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = "Design-Modus",
@@ -473,25 +821,8 @@ fun ThemeEditorDialog(
                         }
 
                         ThemeSelectionMode.CUSTOM_COLORS -> {
-                            val activeEditPalette = if (editingDarkPalette) draftCustomDark else draftCustomLight
-                            val updateActivePalette: (ColorSet) -> Unit = { updated ->
-                                if (editingDarkPalette) {
-                                    draftCustomDark = updated
-                                } else {
-                                    draftCustomLight = updated
-                                }
-                            }
-
                             CustomColorEditorSection(
-                                palette = activeEditPalette,
-                                isDarkPalette = editingDarkPalette,
-                                selectedField = selectedColorField,
-                                onSelectField = { selectedColorField = it },
-                                onPaletteChange = updateActivePalette,
-                                onLoadFromPreset = { basePreset ->
-                                    draftCustomLight = basePreset.lightColors
-                                    draftCustomDark = basePreset.darkColors
-                                },
+                                state = customEditorState,
                                 availableThemes = availableThemes,
                                 validation = saveValidation,
                             )
@@ -519,6 +850,8 @@ fun ThemeEditorDialog(
                 }
             }
         }
+    }
+    }
 
 @Composable
 private fun PresetPaletteDotsRow(
@@ -564,6 +897,7 @@ private fun PaletteDotGroup(label: String, colors: ColorSet) {
 private fun ThemeLivePreviewCard(
     previewPreset: ThemePreset,
     darkTheme: Boolean,
+    compact: Boolean = false,
 ) {
     RockharzPlanerTheme(
         themePreset = previewPreset,
@@ -579,8 +913,8 @@ private fun ThemeLivePreviewCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(if (compact) 6.dp else 8.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
             ) {
                 // Tagesüberschrift
                 Row(
@@ -588,20 +922,20 @@ private fun ThemeLivePreviewCard(
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
                         .background(MaterialTheme.colorScheme.secondaryContainer)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = if (compact) 3.dp else 5.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "Donnerstag, 02. Juli",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
+                        fontSize = if (compact) 11.sp else 12.sp,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                     Text(
                         text = "🎸 2  ▼",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
+                        fontSize = if (compact) 11.sp else 12.sp,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
@@ -614,34 +948,38 @@ private fun ThemeLivePreviewCard(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 10.dp, vertical = if (compact) 5.dp else 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Arch Enemy",
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
+                                fontSize = if (compact) 13.sp else 15.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = "Dark Stage • Melodic Death Metal",
-                                fontSize = 12.sp,
+                                fontSize = if (compact) 10.sp else 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
                         Text(
                             text = "21:00 - 22:00",
-                            fontSize = 12.sp,
+                            fontSize = if (compact) 10.sp else 11.sp,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(end = 8.dp),
+                            modifier = Modifier.padding(end = 6.dp),
                         )
                         Icon(
                             imageVector = Icons.Default.Favorite,
                             contentDescription = "Favorit",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(if (compact) 16.dp else 18.dp),
                         )
                     }
                 }
@@ -653,12 +991,14 @@ private fun ThemeLivePreviewCard(
                         .clip(RoundedCornerShape(6.dp))
                         .background(ext.warningContainer)
                         .border(1.dp, ext.warning.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = if (compact) 3.dp else 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = "⚠️ Warnmeldung: Überschneidung mit Autogrammstunde",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         color = ext.onWarningContainer,
                     )
                 }
@@ -667,24 +1007,189 @@ private fun ThemeLivePreviewCard(
     }
 }
 
+/**
+ * Horizontal scrollbare Auswahlleiste mit automatisch ein-/ausgeblendeten, antippbaren
+ * Navigationspfeilen links und rechts, sobald in der jeweiligen Richtung weitere Inhalte existieren.
+ */
+@Composable
+private fun HorizontalScrollableStripWithArrows(
+    modifier: Modifier = Modifier,
+    horizontalSpacingDp: Int = 6,
+    scrollStepPx: Int = 260,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val arrowVisibility by remember {
+        derivedStateOf {
+            ThemeEditorControlsMath.computeScrollArrowVisibility(
+                scrollValue = scrollState.value,
+                maxValue = scrollState.maxValue,
+            )
+        }
+    }
+    val showLeftArrow = arrowVisibility.first
+    val showRightArrow = arrowVisibility.second
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showLeftArrow) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .clickable {
+                        val target = ThemeEditorControlsMath.computeNextScrollOffset(
+                            currentValue = scrollState.value,
+                            maxValue = scrollState.maxValue,
+                            delta = -scrollStepPx,
+                        )
+                        scope.launch { scrollState.animateScrollTo(target) }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    contentDescription = "Nach links scrollen",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(scrollState),
+            horizontalArrangement = Arrangement.spacedBy(horizontalSpacingDp.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
+        )
+
+        if (showRightArrow) {
+            Spacer(modifier = Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .clickable {
+                        val target = ThemeEditorControlsMath.computeNextScrollOffset(
+                            currentValue = scrollState.value,
+                            maxValue = scrollState.maxValue,
+                            delta = scrollStepPx,
+                        )
+                        scope.launch { scrollState.animateScrollTo(target) }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Nach rechts scrollen",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Interaktiver Regenbogen-Farbtonwähler ohne separaten Slider:
+ * Unterstützt direktes Antippen und stufenloses Ziehen mit kontrastreichem Auswahlmarker.
+ */
+@Composable
+private fun InteractiveRainbowHueBar(
+    hue: Float,
+    onHueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var trackWidthPx by remember { mutableIntStateOf(0) }
+    val currentOnHueChange by rememberUpdatedState(onHueChange)
+    val density = LocalDensity.current
+    val markerSizeDp = 28.dp
+    val markerSizePx = with(density) { markerSizeDp.roundToPx() }
+    val clampedHue = hue.coerceIn(0f, 360f)
+    val hueColor = remember(clampedHue) {
+        parseHexColorOrFallback(ThemeEditorControlsMath.hsvToHex(clampedHue, 1f, 1f), Color.Red)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(38.dp)
+            .testTag("interactive_rainbow_hue_bar")
+            .onSizeChanged { trackWidthPx = it.width }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val width = size.width.toFloat()
+                    currentOnHueChange(ThemeEditorControlsMath.calculateHueFromOffset(down.position.x, width))
+                    drag(down.id) { change ->
+                        change.consume()
+                        currentOnHueChange(ThemeEditorControlsMath.calculateHueFromOffset(change.position.x, width))
+                    }
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        // Regenbogen-Leiste als direkter Farbton-Slider
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color.Red,
+                            Color.Yellow,
+                            Color.Green,
+                            Color.Cyan,
+                            Color.Blue,
+                            Color.Magenta,
+                            Color.Red,
+                        ),
+                    ),
+                )
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(11.dp)),
+        )
+
+        // Kontrastreicher Auswahlmarker direkt auf dem Regenbogen (doppelter Dunkel-/Weiß-Ring)
+        if (trackWidthPx > 0) {
+            val usableWidth = (trackWidthPx - markerSizePx).coerceAtLeast(0)
+            val markerOffsetX = (ThemeEditorControlsMath.calculateHueFraction(clampedHue) * usableWidth).roundToInt()
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(markerOffsetX, 0) }
+                    .size(markerSizeDp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF111111))
+                    .padding(2.5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .padding(2.5.dp)
+                    .clip(CircleShape)
+                    .background(hueColor),
+            )
+        }
+    }
+}
+
 @Composable
 private fun CustomColorEditorSection(
-    palette: ColorSet,
-    isDarkPalette: Boolean,
-    selectedField: ColorRoleField,
-    onSelectField: (ColorRoleField) -> Unit,
-    onPaletteChange: (ColorSet) -> Unit,
-    onLoadFromPreset: (ThemePreset) -> Unit,
+    state: CustomColorEditorState,
     availableThemes: List<ThemePreset>,
     validation: ThemeSettingsManager.SaveValidationResult,
 ) {
-    val currentHex = palette.getHex(selectedField)
-    val initialHsv = remember(selectedField, isDarkPalette, currentHex) { hexToHsv(currentHex) }
-
-    var hue by remember(selectedField, isDarkPalette) { mutableFloatStateOf(initialHsv[0]) }
-    var saturation by remember(selectedField, isDarkPalette) { mutableFloatStateOf(initialHsv[1]) }
-    var value by remember(selectedField, isDarkPalette) { mutableFloatStateOf(initialHsv[2]) }
-    var hexInputText by remember(selectedField, isDarkPalette, currentHex) { mutableStateOf(currentHex) }
+    val palette = state.activePalette
+    val isDarkPalette = state.editingDarkPalette
+    val selectedField = state.selectedField
+    val currentHex = state.currentHex
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -698,21 +1203,15 @@ private fun CustomColorEditorSection(
             color = MaterialTheme.colorScheme.primary,
         )
 
-        // Basis-Vorlage zum Starten übernehmen
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Basis-Vorlage zum Starten übernehmen (mit automatischen Scroll-Pfeilen)
+        HorizontalScrollableStripWithArrows(horizontalSpacingDp = 6) {
             Text(
                 text = "Vorlage:",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             availableThemes.forEach { preset ->
-                TextButton(onClick = { onLoadFromPreset(preset) }) {
+                TextButton(onClick = { state.loadFromPreset(preset) }) {
                     Text(preset.name.substringBefore(" –"), fontSize = 11.sp)
                 }
             }
@@ -731,11 +1230,12 @@ private fun CustomColorEditorSection(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("color_role_row_${field.name}")
                             .clip(RoundedCornerShape(6.dp))
                             .background(
                                 if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                             )
-                            .clickable { onSelectField(field) }
+                            .clickable { state.selectField(field) }
                             .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -772,13 +1272,14 @@ private fun CustomColorEditorSection(
                             } else {
                                 MaterialTheme.colorScheme.error
                             },
+                            modifier = Modifier.testTag("color_role_hex_${field.name}"),
                         )
                     }
                 }
             }
         }
 
-        // Visueller Farbwähler + HEX-Eingabe für das ausgewählte Feld
+        // Visueller Farbwähler (interaktiver Regenbogen + Sättigung/Helligkeit + Swatches + HEX)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -801,77 +1302,58 @@ private fun CustomColorEditorSection(
                     Box(
                         modifier = Modifier
                             .size(28.dp)
+                            .testTag("selected_color_preview_swatch")
+                            .semantics { stateDescription = currentHex.uppercase(Locale.US) }
                             .clip(RoundedCornerShape(6.dp))
                             .background(parseHexColorOrFallback(currentHex, Color.Gray))
                             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp)),
                     )
                 }
 
-                // Farbton (Hue) Regler mit Regenbogen-Vorschau
-                Text("Farbton", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(
-                                    Color.Red,
-                                    Color.Yellow,
-                                    Color.Green,
-                                    Color.Cyan,
-                                    Color.Blue,
-                                    Color.Magenta,
-                                    Color.Red,
-                                ),
-                            ),
-                        ),
-                )
-                Slider(
-                    value = hue,
-                    onValueChange = { newHue ->
-                        hue = newHue
-                        val newHex = hsvToHex(hue, saturation, value)
-                        hexInputText = newHex
-                        onPaletteChange(palette.withHex(selectedField, newHex))
-                    },
-                    valueRange = 0f..360f,
+                // Direkter interaktiver Regenbogen-Farbtonwähler (Tippen & Ziehen, kein separater Slider)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Farbton (Tippen oder Ziehen)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "${state.hue.roundToInt()}°",
+                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("hue_degree_label"),
+                    )
+                }
+                InteractiveRainbowHueBar(
+                    hue = state.hue,
+                    onHueChange = { newHue -> state.updateHue(newHue) },
                 )
 
                 // Sättigung (Saturation)
                 Text("Sättigung", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(
-                    value = saturation,
-                    onValueChange = { newSat ->
-                        saturation = newSat
-                        val newHex = hsvToHex(hue, saturation, value)
-                        hexInputText = newHex
-                        onPaletteChange(palette.withHex(selectedField, newHex))
-                    },
+                    value = state.saturation,
+                    onValueChange = { newSat -> state.updateSaturation(newSat) },
                     valueRange = 0f..1f,
+                    modifier = Modifier.testTag("saturation_slider"),
                 )
 
                 // Helligkeit (Value)
                 Text("Helligkeit", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Slider(
-                    value = value,
-                    onValueChange = { newVal ->
-                        value = newVal
-                        val newHex = hsvToHex(hue, saturation, value)
-                        hexInputText = newHex
-                        onPaletteChange(palette.withHex(selectedField, newHex))
-                    },
+                    value = state.brightness,
+                    onValueChange = { newVal -> state.updateBrightness(newVal) },
                     valueRange = 0f..1f,
+                    modifier = Modifier.testTag("brightness_slider"),
                 )
 
-                // Schnellauswahl-Farbfelder
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                // Schnellauswahl-Farbfelder (mit automatischen Scroll-Pfeilen links/rechts)
+                HorizontalScrollableStripWithArrows(horizontalSpacingDp = 8) {
                     QuickColorSwatches.forEach { swatchHex ->
                         Box(
                             modifier = Modifier
@@ -887,47 +1369,121 @@ private fun CustomColorEditorSection(
                                     },
                                     shape = CircleShape,
                                 )
-                                .clickable {
-                                    val hsv = hexToHsv(swatchHex)
-                                    hue = hsv[0]
-                                    saturation = hsv[1]
-                                    value = hsv[2]
-                                    hexInputText = swatchHex
-                                    onPaletteChange(palette.withHex(selectedField, swatchHex))
-                                },
+                                .clickable { state.selectQuickSwatch(swatchHex) },
                         )
                     }
                 }
 
                 // Optionale direkte HEX-Eingabe
                 OutlinedTextField(
-                    value = hexInputText,
-                    onValueChange = { raw ->
-                        val cleaned = raw.trim().uppercase(Locale.US).take(7)
-                        hexInputText = cleaned
-                        onPaletteChange(palette.withHex(selectedField, cleaned))
-                        if (ThemeValidator.isValidHexColor(cleaned)) {
-                            val hsv = hexToHsv(cleaned)
-                            hue = hsv[0]
-                            saturation = hsv[1]
-                            value = hsv[2]
-                        }
-                    },
+                    value = state.hexInputText,
+                    onValueChange = { raw -> state.updateHexInput(raw) },
                     label = { Text("HEX-Farbcode (#RRGGBB)") },
                     singleLine = true,
-                    isError = !ThemeValidator.isValidHexColor(hexInputText),
+                    isError = !ThemeValidator.isValidHexColor(state.hexInputText),
                     supportingText = {
-                        if (!ThemeValidator.isValidHexColor(hexInputText)) {
+                        if (!ThemeValidator.isValidHexColor(state.hexInputText)) {
                             Text("Bitte gültiges 6-stelliges Format #RRGGBB eingeben.")
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("hex_color_input"),
                 )
             }
         }
 
         // Live-Kontrastprüfung
         ValidationFeedbackCard(validation = validation)
+    }
+}
+
+@Composable
+private fun ContrastWarningConfirmationDialog(
+    warnings: List<String>,
+    darkTheme: Boolean,
+    onContinueEditing: () -> Unit,
+    onSaveAnyway: () -> Unit,
+) {
+    // Isoliertes, kontrastgeprüftes Standard-Theme, damit die Sicherheitsabfrage
+    // unabhängig von selbst gewählten Farben stets einwandfrei lesbar bleibt.
+    RockharzPlanerTheme(
+        themePreset = ThemePreset.DEFAULT_ROCKHARZ,
+        darkTheme = darkTheme,
+        applySystemBars = false,
+    ) {
+        val ext = LocalExtendedFestivalColors.current
+        val scheme = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = onContinueEditing,
+            containerColor = scheme.surface,
+            titleContentColor = scheme.onSurface,
+            textContentColor = scheme.onSurface,
+            title = {
+                Text(
+                    text = "Geringer Farbkontrast",
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Einige deiner ausgewählten Farben weisen einen zu geringen Kontrast auf. Dadurch können Texte und Bedienelemente möglicherweise schwer lesbar sein. Möchtest du dein Design trotzdem speichern?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurface,
+                    )
+                    if (warnings.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(ext.warningContainer)
+                                .border(1.dp, ext.warning.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            warnings.take(3).forEach { warn ->
+                                Text(
+                                    text = "• $warn",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ext.onWarningContainer,
+                                )
+                            }
+                            val hidden = warnings.size - warnings.take(3).size
+                            if (hidden > 0) {
+                                Text(
+                                    text = "• … und $hidden weitere Kontrasthinweise",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ext.onWarningContainer,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = onContinueEditing,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.primary),
+                    border = BorderStroke(1.dp, scheme.primary),
+                ) {
+                    Text("Weiter bearbeiten")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onSaveAnyway,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary,
+                    ),
+                ) {
+                    Text("Trotzdem speichern")
+                }
+            },
+        )
     }
 }
 
@@ -961,8 +1517,13 @@ private fun ValidationFeedbackCard(validation: ThemeSettingsManager.SaveValidati
                     color = contentColor,
                 )
             } else {
+                val heading = if (validation.errors.isNotEmpty()) {
+                    "⚠️ Speichern gesperrt – ungültige Farbwerte (#RRGGBB):"
+                } else {
+                    "⚠️ Kontrasthinweis (< 4,5:1) – Speichern erfordert Bestätigung:"
+                }
                 Text(
-                    text = "⚠️ Speichern gesperrt – ungültige Farbe oder zu geringer Kontrast (< 4,5:1):",
+                    text = heading,
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = contentColor,

@@ -209,7 +209,15 @@ object ThemeSettingsManager {
         val isValid: Boolean,
         val errors: List<String> = emptyList(),
         val warnings: List<String> = emptyList(),
-    )
+    ) {
+        /** Speichern ist möglich, sobald keine formalen Fehler (z. B. ungültige HEX-Farbcodes) vorliegen. */
+        val canSave: Boolean
+            get() = errors.isEmpty()
+
+        /** Kontrastwarnungen ohne formale Fehler erfordern eine ausdrückliche Bestätigung beim Speichern. */
+        val requiresContrastConfirmation: Boolean
+            get() = errors.isEmpty() && warnings.isNotEmpty()
+    }
 
     fun loadSettings(prefs: SharedPreferences): LoadedThemeSettings {
         val legacyIsDark = prefs.getBoolean(KEY_LEGACY_DARK_MODE, true)
@@ -261,9 +269,11 @@ object ThemeSettingsManager {
             ThemeSelectionMode.CUSTOM_COLORS -> {
                 val light = settings.customLightColors ?: return true
                 val dark = settings.customDarkColors ?: return true
-                val (lErr, lWarn) = ThemeValidator.validateColorSet(light, "Custom Light")
-                val (dErr, dWarn) = ThemeValidator.validateColorSet(dark, "Custom Dark")
-                lErr.isNotEmpty() || lWarn.isNotEmpty() || dErr.isNotEmpty() || dWarn.isNotEmpty()
+                val (lErr, _) = ThemeValidator.validateColorSet(light, "Custom Light")
+                val (dErr, _) = ThemeValidator.validateColorSet(dark, "Custom Dark")
+                // Nur formale Fehler (z. B. ungültige HEX-Codes) gelten als beschädigt;
+                // ausdrücklich bestätigte Designs mit geringem Kontrast müssen erhalten bleiben.
+                lErr.isNotEmpty() || dErr.isNotEmpty()
             }
         }
     }
@@ -338,12 +348,16 @@ object ThemeSettingsManager {
         prefs: SharedPreferences,
         settings: UserThemeSettings,
         availableThemes: List<ThemePreset> = emptyList(),
+        allowContrastWarnings: Boolean = false,
     ): Boolean = synchronized(persistenceLock) {
         if (FestivalRepositoryManager.isLocked()) {
             return false
         }
         val validation = validateForSave(settings, availableThemes)
-        if (!validation.isValid) {
+        if (!validation.canSave) {
+            return false
+        }
+        if (validation.requiresContrastConfirmation && !allowContrastWarnings) {
             return false
         }
         return try {
@@ -392,7 +406,7 @@ object ThemeSettingsManager {
         }
         if (settings.selectionMode == ThemeSelectionMode.CUSTOM_COLORS) {
             val validation = validateForSave(settings, availableThemes)
-            if (!validation.isValid) {
+            if (!validation.canSave) {
                 return ThemePreset.DEFAULT_ROCKHARZ
             }
         }

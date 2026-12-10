@@ -15,6 +15,7 @@
         <activity
             android:name="com.rhz2026bandplaner.MainActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.RHZPlaner2026"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

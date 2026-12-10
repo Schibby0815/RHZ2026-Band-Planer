@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.rhz2026bandplaner.data.FavoriteSaveCoordinator
+import com.rhz2026bandplaner.data.FavoriteSaveRuntime
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.data.FestivalRepositoryManager
 import com.rhz2026bandplaner.data.ThemePreset
@@ -279,6 +280,7 @@ fun RockharzApp(
     }
     var showThemeEditor by remember { mutableStateOf(false) }
     var storageErrorMessage by remember { mutableStateOf<String?>(null) }
+    var alarmErrorMessage by remember { mutableStateOf<String?>(null) }
 
     var activeLoadRequestId by remember { mutableLongStateOf(0L) }
     var targetSelectedYear by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -287,38 +289,61 @@ fun RockharzApp(
     var showConflictBanner by remember { mutableStateOf(false) }
 
     val favoriteSaveCoordinator = remember(sharedPreferences) {
-        FavoriteSaveCoordinator(
-            scope = coroutineScope,
+        FavoriteSaveRuntime.getOrCreate(
+            context = context.applicationContext ?: context,
             prefs = sharedPreferences,
-            alarmReconciler = { bandsSnapshot, year, isArchived ->
-                reconcileAlarms(
-                    context = context,
-                    allBands = bandsSnapshot,
-                    selectedYear = year,
-                    isArchived = isArchived,
-                )
-            },
-            onResult = { result ->
-                if (!result.committed && !result.skippedAsStale) {
-                    coroutineScope.launch(Dispatchers.Main) {
-                        storageErrorMessage = "Favorit konnte nicht gespeichert werden (Speicher gesperrt oder Schreibfehler)."
-                        val displayedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear
-                        if (displayedYear == result.year) {
-                            bandsState = bandsState.map { band ->
-                                band.copy(isFavorite = band.id in result.persistedFavoriteIds)
-                            }
-                        }
-                    }
-                }
-            },
         )
     }
 
-    DisposableEffect(favoriteSaveCoordinator) {
-        onDispose { favoriteSaveCoordinator.close() }
+    val lastAppliedFavoriteSeqByYear = remember { mutableMapOf<Int, Long>() }
+
+    DisposableEffect(favoriteSaveCoordinator, coroutineScope) {
+        favoriteSaveCoordinator.setResultListener { result ->
+            coroutineScope.launch(Dispatchers.Main) {
+                val lastCommittedForYear = favoriteSaveCoordinator.lastCommittedSequence(result.year)
+                val lastAppliedForYear = lastAppliedFavoriteSeqByYear[result.year] ?: 0L
+                if (!FavoriteSaveCoordinator.shouldApplyResult(result, lastCommittedForYear, lastAppliedForYear)) {
+                    return@launch
+                }
+                lastAppliedFavoriteSeqByYear[result.year] = result.sequenceNumber
+                when {
+                    !result.committed && !result.skippedAsStale -> {
+                        storageErrorMessage = result.storageErrorMessage
+                            ?: "Favorit konnte nicht gespeichert werden (Speicher gesperrt oder Schreibfehler)."
+                        val displayedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear
+                        // Bei Lesefehlern (persistedFavoriteIds == null) niemals alle Favoriten leeren:
+                        // stattdessen sicher auf den Zustand vor dem Antippen zurückfallen.
+                        val rollbackIds = result.persistedFavoriteIds ?: result.previousVisibleFavoriteIds
+                        if (displayedYear == result.year && rollbackIds != null) {
+                            bandsState = bandsState.map { band ->
+                                band.copy(isFavorite = band.id in rollbackIds)
+                            }
+                        }
+                    }
+                    result.committed && !result.alarmReconciled -> {
+                        // Favorit wurde sicher gespeichert: kein Rollback und kein Speicherfehler,
+                        // sondern getrennter Erinnerungshinweis.
+                        storageErrorMessage = null
+                        alarmErrorMessage = result.alarmErrorMessage
+                            ?: "Favorit wurde gespeichert, aber die Erinnerung konnte nicht aktualisiert werden."
+                    }
+                    result.committed && result.alarmReconciled -> {
+                        storageErrorMessage = null
+                        alarmErrorMessage = null
+                    }
+                }
+            }
+        }
+        onDispose {
+            // Nur den UI-Listener lösen; der prozessweite Worker schließt ausstehende Commits
+            // auch bei Rotation, Activity-Neuerstellung oder Beendigung des UI-Scopes sicher ab
+            // und puffert zwischenzeitliche Fehler bis zur erneuten Listener-Bindung.
+            favoriteSaveCoordinator.setResultListener(null)
+        }
     }
 
     LaunchedEffect(Unit) {
+        favoriteSaveCoordinator.awaitIdle()
         val res = FestivalRepositoryManager.loadFestivalData(context, targetYear = targetSelectedYear)
         loadResultState = res
         if (res is FestivalRepositoryManager.LoadResult.Success) {
@@ -388,12 +413,21 @@ fun RockharzApp(
                     storageErrorMessage = "Erinnerungszeit konnte nicht gespeichert werden."
                 }
             } else if (currentSuccess != null && snapshotBands.isNotEmpty() && !currentSuccess.isArchived) {
-                reconcileAlarms(
-                    context = context,
-                    allBands = snapshotBands,
-                    selectedYear = currentSuccess.selectedYear,
-                    isArchived = currentSuccess.isArchived,
-                )
+                try {
+                    reconcileAlarms(
+                        context = context,
+                        allBands = snapshotBands,
+                        selectedYear = currentSuccess.selectedYear,
+                        isArchived = currentSuccess.isArchived,
+                    )
+                    withContext(Dispatchers.Main) {
+                        alarmErrorMessage = null
+                    }
+                } catch (t: Throwable) {
+                    withContext(Dispatchers.Main) {
+                        alarmErrorMessage = "Erinnerungszeit gespeichert, aber Alarme konnten nicht aktualisiert werden: ${t.message ?: t.javaClass.simpleName}"
+                    }
+                }
             }
         }
     }
@@ -404,7 +438,12 @@ fun RockharzApp(
     val handleToggleDarkMode: () -> Unit = {
         val nextSettings = ThemeSettingsManager.toggleDarkMode(themeSettings, isDarkMode)
         coroutineScope.launch(Dispatchers.IO) {
-            val saved = ThemeSettingsManager.saveSettings(sharedPreferences, nextSettings, availableThemes)
+            val saved = ThemeSettingsManager.saveSettings(
+                prefs = sharedPreferences,
+                settings = nextSettings,
+                availableThemes = availableThemes,
+                allowContrastWarnings = true,
+            )
             withContext(Dispatchers.Main) {
                 if (saved) {
                     onThemeSettingsCommitted(nextSettings)
@@ -424,17 +463,43 @@ fun RockharzApp(
     }
 
     if (showInfoDialog) {
-        InfoDialog(
-            onOpenThemeEditor = {
-                showInfoDialog = false
-                sharedPreferences.edit { putBoolean("first_start_done", true) }
-                showThemeEditor = true
-            },
-            onDismiss = {
-                showInfoDialog = false
-                sharedPreferences.edit { putBoolean("first_start_done", true) }
-            },
-        )
+        val isCustomLowContrastActive = remember(themeSettings, availableThemes) {
+            themeSettings.selectionMode == ThemeSelectionMode.CUSTOM_COLORS &&
+                !ThemeSettingsManager.validateForSave(themeSettings, availableThemes).isValid
+        }
+        if (isCustomLowContrastActive) {
+            // Bei extrem kontrastarmen eigenen Farben bleibt der Einstieg in den Theme-Editor
+            // über den Info-Dialog im sicheren Standarddesign stets gut lesbar.
+            RockharzPlanerTheme(
+                themePreset = ThemePreset.DEFAULT_ROCKHARZ,
+                darkTheme = isDarkMode,
+                applySystemBars = false,
+            ) {
+                InfoDialog(
+                    onOpenThemeEditor = {
+                        showInfoDialog = false
+                        sharedPreferences.edit { putBoolean("first_start_done", true) }
+                        showThemeEditor = true
+                    },
+                    onDismiss = {
+                        showInfoDialog = false
+                        sharedPreferences.edit { putBoolean("first_start_done", true) }
+                    },
+                )
+            }
+        } else {
+            InfoDialog(
+                onOpenThemeEditor = {
+                    showInfoDialog = false
+                    sharedPreferences.edit { putBoolean("first_start_done", true) }
+                    showThemeEditor = true
+                },
+                onDismiss = {
+                    showInfoDialog = false
+                    sharedPreferences.edit { putBoolean("first_start_done", true) }
+                },
+            )
+        }
     }
 
     var yearSwitchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -803,6 +868,27 @@ fun RockharzApp(
                 }
             }
 
+            if (alarmErrorMessage != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(extColors.warningContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "⚠️ Erinnerungshinweis: $alarmErrorMessage",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = extColors.onWarningContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { alarmErrorMessage = null }) {
+                        Text("OK", style = MaterialTheme.typography.labelSmall, color = extColors.onWarningContainer)
+                    }
+                }
+            }
+
             if (hadCorruptedThemeSettings) {
                 Row(
                     modifier = Modifier
@@ -944,6 +1030,10 @@ fun RockharzApp(
             val onToggleFavoriteAction: (String) -> Unit = { bandId ->
                 val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
                 if (currentSuccess != null) {
+                    val previousFavoriteIds = bandsState.asSequence()
+                        .filter { it.isFavorite }
+                        .map { it.id }
+                        .toSet()
                     val updatedBands = bandsState.map { band ->
                         if (band.id == bandId) {
                             band.copy(isFavorite = !band.isFavorite)
@@ -967,6 +1057,7 @@ fun RockharzApp(
                         knownEventIds = knownEventIds,
                         bandsSnapshot = updatedBands,
                         isArchived = currentSuccess.isArchived,
+                        previousVisibleFavoriteIds = previousFavoriteIds,
                     )
                 }
             }
@@ -1006,9 +1097,14 @@ fun RockharzApp(
                 viewedYear = currentSuccessForTheme?.selectedYear ?: 2026,
                 yearThemePresetId = currentSuccessForTheme?.selectedYearThemePresetId,
                 availableThemes = availableThemes.ifEmpty { listOf(ThemePreset.DEFAULT_ROCKHARZ) },
-                onSave = { candidateSettings ->
+                onSave = { candidateSettings, allowContrastWarnings ->
                     coroutineScope.launch(Dispatchers.IO) {
-                        val saved = ThemeSettingsManager.saveSettings(sharedPreferences, candidateSettings, availableThemes)
+                        val saved = ThemeSettingsManager.saveSettings(
+                            prefs = sharedPreferences,
+                            settings = candidateSettings,
+                            availableThemes = availableThemes,
+                            allowContrastWarnings = allowContrastWarnings,
+                        )
                         withContext(Dispatchers.Main) {
                             if (saved) {
                                 onThemeSettingsCommitted(candidateSettings)

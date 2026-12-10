@@ -92,7 +92,7 @@ data class FestivalYearData(
   - Berechnung der relativen Luminanz für strikt 6-stellige `#RRGGBB`-Hex-Farben.
   - Formel für Kontrastverhältnis: $(L_1 + 0.05) / (L_2 + 0.05)$.
   - Zielkontrast für normalen Text: mindestens 4,5:1 (WCAG 2.1 AA). Ungerundeter Vergleich verhindert fälschliche Freigaben.
-  - Unterscheidung: Ungültige Hex-Codes erzeugen Fehler (`Error`), während niedriger Kontrast Warnungen (`Warning`) erzeugt; im Theme-Editor (`ThemeSettingsManager.validateForSave`) blockieren sowohl Fehler als auch Kontrastwarnungen das Speichern.
+  - Unterscheidung: Ungültige Hex-Codes erzeugen Fehler (`Error`) und bleiben strikt beim Speichern sowie Laden gesperrt (`canSave == false`, Fallback auf `DEFAULT_ROCKHARZ`), während niedriger Kontrast Warnungen (`Warning`) erzeugt; im Theme-Editor (`ThemeSettingsManager.validateForSave` / `ContrastWarningConfirmationDialog`) lösen Kontrastwarnungen eine stets lesbare Sicherheitsabfrage (*„Weiter bearbeiten“* / *„Trotzdem speichern“*) aus, und ausdrücklich bestätigte Niedrigkontrast-Designs bleiben auch nach einem App-Neustart erhalten.
 - **Sicheres Standarddesign (`ThemePreset.DEFAULT_ROCKHARZ`):**
   - Stellt bei fehlendem, ungültigem oder beschädigtem gespeicherten Theme ein hochkontrastreiches Fallback-Theme bereit. Alle Farbpaare erreichen mindestens 4.5:1.
 - **Validierte Jahres- & Alternativ-Presets (`themes.json` & `FestivalThemeCatalog`):**
@@ -133,14 +133,18 @@ data class FestivalYearData(
 
 ---
 
-## 6. Serialisierte Favoritenpersistenz (`FavoriteSaveCoordinator`) & Offene Punkte (Stand Phase 06 / 1.4.0-alpha.7)
+## 6. Serialisierte Favoritenpersistenz (`FavoriteSaveCoordinator` & `FavoriteSaveRuntime`), Ausrichtung & Offene Punkte (Stand Phase 06B / 1.4.0-alpha.7)
 
-- **Serialisierte Favoritenspeicherung:** `FavoriteSaveCoordinator` serialisiert alle Favoritenänderungen über eine FIFO-IO-Warteschlange mit jahresbezogenen Sequenznummern. Veraltete Schreibvorgänge werden abgewiesen; `awaitIdle()` synchronisiert ausstehende Commits vor Jahreswechseln; `FestivalRepositoryManager.saveFavorites(..., knownEventIds)` erhält unbekannte/nicht mehr zuordenbare Favoriten-IDs dauerhaft, ohne bewusst entfernte bekannte Favoriten wiederherzustellen; Alarme werden strikt erst nach erfolgreichem Commit abgeglichen.
+- **Serialisierte & lebenszyklusfeste Favoritenspeicherung:** `FavoriteSaveRuntime` hält pro Anwendungsprozess eine gemeinsame `FavoriteSaveCoordinator`-Instanz auf einem dedizierten `CoroutineScope(SupervisorJob() + Dispatchers.IO)`. Dadurch gehen ausstehende Commits bei Activity-Neuerstellung, Bildschirmrotation oder Abbruch des UI-`CoroutineScope` nicht verloren (`MainActivity` trennt im `DisposableEffect` lediglich den UI-Listener). Während einer Activity-Neuerstellung ohne aktiven UI-Listener auftretende Speicher- oder Alarmfehler werden in `pendingUndeliveredResults` gepuffert und bei erneuter Listener-Bindung nachgereicht, sofern sie nicht zwischenzeitlich durch neuere erfolgreiche Commits überholt wurden. Veraltete Schreibvorgänge und veraltete Fehlerergebnisse (`FavoriteSaveCoordinator.shouldApplyResult`) werden verworfen, damit neuere erfolgreiche Favoritenänderungen niemals überschrieben werden. Speicherfehler (`storageErrorMessage`) und Alarmfehler (`alarmErrorMessage`) werden strikt getrennt behandelt (kein Rollback und keine Speichersperre bei reinem Alarmfehler nach erfolgreichem Commit). Bei `SharedPreferences`-Lesefehlern schreibt `FestivalRepositoryManager.saveFavorites` bzw. die Migration niemals über bestehende Daten, und `FavoriteSaveResult.persistedFavoriteIds` liefert `null` statt `emptySet()`, sodass bestehende und unbekannte Favoriten bei Lesefehlern nicht verloren gehen. Fehlgeschlagene Queue-Einreihungen melden unmittelbar ein Fehlerergebnis; Worker-Ausnahmen beenden den Worker nicht und blockieren `awaitIdle()` niemals dauerhaft; Alarme werden strikt erst nach erfolgreichem Commit abgeglichen.
+- **Kontrastgeschützte Theme-Wiederherstellung & Ausrichtungssperre:** Die Bedienoberfläche des Theme-Editors (`ThemeEditorDialog`) sowie der Einstiegs-Info-Dialog bei kontrastarmen eigenen Farben nutzen das kontrastgeprüfte Standarddesign (`ThemePreset.DEFAULT_ROCKHARZ`), während `ThemeLivePreviewCard` weiterhin die individuell gewählten Farben darstellt – so bleiben Theme-Editor und Rückkehr zum automatischen Jahresdesign selbst bei extrem kontrastarmen Designs stets erreichbar und lesbar. `MainActivity` ist in `app/src/main/AndroidManifest.xml` (gemeinsam für Debug, Release und ArchiveTest) fest auf `android:screenOrientation="portrait"` gesetzt; sämtliche Compose-Dialoge (`BandDetailDialog`, `FullscreenImageZoomDialog`, `ThemeEditorDialog`, `InfoDialog`) verbleiben dadurch auf Smartphones im Hochformat. *Betriebssystembedingte Einschränkung:* Ab Android 16 (API 36+) sowie teilweise herstellerseitig ab Android 12L ignoriert Android feste Ausrichtungssperren auf großen Displays (`smallestScreenWidthDp >= 600dp`, z. B. Tablets, aufgeklappte Foldables, Desktop- oder Multi-Window-Modi). Die Lebenszyklus-Absicherung über `FavoriteSaveRuntime` bleibt daher unabhängig von der Portrait-Sperre unverändert aktiv.
 
-Folgende Prüfpunkte bleiben für die nachfolgenden Phasen dokumentiert:
-1. **Offene Bandrecherche:** Ergänzung noch ausstehender Banddetails und laufende Pflege der 2027er Running Order (Phase 07+).
-2. **Spotify-Verifizierung:** Verifizierung noch offener/fehlender Spotify-Künstler-IDs einzelner Bands (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
-3. **Echte Bandbilder & Medienprüfung:** Einbindung rechtlich freigegebener Bandbilder (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
-4. **Bibliotheks-Sicherheitsprüfung:** Audit von `com.networknt:json-schema-validator` und Jackson.
-5. **Repository-Altlasten:** Spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`).
-6. **Physische Gerätetests:** Abschließende Laufzeitprüfung auf echter Hardware (Phase 10).
+Folgende offene Punkte bleiben für die nachfolgenden Phasen dokumentiert:
+1. **Automatischer Datenchecker:** GitHub-Actions-Pipeline und automatisierte Quellenerfassung (Phase 07).
+2. **Dynamische Datenupdates:** Online-Versionsprüfung, Änderungsbanner und Change-History-Ansicht (Phase 08).
+3. **Dynamische Alarmplanung:** Automatische Anpassung/Stornierung von Alarmen bei Zeitverschiebungen, Absagen und Band-Austausch (Phase 09).
+4. **Vollständige Bandrecherche:** Ergänzung noch ausstehender Banddetails und laufende Pflege der 2027er Running Order.
+5. **Verifizierte Spotify-Links:** Verifizierung noch offener/fehlender Spotify-Künstler-IDs einzelner Bands (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
+6. **Echte Bandbilder und Medienrechte:** Einbindung rechtlich freigegebener Bandbilder (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
+7. **Vollständiger Bibliotheks- und Sicherheits-Audit:** Audit von `com.networknt:json-schema-validator` und Jackson.
+8. **Repository-Bereinigung:** Spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`).
+9. **Gesamttests und Beta:** Abschließende Laufzeit- und Regressionstests auf echten physischen Geräten sowie Beta-Release `1.4.0-beta.1` (Phase 10).

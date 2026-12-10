@@ -224,14 +224,14 @@ class Phase06ThemeAndMigrationTest {
         assertEquals("Jedes Preset benötigt eine individuelle Dunkelmodus-Akzentfarbe", allPresets.size, darkAccents.size)
     }
 
-    // 4. Eigene Farben und Kontrastprüfung (ungültige HEX und unlesbare Kombinationen blockieren Speicherung)
+    // 4. Eigene Farben & Kontrastprüfung (ungültige HEX blockieren immer; Kontrastwarnung erfordert ausdrückliche Bestätigung)
     @Test
     fun testCustomColors_contrastValidationBlocksUnreadableOrInvalidCombinations() {
         val prefs = InMemoryPrefs()
         val validLight = FestivalThemeCatalog.STEEL.lightColors
         val validDark = FestivalThemeCatalog.STEEL.darkColors
 
-        // Ungültige HEX-Farbe -> abgelehnt
+        // Ungültige HEX-Farbe -> immer abgelehnt (auch bei allowContrastWarnings = true)
         val invalidHexSettings = UserThemeSettings(
             selectionMode = ThemeSelectionMode.CUSTOM_COLORS,
             customLightColors = validLight.copy(accent = "#12345"),
@@ -240,11 +240,13 @@ class Phase06ThemeAndMigrationTest {
         )
         val hexValidation = ThemeSettingsManager.validateForSave(invalidHexSettings)
         assertFalse("Ungültiger HEX-Code darf nicht speicherbar sein", hexValidation.isValid)
+        assertFalse("Ungültiger HEX-Code darf auch nicht übersteuert werden", hexValidation.canSave)
         assertTrue(hexValidation.errors.isNotEmpty())
-        assertFalse(ThemeSettingsManager.saveSettings(prefs, invalidHexSettings))
+        assertFalse(ThemeSettingsManager.saveSettings(prefs, invalidHexSettings, allowContrastWarnings = false))
+        assertFalse(ThemeSettingsManager.saveSettings(prefs, invalidHexSettings, allowContrastWarnings = true))
         assertFalse("Ungültige Einstellungen dürfen nicht in Prefs geschrieben werden", prefs.contains(ThemeSettingsManager.KEY_THEME_SETTINGS_JSON))
 
-        // Unlesbarer Kontrast (weiß auf hellgrau) -> abgelehnt
+        // Geringer Kontrast (weiß auf hellgrau) -> Warnung & Bestätigung nötig; nach Bestätigung speicherbar
         val lowContrastSettings = UserThemeSettings(
             selectionMode = ThemeSelectionMode.CUSTOM_COLORS,
             customLightColors = validLight.copy(background = "#FFFFFF", primaryText = "#EEEEEE"),
@@ -252,21 +254,25 @@ class Phase06ThemeAndMigrationTest {
             darkThemeMode = DarkThemeMode.LIGHT,
         )
         val contrastValidation = ThemeSettingsManager.validateForSave(lowContrastSettings)
-        assertFalse("Unlesbare Kontrastkombination (< 4.5:1) darf nicht speicherbar sein", contrastValidation.isValid)
+        assertFalse("Kontrastwarnung darf nicht als voll kontrastgeprüft gelten", contrastValidation.isValid)
+        assertTrue("Kontrastwarnung muss Bestätigungsdialog auslösen", contrastValidation.requiresContrastConfirmation)
+        assertTrue(contrastValidation.canSave)
         assertTrue(contrastValidation.warnings.isNotEmpty())
-        assertFalse(ThemeSettingsManager.saveSettings(prefs, lowContrastSettings))
+        assertFalse("Ohne Bestätigung darf Niedrigkontrast nicht gespeichert werden", ThemeSettingsManager.saveSettings(prefs, lowContrastSettings, allowContrastWarnings = false))
+        assertTrue("Nach ausdrücklicher Bestätigung muss Niedrigkontrast speicherbar sein", ThemeSettingsManager.saveSettings(prefs, lowContrastSettings, allowContrastWarnings = true))
 
-        // Unlesbarer Kontrast im Dunkelmodus bei gültigem Hellmodus -> ebenfalls abgelehnt
+        // Geringer Kontrast im Dunkelmodus bei gültigem Hellmodus -> ebenfalls nur nach Bestätigung speicherbar
         val lowContrastDarkSettings = UserThemeSettings(
             selectionMode = ThemeSelectionMode.CUSTOM_COLORS,
             customLightColors = validLight,
             customDarkColors = validDark.copy(surface = "#111111", accent = "#222222"),
             darkThemeMode = DarkThemeMode.LIGHT,
         )
-        assertFalse(ThemeSettingsManager.validateForSave(lowContrastDarkSettings).isValid)
-        assertFalse(ThemeSettingsManager.saveSettings(prefs, lowContrastDarkSettings))
+        assertTrue(ThemeSettingsManager.validateForSave(lowContrastDarkSettings).requiresContrastConfirmation)
+        assertFalse(ThemeSettingsManager.saveSettings(prefs, lowContrastDarkSettings, allowContrastWarnings = false))
+        assertTrue(ThemeSettingsManager.saveSettings(prefs, lowContrastDarkSettings, allowContrastWarnings = true))
 
-        // Vollständig gültige eigene Hell- & Dunkelpalette -> akzeptiert
+        // Vollständig gültige eigene Hell- & Dunkelpalette -> ohne Rückfrage direkt akzeptiert
         val validCustomSettings = UserThemeSettings(
             selectionMode = ThemeSelectionMode.CUSTOM_COLORS,
             customLightColors = validLight,
@@ -274,6 +280,7 @@ class Phase06ThemeAndMigrationTest {
             darkThemeMode = DarkThemeMode.DARK,
         )
         assertTrue(ThemeSettingsManager.validateForSave(validCustomSettings).isValid)
+        assertFalse(ThemeSettingsManager.validateForSave(validCustomSettings).requiresContrastConfirmation)
         assertTrue(ThemeSettingsManager.saveSettings(prefs, validCustomSettings))
     }
 
@@ -386,42 +393,42 @@ class Phase06ThemeAndMigrationTest {
         )
         assertEquals(ThemePreset.DEFAULT_ROCKHARZ.themeId, resolvedBroken.themeId)
 
-        // 8b. Gespeicherte unlesbare Kontrastwerte (manipulierte Prefs)
-        val unreadableJson = """
+        // 8b. Gespeicherte ungültige HEX-Farbcodes (manipulierte Prefs) -> sicherer Fallback auf DEFAULT_ROCKHARZ
+        val invalidHexJson = """
             {
               "selectionMode": "CUSTOM_COLORS",
               "darkThemeMode": "DARK",
               "customLightColors": {
-                "background": "#FFFFFF",
+                "background": "#ZZZZZZ",
                 "surface": "#FFFFFF",
-                "primaryText": "#FEFEFE",
-                "secondaryText": "#FDFDFD",
-                "accent": "#FCFCFC",
-                "warning": "#FBFBFB",
-                "error": "#FAFAFA"
+                "primaryText": "#111111",
+                "secondaryText": "#333333",
+                "accent": "#1B5E20",
+                "warning": "#9A4D00",
+                "error": "#B71C1C"
               },
               "customDarkColors": {
-                "background": "#000000",
-                "surface": "#000000",
-                "primaryText": "#010101",
-                "secondaryText": "#020202",
-                "accent": "#030303",
-                "warning": "#040404",
-                "error": "#050505"
+                "background": "#121812",
+                "surface": "#1E261E",
+                "primaryText": "#E8F0E8",
+                "secondaryText": "#A0B2A0",
+                "accent": "#66BB6A",
+                "warning": "#FFB74D",
+                "error": "#FF5252"
               }
             }
         """.trimIndent()
-        val unreadablePrefs = InMemoryPrefs(mutableMapOf(ThemeSettingsManager.KEY_THEME_SETTINGS_JSON to unreadableJson))
-        val loadedUnreadable = ThemeSettingsManager.loadSettings(unreadablePrefs)
-        assertTrue("Unlesbare gespeicherte Farben müssen als beschädigt erkannt werden", loadedUnreadable.hadCorruptedSettings)
-        val resolvedUnreadable = ThemeSettingsManager.resolveThemeForDisplay(
-            settings = loadedUnreadable.settings,
+        val invalidHexPrefs = InMemoryPrefs(mutableMapOf(ThemeSettingsManager.KEY_THEME_SETTINGS_JSON to invalidHexJson))
+        val loadedInvalidHex = ThemeSettingsManager.loadSettings(invalidHexPrefs)
+        assertTrue("Ungültige gespeicherte HEX-Codes müssen als beschädigt erkannt werden", loadedInvalidHex.hadCorruptedSettings)
+        val resolvedInvalidHex = ThemeSettingsManager.resolveThemeForDisplay(
+            settings = loadedInvalidHex.settings,
             viewedYear = 2026,
             availableThemes = themes,
             yearThemePresetId = "theme_rockharz_2026",
-            hadCorruptedSettings = loadedUnreadable.hadCorruptedSettings,
+            hadCorruptedSettings = loadedInvalidHex.hadCorruptedSettings,
         )
-        assertEquals(ThemePreset.DEFAULT_ROCKHARZ.themeId, resolvedUnreadable.themeId)
+        assertEquals(ThemePreset.DEFAULT_ROCKHARZ.themeId, resolvedInvalidHex.themeId)
     }
 
     // 9. Favoritenmigration für alle Jahre (inkl. bereits migrierter 2026er) & geprüfter Speicherfehler
