@@ -55,7 +55,7 @@ object FestivalDataPackageGenerator {
         "beast in black" to BandResearchData("FI", "Finnland", 2015, "Power Metal", listOf("Heavy Metal", "Synth Metal"), "Finnische Power-Metal-Band um Gitarrist Anton Kabanen mit sattem 80er-Synthie-Einschlag und dem Ausnahmeorgan von Yannis Papadopoulos.", "Inspiriert vom beliebten Manga 'Berserk', aus dem viele Liedtexte und grafische Motive stammen.", null),
         "bruce dickinson" to BandResearchData("GB", "Großbritannien", 1989, "Heavy Metal", listOf("Hard Rock", "Progressive Metal"), "Legendärer Iron-Maiden-Frontmann auf Solopfaden mit vielseitigem, intelligentem Heavy Metal.", "Bruce Dickinson ist neben der Musik auch ausgebildeter Verkehrsflugzeugkapitän, Florettfechter, Bierbrauer und Romanautor.", null),
         "burning witches" to BandResearchData("CH", "Schweiz", 2015, "Heavy Metal", listOf("Power Metal", "Classic Metal"), "Schweizer All-Female-Heavy-Metal-Band, die den klassischen 80er-Metal im Stile von Judas Priest und W.A.S.P. feiert.", "Wurden von Gitarristin Romana Kalkuhl gegründet und stiegen rasch zu einer der gefragtesten Metal-Bands Europas auf.", null),
-        "eisbrecher" to BandResearchData("DE", "Deutschland", 2003, "Neue Deutsche Härte", listOf("Industrial Rock", "Gothic Metal"), "Erfolgreiche deutsche NDH-Band um Frontmann Alexx Wesselsky und Gitarrist/Produzent Noel Pix.", "Alexx Wesselsky war vor Eisbrecher Mitbegründer und Sänger der Band Megaherz.", null),
+        "eisbrecher" to BandResearchData("DE", "Deutschland", 2003, "Neue Deutsche Härte", listOf("Industrial Rock", "Gothic Metal"), "Erfolgreiche deutsche NDH-Band um Frontmann und Mitgründer Alexx Wesselsky mit druckvollem Industrial- und Rock-Sound.", "Alexx Wesselsky gründete Eisbrecher 2003 nach seinem Ausstieg bei Megaherz gemeinsam mit Noel Pix, der die Band im Februar 2024 verließ.", null),
         "equilibrium" to BandResearchData("DE", "Deutschland", 2001, "Epic Folk Metal", listOf("Pagan Metal", "Symphonic Metal"), "Deutsche Epic-Folk-Metal-Band aus Bayern, bekannt für bombastische Orchester-Sätze und mitreißende Melodien.", "Ihr Hit 'Unbesiegt' gilt als einer der zeitlosen Klassiker der deutschsprachigen Pagan-Metal-Szene.", null),
         "h-blockx" to BandResearchData("DE", "Deutschland", 1990, "Crossover / Rap Rock", listOf("Funk Metal", "Alternative Rock"), "Deutsche Crossover-Pioniere aus Münster um Frontmann Henning Wehland, die in den 90er-Jahren Europa im Sturm eroberten.", "Ihr Debütalbum 'Time to Move' verkaufte sich über 750.000 Mal und war über ein Jahr lang in den Charts vertreten.", null),
         "håndgemeng" to BandResearchData("NO", "Norwegen", 2017, "Stoner Rock / Sludge Metal", listOf("Doom Metal", "Hardcore"), "Norwegische Stoner-Sludge-Band aus Oslo mit tief gestimmten Riffs, Skateboard-Flair und roher Energie.", "Die Bandmitglieder wuchsen gemeinsam in der Hardcore- und Skate-Kultur von Oslo auf.", null),
@@ -66,7 +66,7 @@ object FestivalDataPackageGenerator {
         "turbobier" to BandResearchData("AT", "Österreich", 2014, "Punk Rock", listOf("Deutschpunk"), "Österreichische Punk-Rock-Band aus Wien um Sänger, Arzt und Bierpartei-Gründer Marco Pogo (Dominik Wlazny).", "Marco Pogo rief in Österreich die reale 'Bierpartei' ins Leben, die bei Wahlen beachtliche Erfolge erzielte.", null),
         "accept" to BandResearchData("DE", "Deutschland", 1976, "Heavy Metal", listOf("Speed Metal", "Teutonic Metal"), "Deutsche Heavy-Metal-Pioniere aus Solingen um Gitarren-Ikonen Wolf Hoffmann ('Balls to the Wall').", "Gelten als Mitbegründer des europäischen Speed- und Teutonic-Heavy-Metal.", null),
         "alestorm" to BandResearchData("GB", "Großbritannien", 2004, "Pirate Metal", listOf("Folk Metal", "Power Metal"), "Schottische Pirate-Metal-Band aus Perth um Sänger Christopher Bowes mit herrlich verrückten Piratengeschichten.", "Starteten unter dem Namen 'Battleheart', bevor sie sich bei Napalm Records in Alestorm umbenannten.", null),
-        "all for metal" to BandResearchData("DE", "Deutschland", 2022, "Heavy Metal", listOf("Power Metal", "True Metal"), "Internationales Heavy-Metal-Projekt um die Sänger Tim 'Tetzel' Schmidt und Antonio Calanna.", "Feiern den klassischen True Metal der 80er-Jahre im Geiste von Manowar und Judas Priest.", null),
+        "all for metal" to BandResearchData("DE", "Deutschland", 2022, "Heavy Metal", listOf("Power Metal", "True Metal"), "Deutsch-italienisches Heavy-Metal-Projekt um Sänger Tim 'Tetzel' Schmidt und Co-Sänger Amerigo Vitiello (seit 2026 als Nachfolger von Antonio Calanna).", "Das 2022 in Deutschland initiierte Projekt feiert den klassischen True Metal der 80er-Jahre im Geiste von Manowar und Judas Priest.", null),
         "elvenking" to BandResearchData("IT", "Italien", 1997, "Folk Power Metal", listOf("Pagan Metal"), "Italienische Folk-Power-Metal-Band aus Sacile mit markanten Geigenmelodien und keltischer Mythologie.", "Verschmelzen seit über 25 Jahren harten Power Metal mit authentischem Folk und Akustik-Passagen.", null),
         "emil bulls" to BandResearchData("DE", "Deutschland", 1995, "Alternative Metal", listOf("Post-Hardcore", "Modern Rock"), "Münchner Alternative-Metal-Band um Sänger Christoph von Freydorf mit emotionalen Melodien und harten Riffs.", "Der Bandname geht auf die Zeichentrickserie 'Freak Brothers' und eine Kneipe zurück.", null),
         "grave digger" to BandResearchData("DE", "Deutschland", 1980, "Heavy Metal", listOf("Power Metal", "Teutonic Metal"), "Deutsche Heavy-Metal-Urgesteine aus Gladbeck um Sänger Chris Boltendahl ('Rebellion').", "Ihre 'Mittelalter-Trilogie' mit dem Klassiker 'Tunes of War' begründete ihren Kultstatus in der Metal-Szene.", null),
@@ -79,7 +79,7 @@ object FestivalDataPackageGenerator {
         "storm seeker" to BandResearchData("DE", "Deutschland", 2013, "Pirate Folk Metal", listOf("Folk Rock"), "Deutsche Pirate-Folk-Metal-Band mit Drehleier, Cello, harten Riffs und mitreißendem Gesang.", "Nutzen historische Folk-Instrumente in Kombination mit modernem Metal.", null),
         "the sisters of mercy" to BandResearchData("GB", "Großbritannien", 1980, "Gothic Rock", listOf("Post-Punk", "Dark Wave"), "Britische Gothic-Rock-Pioniere aus Leeds um Sänger Andrew Eldritch und den Schlagzeugcomputer 'Doktor Avalanche'.", "Gilt als eine der einflussreichsten Kult-Bands der Gothic- und Wave-Bewegung.", null),
         "amon amarth" to BandResearchData("SE", "Schweden", 1992, "Melodic Death Metal", listOf("Viking Metal"), "Schwedische Melodic-Death-Metal-Riesen aus Tumba um Sänger Johan Hegg mit mächtigen Wikinger-Hymnen.", "Der Bandname entstammt J.R.R. Tolkiens Legendarium und bedeutet 'Schicksalsberg' auf Sindarin.", null),
-        "coppelius" to BandResearchData("DE", "Deutschland", 2000, "Kammer-Core", listOf("Steampunk Rock", "Avantgarde"), "Deutsche Kammer-Core-Band aus Berlin mit Cello, Kontrabass, Klarinette und Frack im Steampunk-Stil.", "Verzichten komplett auf E-Gitarren und erzeugen ihren harten Sound durch verzerrte Holzblasinstrumente.", null),
+        "coppelius" to BandResearchData("DE", "Deutschland", 1997, "Kammer-Core", listOf("Steampunk Rock", "Avantgarde"), "Deutsche Kammer-Core-Band aus Berlin, die seit 1997 mit Cello, Kontrabass, Klarinette und Frack im Steampunk-Stil auftritt.", "Verzichten komplett auf E-Gitarren, erzeugen ihren harten Sound mit verzerrten Holzblasinstrumenten und verorten ihre satirische Bühnen-Lore augenzwinkernd im 19. Jahrhundert.", null),
         "dartagnan" to BandResearchData("DE", "Deutschland", 2015, "Musketier-Rock / Folk Rock", listOf("Deutschrock"), "Deutsche Folk-Rock-Band aus Nürnberg um Ben Metzner mit eingängigen Songs rund um Freundschaft und Freiheit.", "Alle Alben der Band erreichten Spitzenplätze in den deutschen Top-10-Charts.", null),
         "eluveitie" to BandResearchData("CH", "Schweiz", 2002, "Folk Metal / Melodic Death Metal", listOf("Celtic Metal", "Pagan Metal"), "Schweizer Folk-Metal-Band um Chrigel Glanzmann mit Drehleier, Flöten, Mandola und keltischer Mythologie.", "Ihre Texte basieren teilweise auf historischen Inschriften in ausgestorbener gallischer Sprache.", null),
         "fear factory" to BandResearchData("US", "USA", 1989, "Industrial Metal", listOf("Groove Metal", "Cyber Metal"), "US-amerikanische Industrial-Metal-Pioniere aus Los Angeles um Gitarrist Dino Cazares.", "Pioniere beim Wechsel von aggressivem Brüllen zu gutem Klargesang im modernen Metal.", null),
@@ -253,7 +253,8 @@ object FestivalDataPackageGenerator {
             initialEvents = regEventsAllMap.values.toList()
         )
 
-        // 3. Erstelle 'bands.json'
+        // 3. Erstelle 'bands.json' (mit kuratierten Phase-09B-Profilen bei striktem ID-/Namenserhalt)
+        val curatedProfiles = loadCuratedBandProfiles()
         val bandsArray = JSONArray()
         for (b in updatedRegistry.getAllBands()) {
             val assignedEventIds = updatedRegistry.getAllEvents().filter { it.bandId == b.bandId }.map { it.eventId }
@@ -265,79 +266,60 @@ object FestivalDataPackageGenerator {
             val origBands = origBandIds.mapNotNull { origBandsMap[it] }
             val concertOrigBand = origBands.find { it.type == EventType.BAND } ?: origBands.firstOrNull()
 
+            val curated = curatedProfiles[b.bandId]
             val research = BAND_RESEARCH_DATA[b.canonicalName.lowercase()]
 
             val bObj = JSONObject()
             bObj.put("bandId", b.bandId)
             bObj.put("name", b.canonicalName)
-
-            val countryEmoji = concertOrigBand?.countryEmoji?.takeIf { it.isNotBlank() }
-            val isoCode = research?.countryCode ?: b.countryCode ?: emojiToIsoCountryCode(countryEmoji)
-            if (isoCode != null) {
-                bObj.put("countryCode", isoCode)
-            }
-
-            val countryName = research?.country ?: concertOrigBand?.countryName?.takeIf { it.isNotBlank() }
-            if (countryName != null) bObj.put("country", countryName)
-
-            val foundedYear = research?.foundedYear ?: concertOrigBand?.foundedYear?.toIntOrNull()
-            if (foundedYear != null) bObj.put("foundedYear", foundedYear)
-
-            val genre = research?.genre ?: concertOrigBand?.genre?.takeIf { it.isNotBlank() }
-            if (genre != null) bObj.put("genre", genre)
-
-            val subgenres = research?.subgenres ?: emptyList()
-            bObj.put("subgenres", JSONArray(subgenres))
-
-            val description = research?.description ?: ""
-            if (description.isNotBlank()) bObj.put("description", description)
-
-            val trivia = research?.trivia ?: ""
-            if (trivia.isNotBlank()) bObj.put("trivia", trivia)
-
-            val spotifyId = research?.spotifyId ?: b.spotifyId
-            if (spotifyId != null) {
-                bObj.put("spotifyId", spotifyId)
-                bObj.put("spotifyUrl", "https://open.spotify.com/artist/$spotifyId")
-            }
-
-            if (b.musicBrainzId != null) bObj.put("musicBrainzId", b.musicBrainzId)
-            if (b.wikidataId != null) bObj.put("wikidataId", b.wikidataId)
             bObj.put("alternativeNames", JSONArray(b.knownAliases))
-            bObj.put("images", JSONArray())
 
-            val bandSources = JSONArray().apply {
-                if (b.canonicalName.lowercase() == "arch enemy") {
-                    put(JSONObject().apply {
-                        put("sourceId", "src_band_arch_enemy_spotify")
-                        put("sourceName", "Spotify Artist Profile - Arch Enemy")
-                        put("url", "https://open.spotify.com/artist/0DCw6lHkzh9t7f8Hb4Z0Sx")
-                    })
-                    put(JSONObject().apply {
-                        put("sourceId", "src_band_arch_enemy_official")
-                        put("sourceName", "Arch Enemy Official Website")
-                        put("url", "https://www.archenemy.net/")
-                    })
-                } else if (b.canonicalName.lowercase() in setOf("týr", "tyr")) {
-                    put(JSONObject().apply {
-                        put("sourceId", "src_band_tyr_spotify")
-                        put("sourceName", "Spotify Artist Profile - Týr")
-                        put("url", "https://open.spotify.com/artist/6TmGNPW2oDM5uaXBILozGa")
-                    })
-                    put(JSONObject().apply {
-                        put("sourceId", "src_band_tyr_official")
-                        put("sourceName", "Týr Official Website")
-                        put("url", "https://www.tyr.fo/")
-                    })
-                } else {
+            if (curated != null) {
+                applyCuratedProfile(bObj, curated)
+            } else {
+                val countryEmoji = concertOrigBand?.countryEmoji?.takeIf { it.isNotBlank() }
+                val isoCode = research?.countryCode ?: b.countryCode ?: emojiToIsoCountryCode(countryEmoji)
+                if (isoCode != null) {
+                    bObj.put("countryCode", isoCode)
+                }
+
+                val countryName = research?.country ?: concertOrigBand?.countryName?.takeIf { it.isNotBlank() }
+                if (countryName != null) bObj.put("country", countryName)
+
+                val foundedYear = research?.foundedYear ?: concertOrigBand?.foundedYear?.toIntOrNull()
+                if (foundedYear != null) bObj.put("foundedYear", foundedYear)
+
+                val genre = research?.genre ?: concertOrigBand?.genre?.takeIf { it.isNotBlank() }
+                if (genre != null) bObj.put("genre", genre)
+
+                val subgenres = research?.subgenres ?: emptyList()
+                bObj.put("subgenres", JSONArray(subgenres))
+
+                val description = research?.description ?: ""
+                if (description.isNotBlank()) bObj.put("description", description)
+
+                val trivia = research?.trivia ?: ""
+                if (trivia.isNotBlank()) bObj.put("trivia", trivia)
+
+                val spotifyId = research?.spotifyId ?: b.spotifyId
+                if (spotifyId != null) {
+                    bObj.put("spotifyId", spotifyId)
+                    bObj.put("spotifyUrl", "https://open.spotify.com/artist/$spotifyId")
+                }
+
+                if (b.musicBrainzId != null) bObj.put("musicBrainzId", b.musicBrainzId)
+                if (b.wikidataId != null) bObj.put("wikidataId", b.wikidataId)
+                bObj.put("images", JSONArray())
+
+                val bandSources = JSONArray().apply {
                     put(JSONObject().apply {
                         put("sourceId", "src_band_${b.bandId}_official")
                         put("sourceName", "ROCKHARZ Festival - Künstlerverzeichnis")
                         put("url", "https://www.rockharz-festival.com/bands")
                     })
                 }
+                bObj.put("sources", bandSources)
             }
-            bObj.put("sources", bandSources)
             bandsArray.put(bObj)
         }
         val bandsJson = bandsArray.toString(2)
@@ -514,6 +496,99 @@ object FestivalDataPackageGenerator {
             themesArr.put(themeObj)
         }
         return themesArr
+    }
+
+    fun loadCuratedBandProfiles(): Map<String, JSONObject> {
+        val researchDir = listOf(
+            File("docs/band_research"),
+            File("../docs/band_research")
+        ).find { it.isDirectory }
+            ?: throw IllegalStateException("Kuratiertes Bandrecherche-Verzeichnis 'docs/band_research' nicht gefunden.")
+
+        val result = linkedMapOf<String, JSONObject>()
+        for (fileName in listOf("band_profiles_2025.json", "band_profiles_2026.json", "band_profiles_2027.json")) {
+            val file = File(researchDir, fileName)
+            check(file.exists()) { "Erwartete Kandidatendatei '${file.absolutePath}' fehlt." }
+            val arr = JSONArray(file.readText(Charsets.UTF_8))
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val bandId = obj.getString("bandId")
+                check(!result.containsKey(bandId)) { "Doppelte Band-ID '$bandId' in kuratierten Kandidatendateien." }
+                result[bandId] = obj
+            }
+        }
+        return result
+    }
+
+    fun applyCuratedProfile(target: JSONObject, curated: JSONObject) {
+        if (!curated.isNull("countryCode")) {
+            val cc = curated.optString("countryCode", "").trim()
+            if (cc.isNotEmpty()) target.put("countryCode", cc)
+        }
+        if (!curated.isNull("country")) {
+            val country = curated.optString("country", "").trim()
+            if (country.isNotEmpty()) target.put("country", country)
+        }
+        if (!curated.isNull("foundedYear")) {
+            target.put("foundedYear", curated.getInt("foundedYear"))
+        }
+        if (!curated.isNull("genre")) {
+            val genre = curated.optString("genre", "").trim()
+            if (genre.isNotEmpty()) target.put("genre", genre)
+        }
+
+        val subgenres = JSONArray()
+        val curatedSub = curated.optJSONArray("subgenres")
+        if (curatedSub != null) {
+            for (i in 0 until curatedSub.length()) {
+                val item = curatedSub.optString(i, "").trim()
+                if (item.isNotEmpty()) subgenres.put(item)
+            }
+        }
+        target.put("subgenres", subgenres)
+
+        if (!curated.isNull("description")) {
+            val desc = curated.optString("description", "").trim()
+            if (desc.isNotEmpty()) target.put("description", desc)
+        }
+        if (!curated.isNull("trivia")) {
+            val trivia = curated.optString("trivia", "").trim()
+            if (trivia.isNotEmpty()) target.put("trivia", trivia)
+        }
+        if (!curated.isNull("spotifyId")) {
+            val spId = curated.optString("spotifyId", "").trim()
+            if (spId.isNotEmpty()) {
+                target.put("spotifyId", spId)
+                val spUrl = curated.optString("spotifyUrl", "").trim().ifEmpty {
+                    "https://open.spotify.com/artist/$spId"
+                }
+                target.put("spotifyUrl", spUrl)
+            }
+        }
+        if (!curated.isNull("musicBrainzId")) {
+            val mbId = curated.optString("musicBrainzId", "").trim()
+            if (mbId.isNotEmpty()) target.put("musicBrainzId", mbId)
+        }
+        if (!curated.isNull("wikidataId")) {
+            val wdId = curated.optString("wikidataId", "").trim()
+            if (wdId.isNotEmpty()) target.put("wikidataId", wdId)
+        }
+        target.put("images", JSONArray())
+
+        val sources = JSONArray()
+        val curatedSources = curated.optJSONArray("sources")
+        if (curatedSources != null) {
+            for (i in 0 until curatedSources.length()) {
+                val s = curatedSources.getJSONObject(i)
+                val sCopy = JSONObject()
+                sCopy.put("sourceId", s.getString("sourceId"))
+                sCopy.put("sourceName", s.getString("sourceName"))
+                if (!s.isNull("url")) sCopy.put("url", s.getString("url"))
+                if (!s.isNull("fetchedAt")) sCopy.put("fetchedAt", s.getString("fetchedAt"))
+                sources.put(sCopy)
+            }
+        }
+        target.put("sources", sources)
     }
 
     fun writePackageToAssetsDir(assetsDir: File) {

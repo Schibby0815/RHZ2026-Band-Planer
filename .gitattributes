@@ -3,3 +3,5 @@
 *.schema.json text eol=lf
 app/src/main/assets/**/*.json text eol=lf
 app/src/archiveTest/assets/**/*.json text eol=lf
+# Preserve exact signed bytes of historical v5_band_profiles package across platforms
+app/src/archiveTest/resources/online_test_feed/v5_band_profiles/*.json -text

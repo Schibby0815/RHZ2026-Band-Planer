@@ -4,6 +4,45 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.11] - 11.12.2026 (Phase 09B: Vollständige Bandrecherche, Spotify-Verifizierung & Bildrecherche-Vorbereitung)
+
+### 🎸 Phase 09B – Vollständige Bandrecherche und Spotify-Verifizierung (`versionCode = 25`)
+
+1. **Entwicklungsfahrplan ergänzt (`docs/ENTWICKLUNGSFAHRPLAN.md`, `docs/ENTWICKLUNGSSTATUS.md`):**
+   - Wunsch nach einem kurzen, überspringbaren und jederzeit über das Menü erneut aufrufbaren interaktiven App-Tutorial (Start nach Abschluss der späteren UI-Überarbeitung, nach gemeinsamer Abstimmung) dauerhaft dokumentiert.
+
+2. **Vollständige Bestandsaufnahme & kuratierter Bandprofil-Kandidatenbestand (`docs/BAND_RECHERCHE_UEBERSICHT.md`, `docs/band_research/band_profiles_{2025,2026,2027}.json`):**
+   - Alle **167 Bands** aus den drei Festivaljahren **2025 (59)**, **2026 (58)** und **2027 (50)** vollständig recherchiert, eigenständig auf Deutsch formuliert (keine kopierten Pressetexte) und mit HTTPS-Quellen inkl. tatsächlichem Abrufdatum (`fetchedAt`) hinterlegt.
+   - **Abdeckung (167 Bands gesamt):** Herkunftsland **167/167 (100 %)**, ISO-Ländercode **166/167 (99,4 %; `band_dogma` bewusst „International“ / `null`)**, Gründungsjahr **164/167 (98,2 %; 3 transparent offen: `band_grabenschlampen`, `band_ernie_fleetenkieker`, `band_frog_leap`)**, Hauptgenre **167/167**, Subgenres **167/167**, Kurzbeschreibung **167/167**, Wissenswertes **167/167**, Quellen inkl. `fetchedAt` **167/167** (davon **162/167** mit offizieller Band-Webseite, 5 über verifizierte Festival-/Label-/Datenbankquellen).
+   - Dokumentierte Korrekturen an Legacy-2026-Angaben ohne Änderung von Band-IDs, Namen oder Terminen: `band_dogma` (`Italien`/`IT`/`2021` → `International`/`null`/`2019`), `band_grabenschlampen` und `band_ernie_fleetenkieker` (fehlende Herkunft/Genre ergänzt).
+
+3. **Live-Spotify-Verifizierung (`SpotifyHelper.kt` & gebündelte Assets):**
+   - **164 / 167 (98,2 %)** Bands direkt über verifizierte Spotify-Artist-IDs und -URLs (`https://open.spotify.com/artist/<id>`) verknüpft; gleichnamige Künstler eindeutig unterschieden (u. a. `band_dogma`, `band_defects`, `band_arctis`, `band_hagane`, `band_jayler`, `band_vulvarine`, `band_abbath_performs_immortal`).
+   - **3 / 167 (1,8 %)** Künstler ohne eindeutiges Spotify-Künstlerprofil nutzen weiterhin den sicheren Suchlink-Fallback (`band_grabenschlampen`, `band_ernie_fleetenkieker`, `band_third_class_party`). Button-Beschriftung *„Auf Spotify reinhören“* unverändert.
+
+4. **Vorbereitung der späteren Bildrecherche (`docs/BILDRECHERCHE_VORBEREITUNG.md`):**
+   - Geeignete Bild- und Logoquellen inkl. Lizenzen, Urhebern und Namensnennungsanforderungen erfasst (**134 Bands / 178 Wikimedia-Commons-Kandidaten** sowie **33 Presskit-/Anfrage-Bands**).
+   - Strikte Trennung zur späteren Bildintegration: **0 ungeklärte Bilder** heruntergeladen, eingebunden oder veröffentlicht (`images: []`, `logoUrl: null` über alle 167 Profile).
+
+5. **Redaktioneller Korrekturlauf & Quellenkonflikt-Audit (`docs/band_research/source_conflict_resolutions.json`, `docs/BAND_RECHERCHE_UEBERSICHT.md`, `FestivalDataPackageGenerator.kt`):**
+   - Systematischer Abgleich aller **167 Banddatensätze** gegen Wikidata, MusicBrainz und offizielle Primärquellen (**42 dokumentierte Prüffälle** inkl. konkreter URLs, Abrufdaten und Begründungen):
+     - **6 Gründungsjahre korrigiert:** `band_coppelius` (`2000 → 1997`, auch im Generator-Seed bereinigt), `band_nachtblut` (`2005 → 2007`), `band_sodom` (`1981 → 1982`), `band_saxon` (`1976 → 1977`), `band_solstafir` (`1994 → 1995`), `band_die_habenichtse` (`2013 → 2012`).
+     - **1 offener Solokünstler-Fall ohne Geburtsjahr:** `band_frog_leap` bleibt `null` (MusicBrainz-Geburtsdatum `1978-10-10` verworfen).
+     - **32 bestätigte Gründungsjahr-Konfliktfälle** (davon 22 mit Doppeldatums-/Vorgänger-/Umbenennungshinweisen im Profiltext, u. a. `Rauhbein` 2021 bestätigt vs. Projektideen 2019 laut Band-Interview, Rauhbein Foundation & Perception/RPM, `Lord of the Lost` 2009, `Subway to Sally` 1992, `Turbobier` 2014, `Avatarium` 2013, `Majestica` 2019, `Motorjesus` 1992, `Korpiklaani` 2003), **1 Länderzuordnung erläutert** (`band_all_for_metal` `DE`/deutsch-italienisch) sowie **2 aktuelle Besetzungs-Updates** (`band_eisbrecher` Ausstieg Noel Pix 02/2024, `band_all_for_metal` Amerigo Vitiello seit 01/2026).
+
+6. **Sichere Datenintegration, Prüfsummen & signierte Online-Testpakete `#5`–`#7` (`FestivalDataPackageGenerator.kt`, `ArchiveTestAssetGenerator.kt`, `BundledPackageChecksums.kt`, `OnlineUpdateEnvironment.kt`, `v5_band_profiles`, `v6_band_profiles_editorial`, `v7_band_profiles_rauhbein`):**
+   - Übernahme der validierten Bandprofile über die vorhandenen Generatoren in `app/src/main/assets/bands.json` (`a40b799d...`, 108 Bands) und `app/src/archiveTest/assets/bands.json` (`1952bffb...`, 167 Bands); alle 108 gemeinsamen Bands sind zu 100 % identisch, alle übrigen Asset-Dateien (`manifest.json`, `id_registry.json`, `themes.json`, `changelog.json`, `festival_2025/2026/2027.json`) bleiben byte-identisch, **2025** bleibt in der normalen App gesperrt.
+   - Neues separat Ed25519-signiertes Online-Testpaket **`#7` (`v7_band_profiles_rauhbein`)** für `RHZ Archiv-Test` (`packageSequence = 7`, `rhz-2027 dataVersion = 7`, Testschlüssel `rhz-archivetest-ed25519-v6`) ergänzt, sodass bestehende Installationen mit aktivem `#3`, `#4`, `#5` oder `#6` den aktualisierten Rauhbein-Profilstand ohne Zurücksetzen des Sicherheitsbodens übernehmen können; bestehende Pakete `#1` bis `#6` und ihre Signaturen bleiben unverändert.
+
+7. **Tests, Builds, Emulator-Update & Manuelle Abnahme (Phase 09B abgeschlossen):**
+   - **Manuelle Abnahme:** Gemeinsam erfolgreich abgeschlossen (`Rauhbein` 2021 inkl. Erklärung zu Projektideen 2019, Bandstart Ende 2021 & Live-Start Frühjahr 2022 sowie verifiziertem Spotify-Profil; `Coppelius` 1997; Jahr 2025 in normaler App ausgeblendet; Paket `#7` in `RHZ Archiv-Test` erfolgreich übernommen; Favoriten und Einstellungen erhalten).
+   - **580 passed Kotlin-Unit-Tests** (582 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed) inkl. erweiterter `Phase09BBandResearchAndSpotifyTest.kt` (7 Tests).
+   - **32/32 Python-Tests** + Python-3.12-AST-Prüfung + vollständige Schema-/Domainvalidierung von `main/assets` und `archiveTest/assets` (0 Fehler) sowie `--verify-only` für `v7_band_profiles_rauhbein`.
+   - **24/24 Android-Instrumentierungstests** auf `emulator-5554` (API 37) bestanden.
+   - Alle **4 APK-Builds** erfolgreich; **0 Test-Leaks** in `app-debug.apk` und `app-release-unsigned.apk`; beide Apps (`1.4.0-alpha.11` / `versionCode = 25`) per `install -r` auf `emulator-5554` aktualisiert (Datenbestand erhalten).
+
+---
+
 ## [1.4.0-alpha.10] - 11.12.2026 (Phase 09 / 09A: Dynamische Alarmplanung, sichere Datenaktualisierung & Technischer Abschluss)
 
 ### ⏱️ Phase 09 / 09A – Dynamische Alarmplanung und sichere Datenaktualisierung (`versionCode = 24`)

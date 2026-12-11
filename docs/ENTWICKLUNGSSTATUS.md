@@ -6,9 +6,9 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ## 1. Aktueller Projektstand
 
-- **Entwicklungsphase:** `Phase 09 / 09A – Dynamische Alarmplanung und sichere Datenaktualisierung` (Abgeschlossen, vollständig abgenommen & auf GitHub gesichert)
-- **App-Version (`versionName`):** `1.4.0-alpha.10`
-- **Build-Nummer (`versionCode`):** `24`
+- **Entwicklungsphase:** `Phase 09B – Vollständige Bandrecherche und Spotify-Verifizierung` (**Abgeschlossen** inkl. redaktionellem Korrekturlauf, Rauhbein-Nachlauf, manueller Abnahme & GitHub-Sicherung)
+- **App-Version (`versionName`):** `1.4.0-alpha.11`
+- **Build-Nummer (`versionCode`):** `25`
 - **Git-Branch:** `feature/festival-years-dynamic-data`
 - **Letzter stabiler Tag:** `v1.3.0-beta.2` (historisch unverändert)
 
@@ -16,7 +16,14 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ## 2. Status der Entwicklungsaufgaben
 
-### Abgeschlossene Aufgaben (Phase 01 bis Phase 09 / 09A)
+### Abgeschlossene Aufgaben (Phase 01 bis Phase 09B)
+- [x] **Phase 09B – Vollständige Bandrecherche, Spotify-Verifizierung, Bildrecherche-Vorbereitung & Redaktioneller Korrekturlauf (`1.4.0-alpha.11` / `versionCode = 25`):**
+  - **Bestandsaufnahme & kuratierte Bandprofile (`docs/BAND_RECHERCHE_UEBERSICHT.md`, `docs/band_research/band_profiles_{2025,2026,2027}.json`, `docs/band_research/source_conflict_resolutions.json`):** Vollständige Recherche aller **167 Bands** aus 2025 (59), 2026 (58) und 2027 (50) mit eigenständigen deutschsprachigen Kurzbeschreibungen, Besonderheiten, Quellen und tatsächlichem Abrufdatum (`fetchedAt`). Abdeckung: Land **167/167**, ISO-Ländercode **166/167** (`band_dogma` = „International“ / `null`), Gründungsjahr **164/167** (3 offen: `band_grabenschlampen`, `band_ernie_fleetenkieker`, `band_frog_leap` – kein Geburtsjahr übernommen), Genre/Subgenres/Beschreibung/Wissenswertes/Quellen **167/167** (davon **162/167** mit offizieller Band-Webseite).
+  - **Redaktioneller Korrekturlauf & Quellenkonflikt-Audit (`source_conflict_resolutions.json`):** Alle **167 Bands** systematisch gegen Wikidata, MusicBrainz und offizielle Primärquellen geprüft (**42 dokumentierte Prüffälle** inkl. URLs & Abrufdaten): **6 Gründungsjahre korrigiert** (`band_coppelius` `2000→1997` inkl. Generator-Seed, `band_nachtblut` `2005→2007`, `band_sodom` `1981→1982`, `band_saxon` `1976→1977`, `band_solstafir` `1994→1995`, `band_die_habenichtse` `2013→2012`), **1 offener Solokünstler-Fall** (`band_frog_leap` ohne Geburtsjahr), **32 bestätigte Konfliktfälle** (davon 22 mit Doppeldatums-/Vorgänger-/Umbenennungshinweis im Profiltext, u. a. `Rauhbein` 2021 bestätigt vs. Projektideen 2019, `Lord of the Lost`, `Subway to Sally`, `Turbobier`, `Avatarium`, `Majestica`, `Motorjesus`, `Korpiklaani`), **1 Länderzuordnung erläutert** (`band_all_for_metal` `DE`/deutsch-italienisch) sowie **2 aktuelle Besetzungs-Updates** (`band_eisbrecher` Ausstieg Noel Pix 02/2024, `band_all_for_metal` Amerigo Vitiello seit 01/2026).
+  - **Live-Spotify-Verifizierung (`SpotifyHelper.kt` & Assets):** **164 / 167 (98,2 %)** direkt verifizierte Artist-IDs/URLs inkl. Homonym-Disambiguierung; **3 / 167 (1,8 %)** sichere Suchlink-Fallbacks (`band_grabenschlampen`, `band_ernie_fleetenkieker`, `band_third_class_party`). Button-Beschriftung *„Auf Spotify reinhören“* unverändert.
+  - **Bildrecherche-Vorbereitung (`docs/BILDRECHERCHE_VORBEREITUNG.md`):** **134 Bands / 178 Wikimedia-Commons-Kandidaten** sowie **33 Presskit-/Anfrage-Bands** inkl. Lizenz-, Urheber- und Namensnennungsprüfung erfasst; **0 ungeklärte Bilder** eingebunden (`images: []`, `logoUrl: null`).
+  - **Sichere Integration, Prüfsummen & signierte Online-Testpakete `#5`–`#7` (`BundledPackageChecksums.kt`, `OnlineUpdateEnvironment.kt`, `v5_band_profiles`, `v6_band_profiles_editorial`, `v7_band_profiles_rauhbein`):** Generierte `main/assets/bands.json` (108 Bands, `a40b799d...`) und `archiveTest/assets/bands.json` (167 Bands, `1952bffb...`) zu 100 % konsistent bei unveränderten IDs, Terminen, Bühnen und Absagestatus; alle übrigen Assets byte-identisch; 2025 bleibt in der normalen App gesperrt. Neues Ed25519-signiertes Testpaket **`#7` (`v7_band_profiles_rauhbein`, `packageSequence = 7`, `rhz-2027 dataVersion = 7`, `rhz-archivetest-ed25519-v6`)** exklusiv in `RHZ Archiv-Test` (ohne Änderung an `#1`–`#6` und ohne Reset des Versionsschutzes).
+  - **Verifikation & Manuelle Abnahme:** Gemeinsame manuelle Abnahme erfolgreich abgeschlossen (`Rauhbein` 2021 inkl. Erklärung zu Projektideen 2019, Bandstart Ende 2021 & Live-Start Frühjahr 2022 sowie verifiziertem Spotify-Profil; `Coppelius` 1997; Jahr 2025 in normaler App ausgeblendet; Paket `#7` in `RHZ Archiv-Test` erfolgreich übernommen; Favoriten und Einstellungen erhalten). Automatisierter Prüfstand: **580 passed Kotlin-Unit-Tests** (582 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed, inkl. `Phase09BBandResearchAndSpotifyTest.kt` mit 7 Tests), **32/32 Python-Tests** + Schema-Validierung (0 Fehler), **24/24 Android-Instrumentierungstests** auf `emulator-5554`, alle **4 APK-Builds** mit **0 Debug/Release-Leaks**, beide Apps per `install -r` auf `emulator-5554` aktualisiert.
 - [x] **Phase 09 / 09A – Dynamische Alarmplanung, sichere Datenaktualisierung & Technischer Abschluss (`1.4.0-alpha.10` / `versionCode = 24`):**
   - **Dynamischer, idempotenter Alarmabgleich (`AlarmSyncStateStore.kt`, `DynamicAlarmReconciler.kt`, `FestivalLogic.kt`):** Ermittelt Soll-Alarme strikt aus dem aktuell gültigen aktiven (nicht-archivierten) Festivaljahr, den gespeicherten Favoriten und der gewählten Vorlaufzeit in `Europe/Berlin` (inkl. `06:00`-Uhr-Tagesgrenze und Nach-Mitternacht-Slots). Unterstützt Zeit-/Tagesverschiebung, Bühnenwechsel (inkl. aktualisiertem Benachrichtigungstext), bestätigte Absage (Alarm storniert, Favorit bleibt), getrennte Ersatzbands (keine automatische Favoriten-/Erinnerungsübernahme), erstmalige Terminierung, Autogrammstunden, entfernte Favoriten, Vorlaufzeitänderung und Wecker-Aus (`-1`). Idempotent bei wiederholtem Abgleich, nutzt unveränderte Event-IDs und `AlarmIdRegistry`, berührt niemals historische Konflikt-IDs.
   - **Sichere Kopplung & Phase-08A-Konsistenzfix (`LocalPackageStore.kt`, `OnlineUpdateManager.kt`, `FestivalRepositoryManager.kt`, `MainActivity.kt`):** Gemeinsame gültige Datenquelle (`loadActiveAlarmPackageSync`) für App, `BootReceiver`, `NotificationReceiver` und `DynamicAlarmReconciler`. Alarmabgleich erst nach erfolgreicher Paketaktivierung, serialisiert gegen Favoriten-Commits (`activationMutex` → `FavoriteSaveCoordinator.runExclusiveWithFavorites`). Ausstehender Abgleich (`alarmSyncPending` / `alarmSyncTargetKey`) überlebt Prozessabbrüche und wird nach Neustart fortgesetzt. Fehler zwischen `active_state.json` und `security_floor.json` löschen aktivierte Pakete nicht mehr und rekonstruieren den Sicherheitsboden beim nächsten Start automatisch.
@@ -82,7 +89,7 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
   - ID-Register, Alarm-ID-Registratur, Legacy-Seed, Schema-Validierung, WCAG-Contrast, Paritätsprüfungen.
 
 ### Nächster konkreter Entwicklungsschritt
-- **Phase 10 (erst nach expliziter Freigabe durch den Nutzer):** Gesamttests, Abschluss der verbindlichen offenen Beta-Prüfpunkte (Python 3.12, Android API 26, physische Geräte), Bibliotheks-/Lizenz-/Sicherheits-Audit, Abstimmung der vorgemerkten Aufgaben (*Spätere UI-Überarbeitung*, *Datenschutzerklärung*) sowie Vorbereitung der produktiven Online-Feed-Freigabe.
+- **Phase 09B ist vollständig abgeschlossen und auf GitHub gesichert.** Als nächste eigenständige Schritte stehen nach gemeinsamer Priorisierung an: separate Bildintegration (auf Basis von `docs/BILDRECHERCHE_VORBEREITUNG.md`), spätere UI-Überarbeitung inkl. anschließendem interaktivem App-Tutorial, Prüfung der Datenschutzerklärung, separate Erweiterung zur automatischen Recherche künftig neuer Bands/Spotify-Zuordnungen per Datenupdate sowie die offenen Beta-/Produktiv-Voraussetzungen (Phase 10).
 
 ---
 
@@ -95,6 +102,12 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
   - Tag-/Nachtmodus, Jahresdesigns und individuelle Farbauswahl erhalten.
   - Kontrastwarnungen einschließlich bewusst erlaubter Speicherung kontrastarmer Designs erhalten.
   - Vor der Umsetzung Designvorschläge mit dem Nutzer abstimmen.
+- **Kurzes interaktives App-Tutorial (erst nach vollständiger UI-Überarbeitung):**
+  - Kurze Einführung beim ersten App-Start anbieten.
+  - Tutorial überspringbar gestalten.
+  - Jederzeit über das Menü erneut aufrufbar machen.
+  - Festivaljahre, Running Order, Favoriten, Autogrammstunden, Erinnerungen, Bandprofile, Spotify, Datenupdates, Änderungshistorie und Designs verständlich erklären.
+  - Erst nach der vollständigen UI-Überarbeitung umsetzen und mit dem Nutzer abstimmen.
 - **Datenschutzerklärung:**
   - Bestehende Datenschutzerklärung anhand der tatsächlichen neuen App-Funktionen überprüfen.
   - Online-Datenupdates, GitHub Pages, externe Links, Spotify, mögliche Bildabrufe, lokale Speicherung und Android-Backups berücksichtigen.
@@ -110,7 +123,7 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
   4. **GitHub Actions & GitHub Pages:** Merge auf `master`, Aktivierung der Workflows (`.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml`) und von GitHub Pages sowie verifizierter erster Dry-Run + signierter Test-Feed-Abruf.
   5. **Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit:** Prüfung aller Abhängigkeiten u. a. `com.networknt:json-schema-validator`, Jackson und `org.bouncycastle:bcprov-jdk18on`.
   6. **Physische Gerätetests & Beta-Freigabe (Phase 10):** Echte Laufzeit-, Boot-, Alarm- und Doze-Prüfungen auf physischen Geräten sowie Veröffentlichung von `1.4.0-beta.1`.
-- **Vollständige Bandrecherche aller Festivaljahre:** Ergänzung noch ausstehender Bandprofile, Quellenverifikationen (2025/2026/2027) und offener 2027er Running-Order-Zeiten.
-- **Verifizierung der Spotify-Links:** Prüfung noch offener Spotify-Künstler-IDs (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
-- **Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte:** Einbindung rechtlich freigegebener (`isApproved = true`) Bandfotos/-logos sowie End-to-End-Prüfung realer Medien-URLs über `MediaValidator` und `ImageCacheManager` (Limits: 10 MB RAM, max. 2 MB Einzeldatei, max. 10 MB Disk-Cache).
+- **Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte:** Separate Umsetzung auf Basis von `docs/BILDRECHERCHE_VORBEREITUNG.md` (rechtlich freigegebene `isApproved = true` Bandfotos/-logos sowie End-to-End-Prüfung realer Medien-URLs über `MediaValidator` und `ImageCacheManager`, Limits: 10 MB RAM, max. 2 MB Einzeldatei, max. 10 MB Disk-Cache).
+- **Automatische Recherche künftig neuer Bands & Spotify-Zuordnungen per Datenupdate:** Separate spätere Erweiterung für neu angekündigte Festival-Acts.
+- **Offene 2027er Running-Order-Zeiten & dokumentierte Restangaben:** Spielzeiten/Bühnen 2027 nach Veröffentlichung durch ROCKHARZ; 3 offene Gründungsjahre und 3 Spotify-Suchlink-Fallbacks gemäß `docs/BAND_RECHERCHE_UEBERSICHT.md`.
 - **Repository-Bereinigung:** Spätere Bereinigung alter Paritätsberichte (`app/docs/*parity*report*.txt`) und sonstiger Entwicklungs-Altlasten vor der Beta-/Release-Freigabe.

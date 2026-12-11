@@ -1,0 +1,274 @@
+[
+  {
+    "changeId": "chg_test_2027_v2_program_status",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T09:50:00Z",
+    "type": "PROGRAM_STATUS_CHANGE",
+    "bandId": null,
+    "eventId": null,
+    "oldValue": "Tagesaufteilung (ohne Zeiten)",
+    "newValue": "Erste Spielzeiten & Autogrammstunden (Testdaten)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_new_band_blind_guardian",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:00:00Z",
+    "type": "NEW_BAND",
+    "bandId": "band_blind_guardian",
+    "eventId": "evt_rhz_2027_band_blind_guardian_live_1",
+    "oldValue": null,
+    "newValue": "Blind Guardian (Sa, 10.07.2027, 21:00 - 22:15, Rock Stage)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_cancelled_gutalax",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:05:00Z",
+    "type": "BAND_CANCELLED",
+    "bandId": "band_gutalax",
+    "eventId": "evt_rhz_2027_band_gutalax_live_1",
+    "oldValue": "Mittwoch, 07.07.2027 (Angekündigt)",
+    "newValue": "Abgesagt (Ersatzband: Sodom)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_replacement_sodom",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:06:00Z",
+    "type": "REPLACEMENT_BAND",
+    "bandId": "band_sodom",
+    "eventId": "evt_rhz_2027_band_sodom_live_1",
+    "oldValue": "Abgesagt: Gutalax",
+    "newValue": "Sodom (Spieltag/Uhrzeit noch offen)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_day_shift_arch_enemy",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:10:00Z",
+    "type": "DAY_SHIFT",
+    "bandId": "band_arch_enemy",
+    "eventId": "evt_rhz_2027_band_arch_enemy_live_1",
+    "oldValue": "2027-07-07",
+    "newValue": "2027-07-09",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_time_shift_arch_enemy",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:11:00Z",
+    "type": "TIME_SHIFT",
+    "bandId": "band_arch_enemy",
+    "eventId": "evt_rhz_2027_band_arch_enemy_live_1",
+    "oldValue": "Noch offen",
+    "newValue": "21:45 - 23:00 (Rock Stage)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_stage_shift_arch_enemy",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:12:00Z",
+    "type": "STAGE_SHIFT",
+    "bandId": "band_arch_enemy",
+    "eventId": "evt_rhz_2027_band_arch_enemy_live_1",
+    "oldValue": "Bühne noch offen",
+    "newValue": "Rock Stage",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_time_shift_amon_amarth",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:15:00Z",
+    "type": "TIME_SHIFT",
+    "bandId": "band_amon_amarth",
+    "eventId": "evt_rhz_2027_band_amon_amarth_live_1",
+    "oldValue": "Noch offen",
+    "newValue": "22:30 - 00:00 (Dark Stage)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_new_signing_arch_enemy",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:20:00Z",
+    "type": "NEW_SIGNING",
+    "bandId": "band_arch_enemy",
+    "eventId": "evt_rhz_2027_band_arch_enemy_sig_1",
+    "oldValue": null,
+    "newValue": "Fr, 09.07.2027, 17:00 - 17:30 (Signing Area)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v2_new_signing_blind_guardian",
+    "festivalId": "rhz-2027",
+    "dataVersion": 2,
+    "timestamp": "2027-04-12T10:25:00Z",
+    "type": "NEW_SIGNING",
+    "bandId": "band_blind_guardian",
+    "eventId": "evt_rhz_2027_band_blind_guardian_sig_1",
+    "oldValue": null,
+    "newValue": "Sa, 10.07.2027, 16:15 - 16:45 (Signing Area)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v2",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+      "fetchedAt": "2027-04-12T10:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v3_sodom_slot_confirmed",
+    "festivalId": "rhz-2027",
+    "dataVersion": 3,
+    "timestamp": "2027-04-20T14:00:00Z",
+    "type": "TIME_SHIFT",
+    "bandId": "band_sodom",
+    "eventId": "evt_rhz_2027_band_sodom_live_1",
+    "oldValue": "Spieltag/Uhrzeit noch offen",
+    "newValue": "Do, 08.07.2027, 19:30 - 20:30 (Dark Stage)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v3",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v3 – Schlüsselwechsel)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v3",
+      "fetchedAt": "2027-04-20T14:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v4_time_shift_blind_guardian",
+    "festivalId": "rhz-2027",
+    "dataVersion": 4,
+    "timestamp": "2027-04-25T15:50:00Z",
+    "type": "TIME_SHIFT",
+    "bandId": "band_blind_guardian",
+    "eventId": "evt_rhz_2027_band_blind_guardian_live_1",
+    "oldValue": "Sa, 10.07.2027, 21:00 - 22:15",
+    "newValue": "Sa, 10.07.2027, 22:00 - 23:15",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v4",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v4 – Alarm-Update)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v4",
+      "fetchedAt": "2027-04-25T16:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v4_stage_shift_blind_guardian",
+    "festivalId": "rhz-2027",
+    "dataVersion": 4,
+    "timestamp": "2027-04-25T15:52:00Z",
+    "type": "STAGE_SHIFT",
+    "bandId": "band_blind_guardian",
+    "eventId": "evt_rhz_2027_band_blind_guardian_live_1",
+    "oldValue": "Rock Stage",
+    "newValue": "Dark Stage",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v4",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v4 – Alarm-Update)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v4",
+      "fetchedAt": "2027-04-25T16:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v4_cancelled_signing_blind_guardian",
+    "festivalId": "rhz-2027",
+    "dataVersion": 4,
+    "timestamp": "2027-04-25T15:55:00Z",
+    "type": "CANCELLED_SIGNING",
+    "bandId": "band_blind_guardian",
+    "eventId": "evt_rhz_2027_band_blind_guardian_sig_1",
+    "oldValue": "Sa, 10.07.2027, 16:15 - 16:45 (Signing Area)",
+    "newValue": "Autogrammstunde abgesagt",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v4",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v4 – Alarm-Update)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v4",
+      "fetchedAt": "2027-04-25T16:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v5_band_profiles_spotify",
+    "festivalId": "rhz-2027",
+    "dataVersion": 5,
+    "timestamp": "2027-05-01T12:00:00Z",
+    "type": "PROGRAM_STATUS_CHANGE",
+    "bandId": null,
+    "eventId": null,
+    "oldValue": "Basis-Bandprofile (Stand v4)",
+    "newValue": "Vollst?ndige Bandprofile 2025?2027 & 164 verifizierte Spotify-Links (Phase 09B)",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v5",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v5 ? Phase 09B Bandprofile)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v5",
+      "fetchedAt": "2027-05-01T12:00:00Z"
+    }
+  },
+  {
+    "changeId": "chg_test_2027_v6_editorial_corrections",
+    "festivalId": "rhz-2027",
+    "dataVersion": 6,
+    "timestamp": "2027-05-05T12:00:00Z",
+    "type": "PROGRAM_STATUS_CHANGE",
+    "bandId": null,
+    "eventId": null,
+    "oldValue": "Bandprofile-Stand v5 (vor Quellenabgleich)",
+    "newValue": "Redaktioneller Korrekturlauf Phase 09B: 6 Gründungsjahre korrigiert (u. a. Coppelius 1997), Besetzungen (Eisbrecher, All For Metal) und Quellenkonflikte dokumentiert",
+    "source": {
+      "sourceId": "src_rhz_2027_archive_test_feed_v6",
+      "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v6 – Redaktioneller Korrekturlauf)",
+      "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v6",
+      "fetchedAt": "2027-05-05T12:00:00Z"
+    }
+  }
+]

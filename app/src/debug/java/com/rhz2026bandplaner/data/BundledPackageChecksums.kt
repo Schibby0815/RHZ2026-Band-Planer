@@ -12,7 +12,7 @@ object BundledPackageChecksums {
     val EXPECTED_CHECKSUMS: Map<String, String> = Collections.unmodifiableMap(
         mapOf(
             "manifest.json" to EXPECTED_MANIFEST_SHA256,
-            "bands.json" to "0247fb5b4b75d26ee7c95c29bc539891f4c9abef6d7e0d5cb48fd93a7734f5ff",
+            "bands.json" to "a40b799d69ddad75ca57b5897b6d06e37e41ec2f51d758385539332915488c50",
             "id_registry.json" to "c430f5d0ea37218a30ed161311727c725e76ac71d19679ce85d729b56f46c1fe",
             "themes.json" to "e3f5cb7babc6669646655720212897edb754fb482b18919f4921ab06f40880e3",
             "changelog.json" to "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",

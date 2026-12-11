@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "latestYear": 2027,
+  "years": [
+    {
+      "dataUrl": "json/festival_2027.json",
+      "festivalId": "rhz-2027",
+      "year": 2027,
+      "dataVersion": 5,
+      "checksumSha256": "2b33ffe6678de936b0ffc502bb2816537411d3193afa8bbbfd8100eb0ac9180c"
+    },
+    {
+      "dataUrl": "json/festival_2026.json",
+      "festivalId": "rhz-2026",
+      "year": 2026,
+      "dataVersion": 1,
+      "checksumSha256": "2b05cf32e835b4f8ad54525ae875564fa8e8cc7031c093f9d375e0772e02200d"
+    },
+    {
+      "dataUrl": "json/festival_2025.json",
+      "festivalId": "rhz-2025",
+      "year": 2025,
+      "dataVersion": 1,
+      "checksumSha256": "15b9db17546d6f5559ce459801ac82f2773a41dfd3f439fbe7cabfa1bb72fa46"
+    }
+  ]
+}

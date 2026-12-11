@@ -131,6 +131,17 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
+### Phase 09B – Vollständige Bandrecherche, Spotify-Verifizierung & Bildrecherche-Vorbereitung (1.4.0-alpha.11)
+- [x] Wunsch nach kurzem, überspringbarem und über das Menü erneut aufrufbarem interaktivem App-Tutorial dauerhaft in `ENTWICKLUNGSFAHRPLAN.md` und `ENTWICKLUNGSSTATUS.md` dokumentiert (Umsetzung erst nach vollständiger UI-Überarbeitung).
+- [x] Vollständige Bestandsaufnahme und Recherche aller **167 Bands** der Jahre **2025 (59)**, **2026 (58)** und **2027 (50)** im kuratierten Kandidatenbestand (`docs/band_research/band_profiles_{2025,2026,2027}.json`) sowie strukturierte Rechercheübersicht (`docs/BAND_RECHERCHE_UEBERSICHT.md`) mit eigenständigen deutschsprachigen Beschreibungen, Besonderheiten, Quellen und `fetchedAt`.
+- [x] Redaktioneller Korrekturlauf & Rauhbein-Nachlauf (`docs/band_research/source_conflict_resolutions.json`: **42 dokumentierte Prüffälle** gegen Wikidata, MusicBrainz und offizielle Primärquellen): **6 Gründungsjahre korrigiert** (`band_coppelius` `2000→1997` inkl. Generator-Seed, `band_nachtblut` `2005→2007`, `band_sodom` `1981→1982`, `band_saxon` `1976→1977`, `band_solstafir` `1994→1995`, `band_die_habenichtse` `2013→2012`), **1 offener Solokünstler-Fall** (`band_frog_leap` ohne Geburtsjahr), **32 bestätigte Konfliktfälle** (inkl. `band_rauhbein` `2021` bestätigt mit Erklärung zu Projektideen 2019, Bandstart Ende 2021 und Live-Start Frühjahr 2022), **1 Länderzuordnung erläutert** (`band_all_for_metal`) sowie **2 Besetzungs-Updates** (`band_eisbrecher`, `band_all_for_metal`).
+- [x] Live-Spotify-Verifizierung aller **164 / 167 (98,2 %)** Künstler in `SpotifyHelper.kt` & Assets inkl. eindeutiger Unterscheidung gleichnamiger Künstler sowie sicherem Suchlink-Fallback für die **3** verbleibenden Künstler (`band_grabenschlampen`, `band_ernie_fleetenkieker`, `band_third_class_party`); Button-Beschriftung *„Auf Spotify reinhören“* unverändert.
+- [x] Vorbereitung der späteren Bildrecherche (`docs/BILDRECHERCHE_VORBEREITUNG.md`: **134 Bands / 178 Wikimedia-Commons-Kandidaten** + **33 Presskit-Bands** inkl. Lizenz- und Urheberangaben); **0 ungeklärte Bilder** heruntergeladen oder eingebunden (`images: []`, `logoUrl: null`).
+- [x] Sichere Integration über die bestehenden Generatoren in `main/assets/bands.json` (108 Bands) und `archiveTest/assets/bands.json` (167 Bands) bei 100 % unveränderten Band-/Event-IDs und Festivalprogrammen, Prüfsummenaktualisierung (`BundledPackageChecksums.kt`) sowie neuen separat Ed25519-signierten Online-Testpaketen **`#5` (`v5_band_profiles`)**, **`#6` (`v6_band_profiles_editorial`)** und **`#7` (`v7_band_profiles_rauhbein`, `packageSequence = 7`, `rhz-archivetest-ed25519-v6`)** für `RHZ Archiv-Test` (ohne Änderung an `#1`–`#6` und ohne Zurücksetzen des Versionsschutzes).
+- [x] **Abnahme & Verifikation:** Gemeinsame manuelle Abnahme erfolgreich abgeschlossen (`Rauhbein` 2021 + 2019/2021/2022-Hinweis & Spotify-Profil, `Coppelius` 1997, 2025 in normaler App ausgeblendet, Paket `#7` in `RHZ Archiv-Test` übernommen, Favoriten & Einstellungen erhalten); **580 passed Kotlin-Unit-Tests** (582 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed, inkl. `Phase09BBandResearchAndSpotifyTest.kt` mit 7 Tests), **32/32 Python-Tests** + Schema-Validierung (0 Fehler), **24/24 Android-Instrumentierungstests** auf `emulator-5554`, alle **4 APK-Builds** mit **0 Debug/Release-Leaks**. **Phase 09B endgültig abgeschlossen.**
+
+---
+
 ## Vorgemerkte Aufgaben vor Beta- & Produktivfreigabe (noch nicht umgesetzt)
 
 ### Spätere UI-Überarbeitung (nur vorgemerkt – noch nicht umsetzen)
@@ -140,6 +151,13 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - [ ] Kontrastwarnungen einschließlich bewusst erlaubter Speicherung kontrastarmer Designs erhalten.
 - [ ] Vor der Umsetzung Designvorschläge mit dem Nutzer abstimmen.
 
+### Kurzes interaktives App-Tutorial (nur vorgemerkt – erst nach vollständiger UI-Überarbeitung umsetzen)
+- [ ] Kurze Einführung beim ersten App-Start anbieten.
+- [ ] Tutorial jederzeit überspringbar gestalten.
+- [ ] Tutorial jederzeit über das Menü erneut aufrufbar machen.
+- [ ] Alle zentralen Bereiche verständlich erklären: Festivaljahre, Running Order, Favoriten, Autogrammstunden, Erinnerungen, Bandprofile, Spotify, Datenupdates, Änderungshistorie und Designs.
+- [ ] Erst nach der vollständigen UI-Überarbeitung umsetzen und vorab mit dem Nutzer abstimmen.
+
 ### Datenschutzerklärung (nur vorgemerkt – noch nicht umsetzen)
 - [ ] Bestehende Datenschutzerklärung anhand der tatsächlichen neuen App-Funktionen überprüfen.
 - [ ] Online-Datenupdates, GitHub Pages, externe Links, Spotify, mögliche Bildabrufe, lokale Speicherung und Android-Backups berücksichtigen.
@@ -147,9 +165,10 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - [ ] Keine unbelegten Aussagen über Datenschutz oder Datenübertragungen.
 
 ### Weitere offene Punkte
-- [ ] Vollständige Bandrecherche aller Festivaljahre.
-- [ ] Verifizierung der Spotify-Links.
-- [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte.
+- [x] Vollständige Bandrecherche aller Festivaljahre *(in Phase 09B abgeschlossen; offene Einzelfelder & 2027er Running-Order-Zeiten dokumentiert)*.
+- [x] Verifizierung der Spotify-Links *(in Phase 09B abgeschlossen: 164 verifizierte Artist-Links, 3 dokumentierte Suchlink-Fallbacks)*.
+- [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte *(Vorbereitung in `docs/BILDRECHERCHE_VORBEREITUNG.md` abgeschlossen; separate Bildintegration folgt)*.
+- [ ] Automatische Recherche und Ergänzung künftig neuer Bands einschließlich neuer Spotify-Zuordnungen per Datenupdate *(separate spätere Erweiterung)*.
 - [ ] Produktive Veröffentlichungspipeline und Signaturschlüssel.
 - [ ] GitHub Actions und GitHub Pages.
 - [ ] Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit.

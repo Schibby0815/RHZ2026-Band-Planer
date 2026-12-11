@@ -32,7 +32,10 @@ class Phase05CUpdatesTest {
         assertEquals("https://open.spotify.com/artist/6TmGNPW2oDM5uaXBILozGa", tyrUrl)
 
         val motorizerUrl = SpotifyHelper.buildSpotifyUrl("Motörizer", null, bandId = "band_motoerizer")
-        assertEquals("https://open.spotify.com/search/Mot%C3%B6rizer", motorizerUrl)
+        assertEquals("https://open.spotify.com/artist/2bpbFW9TBWvBeKWAKuv94c", motorizerUrl)
+
+        val thirdClassUrl = SpotifyHelper.buildSpotifyUrl("Third Class Party", null, bandId = "band_third_class_party")
+        assertEquals("https://open.spotify.com/search/Third%20Class%20Party", thirdClassUrl)
 
         val signingUrl = SpotifyHelper.buildSpotifyUrl("Arch Enemy (Signing)", "0DCw6lHkzh9t7f8Hb4Z0Sx", bandId = "band_arch_enemy")
         assertEquals("Autogrammstunden-Suffix muss für Spotify-Links bereinigt werden", "https://open.spotify.com/artist/0DCw6lHkzh9t7f8Hb4Z0Sx", signingUrl)

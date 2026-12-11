@@ -23,6 +23,9 @@ object OnlineUpdateEnvironment {
     const val SCENARIO_UPDATE_V2 = "v2_update_available"
     const val SCENARIO_KEY_ROTATION_V3 = "v3_key_rotation"
     const val SCENARIO_ALARM_UPDATE_V4 = "v4_alarm_update"
+    const val SCENARIO_BAND_PROFILES_V5 = "v5_band_profiles"
+    const val SCENARIO_BAND_PROFILES_EDITORIAL_V6 = "v6_band_profiles_editorial"
+    const val SCENARIO_BAND_PROFILES_RAUHBEIN_V7 = "v7_band_profiles_rauhbein"
     const val SCENARIO_NO_UPDATE_V1 = "v1_no_update"
     const val SCENARIO_TAMPERED_FILE = "v2_tampered_file"
     const val SCENARIO_INVALID_SIGNATURE = "v2_invalid_signature"
@@ -52,12 +55,33 @@ object OnlineUpdateEnvironment {
             channel = "archive_test",
             status = KeyStatus.ACTIVE,
         ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v4",
+            publicKeyBase64 = "2jdpa1Ndc6K2f5oRhfouy42tCvIDj2tutbcq8YzMEiY=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v5",
+            publicKeyBase64 = "1vOgsmr/C2TpLnfT9BZrdpk/FYzM3lBU1nezUZvewqQ=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v6",
+            publicKeyBase64 = "QhYgq0++09TXkrtLC8PSrPL08Hc1TRpPtqLlT/As+eM=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
     )
 
     fun getAvailableTestScenarios(): List<Pair<String, String>> = listOf(
         SCENARIO_UPDATE_V2 to "Simuliertes Update v2 (Neue Band, Absage, Ersatzband, Zeit-/Bühnenwechsel, Signings)",
         SCENARIO_KEY_ROTATION_V3 to "Folge-Update v3 mit Schlüsselwechsel (Key v2, Sodom-Spielzeit bestätigt)",
         SCENARIO_ALARM_UPDATE_V4 to "Folge-Update v4 (Alarm-Nachführung: Blind Guardian verschoben/Dark Stage, Signing abgesagt)",
+        SCENARIO_BAND_PROFILES_V5 to "Folge-Update v5 (Phase 09B: Vollständige Bandprofile 2025–2027 & 164 verifizierte Spotify-Links)",
+        SCENARIO_BAND_PROFILES_EDITORIAL_V6 to "Folge-Update v6 (Phase 09B Korrekturlauf: Coppelius 1997, 6 Gründungsjahre & Besetzungen bereinigt)",
+        SCENARIO_BAND_PROFILES_RAUHBEIN_V7 to "Folge-Update v7 (Phase 09B Nachlauf: Rauhbein 2021 bestätigt & Projektbeginn 2019 dokumentiert)",
         SCENARIO_NO_UPDATE_V1 to "Kein Update verfügbar (v1 entspricht Basisstand / Downgrade nach v2)",
         SCENARIO_TAMPERED_FILE to "Manipuliertes Paket (bands.json verändert -> muss abgelehnt werden)",
         SCENARIO_INVALID_SIGNATURE to "Ungültige Ed25519-Signatur (muss abgelehnt werden)",

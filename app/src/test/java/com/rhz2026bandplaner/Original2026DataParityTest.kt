@@ -216,7 +216,12 @@ class Original2026DataParityTest {
         val (_, events) = success.yearDataList.first { it.first.year == 2026 }
         val bands2026 = success.bands.filter { b -> events.any { e -> e.bandId == b.bandId } }
 
-        val parityReport = performParityComparison(bands2026, events, "repository_parity_report.txt")
+        val parityReport = performParityComparison(
+            bands = bands2026,
+            events = events,
+            reportFileName = "repository_parity_report.txt",
+            allowPhase09BEnrichments = true,
+        )
         assertTrue("Repository-Paritätsabgleich muss zu 100% erfolgreich sein. Abweichungen: ${parityReport.mismatches}", parityReport.isParity100Percent)
         assertEquals(56, parityReport.concertCount)
         assertEquals(40, parityReport.signingCount)
@@ -315,7 +320,8 @@ class Original2026DataParityTest {
         fun performParityComparison(
             bands: List<com.rhz2026bandplaner.data.Band>,
             events: List<FestivalEvent>,
-            reportFileName: String = "original_parity_report.txt"
+            reportFileName: String = "original_parity_report.txt",
+            allowPhase09BEnrichments: Boolean = false,
         ): ParityReport {
             val mismatches = mutableListOf<String>()
             val concertCount = events.count { it.type == EventType.BAND }
@@ -428,10 +434,47 @@ class Original2026DataParityTest {
                 val origConcertBand = origBandsForThisIdentity.find { it.type == EventType.BAND } ?: origBandsForThisIdentity.firstOrNull()
 
                 val expectedName = regBand.canonicalName
-                val expectedCountry = origConcertBand?.countryName?.takeIf { it.isNotBlank() }
-                val expectedCountryCode = regBand.countryCode ?: emojiToIsoCountryCode(origConcertBand?.countryEmoji)
-                val expectedGenre = origConcertBand?.genre?.takeIf { it.isNotBlank() }
-                val expectedFoundedYear = origConcertBand?.foundedYear?.toIntOrNull()
+                // Dokumentierte Phase-09B-Korrekturen & Ergänzungen für gebündelte Assets
+                // (ohne Änderung von IDs/Namen/Terminen):
+                // - band_grabenschlampen & band_ernie_fleetenkieker: fehlende Herkunft/Genre ergänzt
+                // - band_dogma: fehlerhafte Legacy-Angaben ("Italien"/IT/2021) auf belegte Fakten ("International"/null/2019) korrigiert
+                // - band_die_habenichtse: Gründungsjahr 2013 (Debütalbum) auf belegtes Gründungsjahr 2012 (Wikidata Q123138846 / dewiki / Bandseite) korrigiert
+                val expectedCountry = if (allowPhase09BEnrichments) {
+                    when (regBand.bandId) {
+                        "band_grabenschlampen", "band_ernie_fleetenkieker" -> "Deutschland"
+                        "band_dogma" -> "International"
+                        else -> origConcertBand?.countryName?.takeIf { it.isNotBlank() }
+                    }
+                } else {
+                    origConcertBand?.countryName?.takeIf { it.isNotBlank() }
+                }
+                val expectedCountryCode = if (allowPhase09BEnrichments) {
+                    when (regBand.bandId) {
+                        "band_grabenschlampen", "band_ernie_fleetenkieker" -> "DE"
+                        "band_dogma" -> null
+                        else -> regBand.countryCode ?: emojiToIsoCountryCode(origConcertBand?.countryEmoji)
+                    }
+                } else {
+                    regBand.countryCode ?: emojiToIsoCountryCode(origConcertBand?.countryEmoji)
+                }
+                val expectedGenre = if (allowPhase09BEnrichments) {
+                    when (regBand.bandId) {
+                        "band_grabenschlampen" -> "Festival-Crew / Autogrammstunde"
+                        "band_ernie_fleetenkieker" -> "Metal-YouTuber & Autor"
+                        else -> origConcertBand?.genre?.takeIf { it.isNotBlank() }
+                    }
+                } else {
+                    origConcertBand?.genre?.takeIf { it.isNotBlank() }
+                }
+                val expectedFoundedYear = if (allowPhase09BEnrichments) {
+                    when (regBand.bandId) {
+                        "band_dogma" -> 2019
+                        "band_die_habenichtse" -> 2012
+                        else -> origConcertBand?.foundedYear?.toIntOrNull()
+                    }
+                } else {
+                    origConcertBand?.foundedYear?.toIntOrNull()
+                }
 
                 if (importedBand == null) {
                     mismatches.add("Importierte Band '${regBand.bandId}' fehlt")

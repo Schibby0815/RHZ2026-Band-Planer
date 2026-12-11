@@ -289,7 +289,8 @@ class ArchiveTestAssetGenerator {
             eventsArray.put(eObj)
         }
 
-        // 3. Update bands.json in memory
+        // 3. Update bands.json in memory (mit kuratierten Phase-09B-Profilen bei striktem ID-/Namenserhalt)
+        val curatedProfiles = FestivalDataPackageGenerator.loadCuratedBandProfiles()
         val finalBandsArray = JSONArray()
         val writtenBandIds = mutableSetOf<String>()
 
@@ -302,55 +303,38 @@ class ArchiveTestAssetGenerator {
         for ((bId, bName) in bandIdToName) {
             if (!writtenBandIds.contains(bId)) {
                 writtenBandIds.add(bId)
+                val curated = curatedProfiles[bId]
                 val research = FestivalDataPackageGenerator.BAND_RESEARCH_DATA[bName.lowercase()]
+                val altNames = if (bName in setOf("Týr", "Tyr")) listOf("Týr", "Tyr") else listOf(bName)
                 val newBandObj = JSONObject().apply {
                     put("bandId", bId)
                     put("name", bName)
-                    if (research?.countryCode != null) put("countryCode", research.countryCode)
-                    if (research?.country != null) put("country", research.country)
-                    if (research?.foundedYear != null) put("foundedYear", research.foundedYear)
-                    if (research?.genre != null) put("genre", research.genre)
-                    put("subgenres", JSONArray(research?.subgenres ?: emptyList<String>()))
-                    if (research?.description?.isNotBlank() == true) put("description", research.description)
-                    if (research?.trivia?.isNotBlank() == true) put("trivia", research.trivia)
-                    if (research?.spotifyId != null) {
-                        put("spotifyId", research.spotifyId)
-                        put("spotifyUrl", "https://open.spotify.com/artist/${research.spotifyId}")
-                    }
-                    val altNames = if (bName in setOf("Týr", "Tyr")) listOf("Týr", "Tyr") else listOf(bName)
                     put("alternativeNames", JSONArray(altNames))
-                    put("images", JSONArray())
-                    put("sources", JSONArray().apply {
-                        if (bName.lowercase() == "arch enemy") {
-                            put(JSONObject().apply {
-                                put("sourceId", "src_band_arch_enemy_spotify")
-                                put("sourceName", "Spotify Artist Profile - Arch Enemy")
-                                put("url", "https://open.spotify.com/artist/0DCw6lHkzh9t7f8Hb4Z0Sx")
-                            })
-                            put(JSONObject().apply {
-                                put("sourceId", "src_band_arch_enemy_official")
-                                put("sourceName", "Arch Enemy Official Website")
-                                put("url", "https://www.archenemy.net/")
-                            })
-                        } else if (bName.lowercase() in setOf("týr", "tyr")) {
-                            put(JSONObject().apply {
-                                put("sourceId", "src_band_tyr_spotify")
-                                put("sourceName", "Spotify Artist Profile - Týr")
-                                put("url", "https://open.spotify.com/artist/6TmGNPW2oDM5uaXBILozGa")
-                            })
-                            put(JSONObject().apply {
-                                put("sourceId", "src_band_tyr_official")
-                                put("sourceName", "Týr Official Website")
-                                put("url", "https://www.tyr.fo/")
-                            })
-                        } else {
+                }
+                if (curated != null) {
+                    FestivalDataPackageGenerator.applyCuratedProfile(newBandObj, curated)
+                } else {
+                    newBandObj.apply {
+                        if (research?.countryCode != null) put("countryCode", research.countryCode)
+                        if (research?.country != null) put("country", research.country)
+                        if (research?.foundedYear != null) put("foundedYear", research.foundedYear)
+                        if (research?.genre != null) put("genre", research.genre)
+                        put("subgenres", JSONArray(research?.subgenres ?: emptyList<String>()))
+                        if (research?.description?.isNotBlank() == true) put("description", research.description)
+                        if (research?.trivia?.isNotBlank() == true) put("trivia", research.trivia)
+                        if (research?.spotifyId != null) {
+                            put("spotifyId", research.spotifyId)
+                            put("spotifyUrl", "https://open.spotify.com/artist/${research.spotifyId}")
+                        }
+                        put("images", JSONArray())
+                        put("sources", JSONArray().apply {
                             put(JSONObject().apply {
                                 put("sourceId", "src_band_${bId}_official")
                                 put("sourceName", "ROCKHARZ Festival - Künstlerverzeichnis")
                                 put("url", "https://www.rockharz-festival.com/bands")
                             })
-                        }
-                    })
+                        })
+                    }
                 }
                 finalBandsArray.put(newBandObj)
             }

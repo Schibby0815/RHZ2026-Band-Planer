@@ -325,7 +325,8 @@ class AssetFestivalRepositoryTest {
         val parityReport = Original2026DataParityTest.performParityComparison(
             bands = bands2026,
             events = events,
-            reportFileName = "repository_parity_report.txt"
+            reportFileName = "repository_parity_report.txt",
+            allowPhase09BEnrichments = true,
         )
 
         assertTrue("Paritätsbericht aus dem Repository muss 100% erfolgreich sein. Abweichungen: ${parityReport.mismatches}", parityReport.isParity100Percent)

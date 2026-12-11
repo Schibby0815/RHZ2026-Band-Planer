@@ -1,0 +1,163 @@
+[
+  {
+    "festivalYearRef": 2027,
+    "lightColors": {
+      "surface": "#F8FCFD",
+      "background": "#ECF3F5",
+      "primaryText": "#0B2229",
+      "warning": "#9A4D00",
+      "error": "#B31B34",
+      "accent": "#005F73",
+      "secondaryText": "#36555E"
+    },
+    "darkColors": {
+      "surface": "#13262F",
+      "background": "#07161C",
+      "primaryText": "#EAE5D9",
+      "warning": "#FFE082",
+      "error": "#FF7A7A",
+      "accent": "#FFC672",
+      "secondaryText": "#A6BFC6"
+    },
+    "name": "ROCKHARZ 2027",
+    "themeId": "theme_rockharz_2027"
+  },
+  {
+    "festivalYearRef": 2026,
+    "lightColors": {
+      "surface": "#FDFBF2",
+      "background": "#F5F2E4",
+      "primaryText": "#15240B",
+      "warning": "#8F4B00",
+      "error": "#A91D1D",
+      "accent": "#25530E",
+      "secondaryText": "#435634"
+    },
+    "darkColors": {
+      "surface": "#16290F",
+      "background": "#0A1606",
+      "primaryText": "#F5EED2",
+      "warning": "#F5C26B",
+      "error": "#FF7B7B",
+      "accent": "#B2D96C",
+      "secondaryText": "#C4CCA3"
+    },
+    "name": "ROCKHARZ 2026",
+    "themeId": "theme_rockharz_2026"
+  },
+  {
+    "festivalYearRef": 2025,
+    "lightColors": {
+      "surface": "#FFFDFB",
+      "background": "#FBF3EE",
+      "primaryText": "#260807",
+      "warning": "#993E00",
+      "error": "#A30026",
+      "accent": "#8E0000",
+      "secondaryText": "#613430"
+    },
+    "darkColors": {
+      "surface": "#2D0B09",
+      "background": "#1A0403",
+      "primaryText": "#F7DFC9",
+      "warning": "#FFD166",
+      "error": "#FF7A8A",
+      "accent": "#FAAF73",
+      "secondaryText": "#D4AE92"
+    },
+    "name": "ROCKHARZ 2025",
+    "themeId": "theme_rockharz_2025"
+  },
+  {
+    "festivalYearRef": null,
+    "lightColors": {
+      "surface": "#FFFFFF",
+      "background": "#F4F6F4",
+      "primaryText": "#1A241A",
+      "warning": "#A02000",
+      "error": "#B71C1C",
+      "accent": "#1B5E20",
+      "secondaryText": "#4A5D4A"
+    },
+    "darkColors": {
+      "surface": "#1E261E",
+      "background": "#121812",
+      "primaryText": "#E8F0E8",
+      "warning": "#FFB74D",
+      "error": "#FF5252",
+      "accent": "#66BB6A",
+      "secondaryText": "#A0B2A0"
+    },
+    "name": "ROCKHARZ Standard \u2013 Grün",
+    "themeId": "theme_rockharz_default"
+  },
+  {
+    "festivalYearRef": null,
+    "lightColors": {
+      "surface": "#FFFBF8",
+      "background": "#FFF4EC",
+      "primaryText": "#2B1008",
+      "warning": "#9E4700",
+      "error": "#B71C1C",
+      "accent": "#BF360C",
+      "secondaryText": "#6B3B2A"
+    },
+    "darkColors": {
+      "surface": "#2A150F",
+      "background": "#1A0C08",
+      "primaryText": "#FDECE4",
+      "warning": "#FFD54F",
+      "error": "#FF6E6E",
+      "accent": "#FF8A50",
+      "secondaryText": "#D6A896"
+    },
+    "name": "Inferno \u2013 Rot/Orange",
+    "themeId": "theme_inferno"
+  },
+  {
+    "festivalYearRef": null,
+    "lightColors": {
+      "surface": "#F9FBFD",
+      "background": "#EDF1F6",
+      "primaryText": "#101B28",
+      "warning": "#9C4A00",
+      "error": "#B71C1C",
+      "accent": "#145388",
+      "secondaryText": "#44566A"
+    },
+    "darkColors": {
+      "surface": "#1A232E",
+      "background": "#0E141B",
+      "primaryText": "#E6EEF7",
+      "warning": "#FFCA61",
+      "error": "#FF7373",
+      "accent": "#64B5F6",
+      "secondaryText": "#9EB1C6"
+    },
+    "name": "Steel \u2013 Blau/Stahlgrau",
+    "themeId": "theme_steel"
+  },
+  {
+    "festivalYearRef": null,
+    "lightColors": {
+      "surface": "#FCF9FF",
+      "background": "#F4EFFA",
+      "primaryText": "#1E102C",
+      "warning": "#9A4A00",
+      "error": "#B71C1C",
+      "accent": "#6A1B9A",
+      "secondaryText": "#55406B"
+    },
+    "darkColors": {
+      "surface": "#221831",
+      "background": "#140E1D",
+      "primaryText": "#EFE6FA",
+      "warning": "#FFD166",
+      "error": "#FF758F",
+      "accent": "#CE93D8",
+      "secondaryText": "#B7A4CF"
+    },
+    "name": "Purple Metal \u2013 Violett",
+    "themeId": "theme_purple_metal"
+  }
+]
