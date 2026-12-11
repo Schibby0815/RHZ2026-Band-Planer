@@ -1,0 +1,44 @@
+name: Repository Keepalive
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repository-keepalive
+  cancel-in-progress: false
+
+jobs:
+  keepalive:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Create and push an empty keepalive commit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Authenticate Git without third-party actions or a stored token.
+          auth_header="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          echo "::add-mask::$auth_header"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth_header"
+
+          git init .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "refs/heads/$DEFAULT_BRANCH"
+          git checkout -b "$DEFAULT_BRANCH" FETCH_HEAD
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git commit --allow-empty -m "chore: keepalive"
+          git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
