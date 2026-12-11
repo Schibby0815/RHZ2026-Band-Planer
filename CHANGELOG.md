@@ -4,6 +4,48 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.9] - 11.12.2026 (Phase 08 / 08A: Dynamische Online-Datenupdates, Änderungshistorie & Technischer Abschluss)
+
+### 🔐 Phase 08 / 08A – Dynamische Online-Datenupdates und Änderungshistorie (`versionCode = 23`)
+
+1. **Gezielte Absicherung des Datencheckers vor Online-Nutzung (`scripts/rockharz_checker/`):**
+   - Ersatzbands erben Auftrittstag, Uhrzeit und Bühne abgesagter Bands nicht automatisch ohne ausdrückliche Bestätigung (`REPLACEMENT_SLOT_UNCONFIRMED`).
+   - Bereits abgesagte Bands und Autogrammstunden (`EventStatus.CANCELLED`) werden bei späteren Prüfläufen nicht anhand veralteter Webseiten-Einträge neu angelegt (`CANCELLED_BAND_STILL_LISTED`, `CANCELLED_SIGNING_STILL_LISTED`).
+   - Mehrfache Auftritte derselben Band werden nicht mehr nach Listenposition zugeordnet; exakte Slot-Übereinstimmungen werden stabil gematcht, unklare Mehr-Event-Fälle verlangen manuelle Prüfung (`AMBIGUOUS_MULTI_EVENT_IDENTITY`).
+   - Festivaldaten- und Programmstatus-Änderungen werden zusätzlich als `FESTIVAL_DATE_CHANGE` und `PROGRAM_STATUS_CHANGE` im `changelog.json` dokumentiert.
+   - Persistente Baseline-Fortschreibung (`--published-baseline-dir`), sodass neue Kandidaten stets gegen den zuletzt veröffentlichten Stand statt dauerhaft gegen gebündelte App-Assets verglichen werden; strikte Ablehnung doppelter JSON-Schlüssel (`strict_json_loads`).
+
+2. **Kryptografisch signierte Online-Datenpakete (`package_index.schema.json`, `signing.py`, `publish_rockharz_package.py`, `Ed25519SignatureVerifier.kt`, `OnlinePackageVerifier.kt`):**
+   - Vollständiger Ed25519-signierter Paketindex (`package_index.json` + `package_index.json.sig`) mit kryptografischer Bindung (Pfad, Bytegröße, SHA-256) aller Paketdateien (`manifest.json`, `bands.json`, `id_registry.json`, `themes.json`, `changelog.json`, alle `json/festival_YYYY.json`).
+   - Ausschließliche Nutzung etablierter Standardkryptografie (BouncyCastle `bcprov-jdk18on` unter Android ab `minSdk = 26`, OpenSSL 3 / `cryptography` in Python) ohne Eigenkryptografie.
+   - Schlüsselwechsel-Konzept über `keyId` und `KeyStatus` (`ACTIVE`, `VERIFY_ONLY`, `REVOKED`); strikte Ablehnung ungültiger Signaturen, manipulierter Dateien, unbekannter/gesperrter Schlüssel und Versionsrückschritte; keinerlei private Produktionsschlüssel im Repository oder in der App.
+
+3. **Online-Update-Prüfung, sichere lokale Übernahme & Änderungshistorie (`SafeOnlineHttpClient.kt`, `LocalPackageStore.kt`, `OnlineUpdateManager.kt`, `ChangeHistoryHelper.kt`, `OnlineUpdateDialog.kt`, `ChangeHistoryScreen.kt`, `MainActivity.kt`):**
+   - Nicht-blockierende Hintergrundprüfung beim App-Start sowie manuelle Prüfung im Menü (`⋮ → Nach Festival-Updates suchen`).
+   - Dialog *„Festival-Update verfügbar“* im aktiven App-Design mit allen Zählern (neue Bands, abgesagte Bands, bestätigte Ersatzbands, Änderungen an Tag/Zeit/Bühne, neue/geänderte Autogrammstunden, Festivaldaten/Programmstatus), Hinweis bei betroffenen eigenen Favoriten sowie den Schaltflächen *Jetzt aktualisieren*, *Änderungen ansehen* und *Später* (mit einmaliger Rückstellung pro `packageSequence`).
+   - Sicherer HTTPS-Client mit Endpoint-Allowlist, Redirect-Prüfung, Timeouts und Größenlimits; temporäres Staging mit `fsync`, Re-Verifikation von Disk, atomarer Aktivierung, Rückfall auf das zuletzt gültige Paket, jederzeitiger Offline-Nutzung sowie vollständigem Erhalt von Favoriten, Einstellungen, Theme, Filtern und Festivaljahr.
+   - Abgesagte Bands werden sichtbar als `ABGESAGT` gekennzeichnet (nicht gelöscht, keine automatische Favoritenübertragung auf Ersatzbands).
+   - Produktive Online-Aktivierung bleibt bis zur sicheren Alarm-Nachführung in Phase 09 gesperrt (`isOnlineActivationAllowed = false` in `debug`/`release`); Alarmarchitektur unverändert.
+   - Neuer jahresbezogener Tab *„Änderungen“*: neueste Änderungen zuerst, Kategorie-Filter, Gegenüberstellung Bisher/Neu, Quellenangaben, Favoriten-Kennzeichnung, Antippen öffnet das passende Bandprofil, Duplikatschutz, klare Trennung aller 4 Zeit-/Versionsangaben sowie verständlicher Offline- und Rückfall-Status.
+
+4. **Phase 08A – Gezielte technische Restkorrekturen (`OnlinePackageVerifier.kt`, `LocalPackageStore.kt`, `OnlineUpdateManager.kt`, `FavoriteSaveCoordinator.kt`, `ChangeHistoryScreen.kt`, `MainActivity.kt`):**
+   - **Erfolgreiche Online-Prüfung:** `lastSuccessfulCheckAt` und `lastPublishedChangeAt` werden erst aktualisiert, wenn Signatur-, Integritäts- und vollständige Paketprüfung (inkl. Inhaltsprüfung bei gleicher Sequenz) erfolgreich abgeschlossen wurden; saubere Trennung von `lastCheckAt`, `lastSuccessfulCheckAt`, `lastPublishedChangeAt` und `lastLocalAdoptionAt`.
+   - **Dauerhafter Schutz vor Versionsrückschritten (`PackageSecurityFloor`):** Höchste akzeptierte `packageSequence`, Index-/Datei-SHA-256-Bindungen und pro-Jahr-`dataVersion` werden atomar in `security_floor.json` + Backup-SharedPreferences gesichert und durch einen lokalen Rückfall niemals zurückgesetzt; Online-Angebote unterhalb des Security-Floors oder mit abweichendem Inhalt bei identischer Sequenz werden abgelehnt; ein lokaler Offline-Rückfall bleibt weiterhin nutzbar und transparent angezeigt.
+   - **Veraltete Update-Angebote & Nebenläufigkeit:** Fehlgeschlagene, offline oder aktuelle Folgeprüfungen verwerfen ein zuvor angebotenes Update; `OnlineUpdateSessionTracker` verwirft parallele/verspätete Prüfergebnisse; `applyPendingUpdate` erzwingt die exakte SHA-256-Identität des vom Nutzer bestätigten Pakets (`confirmedPackageIndexSha256`) und serialisiert Paketaktivierung sowie Favoritenspeicherung über `activationMutex` und `FavoriteSaveCoordinator.runExclusiveWithFavorites`.
+
+5. **Vorbereitete Veröffentlichungspipeline & realistischer Testmodus (`RHZ Archiv-Test`):**
+   - Vorbereiteter, freigabegeschützter Veröffentlichungs-Workflow (`.github/workflows/rockharz-data-publish.yml`, `environment: data-publish`, `workflow_dispatch`, SHA-gepinnt) ohne GitHub-Pages-Aktivierung, ohne Produktionsschlüssel und ohne Veröffentlichung.
+   - Vollständiger, strikt isolierter Simulationsmodus in `RHZ Archiv-Test` (`app/src/archiveTest/`) mit signierten Testpaketen (`online_test_feed/`, 6 wählbare Szenarien). Nachgewiesene Isolation: **0** Testdateien, **0** Testschlüssel und **0** Testendpunkte in `app-release-unsigned.apk` und `app-debug.apk`.
+
+6. **Abnahme, Tests & Verifikation (Phase 08 / 08A abgeschlossen):**
+   - **Manuelle Abnahme:** Alle **10/10 manuellen Abnahmetests** der Phase 08 durch den Nutzer erfolgreich bestanden.
+   - **32/32 Python-Tests** (`scripts/tests/test_rockharz_checker.py`, ausgeführt auf lokalem Python 3.15.2 + Python-3.12-AST-Audit; reale Python-3.12-Ausführung als offene Beta-Prüfung dokumentiert).
+   - **554 passed Kotlin-Unit-Tests** (556 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed in 42 JUnit-XML-Suites mit `--rerun-tasks`) inkl. `Phase08OnlineUpdateAndHistoryTest.kt` (`test01`–`test12`).
+   - **18/18 Android-Instrumentierungstests** auf `emulator-5554` (API 37) inkl. `Phase08OnlineUpdateAndroidTest.kt` (`testPhase08ARegressionFixesOnAndroidRuntime`; dedizierter API-26-Emulator-Nachweis als offene Beta-Prüfung dokumentiert).
+   - Alle **4 APK-Builds** (`assembleDebug`, `assembleRelease`, `assembleArchiveTest`, `assembleDebugAndroidTest`) erfolgreich; **0 Abweichungen** an allen 15 gebündelten Assets und 100 % unveränderte Band-/Event-IDs; beide Apps per `install -r` auf `emulator-5554` aktualisiert (übernommene Testpakete & Favoriten erhalten).
+
+---
+
 ## [1.4.0-alpha.8] - 10.12.2026 (Phase 07 / 07A: Automatischer ROCKHARZ-Datenchecker & Absicherung)
 
 ### 🔍 Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker (`versionCode = 22`)

@@ -6,9 +6,9 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ## 1. Aktueller Projektstand
 
-- **Entwicklungsphase:** `Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker & Absicherung` (Vollständig abgeschlossen – abgesicherte Dry-Run- & Kandidaten-Pipeline)
-- **App-Version (`versionName`):** `1.4.0-alpha.8`
-- **Build-Nummer (`versionCode`):** `22`
+- **Entwicklungsphase:** `Phase 08 / 08A – Dynamische Online-Datenupdates und Änderungshistorie` (Vollständig abgenommen – alle 10 manuellen Abnahmetests bestanden, Phase-08A-Abschlusskorrekturen verifiziert & auf GitHub gesichert)
+- **App-Version (`versionName`):** `1.4.0-alpha.9`
+- **Build-Nummer (`versionCode`):** `23`
 - **Git-Branch:** `feature/festival-years-dynamic-data`
 - **Letzter stabiler Tag:** `v1.3.0-beta.2` (historisch unverändert)
 
@@ -16,7 +16,24 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ## 2. Status der Entwicklungsaufgaben
 
-### Abgeschlossene Aufgaben (Phase 01 bis Phase 07A)
+### Abgeschlossene Aufgaben (Phase 01 bis Phase 08A)
+- [x] **Phase 08 / 08A – Dynamische Online-Datenupdates, Änderungshistorie & Technischer Abschluss (`1.4.0-alpha.9` / `versionCode = 23`):**
+  - **Absicherung Datenchecker vor Online-Nutzung (`scripts/rockharz_checker/`):** Ersatzbands erben keine unbestätigten Slots (`REPLACEMENT_SLOT_UNCONFIRMED`); bereits abgesagte Bands/Signings werden nicht erneut angelegt (`CANCELLED_BAND_STILL_LISTED` / `CANCELLED_SIGNING_STILL_LISTED`); mehrfache Bandauftritte werden ohne Positionsraten exakt gematcht oder an `MANUAL_REVIEW` (`AMBIGUOUS_MULTI_EVENT_IDENTITY`) gemeldet; `FESTIVAL_DATE_CHANGE` & `PROGRAM_STATUS_CHANGE` in `changelog.json`; Vergleich gegen zuletzt veröffentlichte Baseline (`--published-baseline-dir`); strikte Ablehnung doppelter JSON-Schlüssel (`strict_json_loads`).
+  - **Kryptografisch signierte Datenpakete (`package_index.schema.json`, `signing.py`, `publish_rockharz_package.py`, `Ed25519SignatureVerifier.kt`, `OnlinePackageVerifier.kt`):** Ed25519-Signatur (Standardkryptografie: OpenSSL 3 / `cryptography` in Python, BouncyCastle `bcprov-jdk18on` in Android) über den vollständigen Paketindex mit SHA-256- und Größenbindung sämtlicher Paketdateien (`manifest.json`, `bands.json`, `id_registry.json`, `themes.json`, `changelog.json`, alle `json/festival_YYYY.json`); Schlüsselrotationsmodell (`ACTIVE`/`VERIFY_ONLY`/`REVOKED`); Ablehnung ungültiger Signaturen, manipulierter Dateien, unbekannter Schlüssel, doppelter JSON-Schlüssel, ungültigen UTF-8s und Versionsrückschritten; keinerlei private Produktionsschlüssel im Repo oder in der App.
+  - **Sichere lokale Übernahme, Update-UI & Phase-08A-Abschlusskorrekturen (`SafeOnlineHttpClient.kt`, `LocalPackageStore.kt`, `OnlineUpdateManager.kt`, `FavoriteSaveCoordinator.kt`, `OnlineUpdateDialog.kt`, `ChangeHistoryScreen.kt`, `MainActivity.kt`):**
+    - Nicht-blockierende Hintergrundprüfung beim App-Start + manueller Menüpunkt (`⋮ → Nach Festival-Updates suchen`); Dialog *„Festival-Update verfügbar“* im aktiven App-Design mit sämtlichen Zählern, Favoriten-Betroffenheitswarnung und Schaltflächen (*Jetzt aktualisieren*, *Änderungen ansehen*, *Später* inkl. einmaliger Rückstellung pro `packageSequence`).
+    - **Phase 08A – Korrekte Erfolgszeitstempel:** `lastSuccessfulCheckAt` wird ausschließlich nach vollständig erfolgreicher Signatur-, Integritäts- und Paketprüfung aktualisiert; saubere Trennung von letzter Prüfung (`lastCheckAt`), erfolgreicher Prüfung, Veröffentlichung und lokaler Übernahme.
+    - **Phase 08A – Dauerhafter Rollback- & Equivocation-Schutz (`PackageSecurityFloor`):** Höchste akzeptierte `packageSequence`, Index-/Datei-Hashes und pro-Jahr-`dataVersion` werden atomar in `security_floor.json` + Backup-SharedPreferences gesichert und durch lokale Rückfälle niemals zurückgesetzt; Online-Angebote unterhalb der Sicherheitsgrenze oder mit abweichendem Inhalt bei identischer Sequenz werden strikt abgelehnt; Offline-Rückfall bleibt funktionsfähig und wird im Tab *„Änderungen“* transparent angezeigt.
+    - **Phase 08A – Schutz gegen veraltete Angebote & Nebenläufigkeit:** Veraltete Update-Angebote werden bei fehlgeschlagenen/offline/aktuellen Folgeprüfungen zurückgesetzt; `OnlineUpdateSessionTracker` verwirft verspätete/parallele Prüfergebnisse; `applyPendingUpdate` erzwingt die SHA-256-Identität des vom Nutzer bestätigten Pakets (`confirmedPackageIndexSha256`) und serialisiert Paketaktivierung und Favoritenspeicherung über `activationMutex` + `FavoriteSaveCoordinator.runExclusiveWithFavorites`.
+    - Staging-Download mit `fsync`, Re-Verifikation, atomarem Zeigerwechsel, Rückfall auf letztes gültiges Paket, jederzeitiger Offline-Fähigkeit und Erhalt von Favoriten, Einstellungen, Theme, Filter und Jahr; Kennzeichnung abgesagter Bands als `ABGESAGT` ohne Löschen oder Favoritenübertragung; **produktive Aktivierung bis Phase 09 strikt gesperrt** (`isOnlineActivationAllowed = false` in `debug`/`release`, Alarmarchitektur unverändert).
+  - **Änderungshistorie (`ChangeHistoryHelper.kt`, `ChangeHistoryScreen.kt`):** Jahresbezogener Tab *„Änderungen“* (neueste zuerst, Kategorie-Filter, Bisher/Neu-Gegenüberstellung, Quellenangabe, Favoriten-Badge, Öffnen des Bandprofils beim Antippen, Duplikatschutz, 4 klar getrennte Zeit-/Versionsangaben und verständlicher Offline-/Rückfall-Status).
+  - **Vorbereitete Veröffentlichungspipeline & isolierter Testmodus:** `.github/workflows/rockharz-data-publish.yml` (`workflow_dispatch`, `environment: data-publish`, SHA-gepinnt, ohne Pages-Aktivierung/Veröffentlichung); `RHZ Archiv-Test` (`app/src/archiveTest/`) mit getrenntem, signiertem Test-Feed (`online_test_feed/`, 6 wählbare Szenarien) und nachgewiesener 100-%-Isolation gegenüber `debug`/`release`-APKs (**0** Testdateien, **0** Testschlüssel, **0** Testendpunkte in `app-release-unsigned.apk` und `app-debug.apk`).
+  - **Tests, Manuelle Abnahme & Verifikation (Phase 08A):**
+    - **Manuelle Abnahme (Phase 08):** Alle **10/10 manuellen Abnahmetests** vom Nutzer erfolgreich bestanden (Benutzeroberfläche & simulierter Update-Ablauf funktional abgenommen).
+    - **Python-Tests:** **32 passed, 0 failed** *(auf lokalem Python 3.15.2 + automatisiertem Python-3.12-AST-Audit; reale Ausführung unter Python 3.12 als offene Beta-Prüfung dokumentiert)*.
+    - **Kotlin-Unit-Tests (`--rerun-tasks`, JUnit-XML-Auswertung über 42 Suites):** **554 passed, 2 skipped, 0 failed** (556 gesamt; 2 bekannte Windows-Symlink-Skips).
+    - **Android-Instrumentierungstests (`emulator-5554`, API 37):** **18 passed, 0 failed** *(dedizierter API-26-Emulator-Test als offene Beta-Prüfung dokumentiert)*.
+    - **Builds, Assets & Emulator-Update:** Alle **4 APK-Builds** erfolgreich; **0 Änderungen** an allen **15** gebündelten Assets und **100 % unveränderte** Band-/Event-IDs gegenüber `f807ff92`; beide Apps (`debug` & `archiveTest`) ausschließlich auf `emulator-5554` per `install -r` aktualisiert (bereits übernommene Testpakete und Favoriten nachweislich erhalten).
 - [x] **Phase 07 / 07A – Automatischer ROCKHARZ-Datenchecker & Absicherung (`1.4.0-alpha.8` / `versionCode = 22`):**
   - **Quellenanalyse (`docs/DATENQUELLEN_ROCKHARZ.md`):** Reale Struktur von `https://www.rockharz-festival.com/`, `robots.txt` und Impressum (Stand 10.12.2026) untersucht; Nutzung öffentlicher WP REST API v2 Endpunkte (`/wp-json/wp/v2/pages`, `/wp-json/wp/v2/posts`), reale Schreibvarianten (`HANDGEMENG`, `IGELS VS. SHARK`, `SETYOURSAILS`, `SKALD`, `STORMSEEKER`, `DARTAGNAN`) und technische Grenzen dokumentiert.
   - **Plattformübergreifendes Prüfscript & Phase-07A-Härtung (`scripts/check_rockharz_data.py` & `scripts/rockharz_checker/`):** Pure Python-Standardbibliothek (Python-3.12-AST-geprüft); sichere Bandidentität (`VERIFIED_OFFICIAL_ALIASES` für `IGELS VS. SHARK`, `SequenceMatcher`-Ähnlichkeit und mehrdeutige Aliase nur als `MANUAL_REVIEW`-Vorschläge ohne automatische Änderung); Blockierung undatierter, historischer/mehrjähriger, mehrdeutiger und widersprüchlicher Absagemeldungen; `publishedAt = null` auf unveröffentlichten Kandidaten, Erhalt des ursprünglichen `detectedAt` bei wiederholter Erkennung sowie Erkennung isolierter Festivaldaten-/Programmstatus-Änderungen; vollständige Baseline-Validierung vor Verarbeitung, Pfad-/Asset-/Symlink-Schutz und automatische Bereinigung alter Kandidaten bei Fehlerläufen; HTTPS-/Host-/Redirect-/robots.txt-/5-MB-Schutz; strikter ID-, Profil-, Korrektur- und Archivschutz.
@@ -56,17 +73,19 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
   - ID-Register, Alarm-ID-Registratur, Legacy-Seed, Schema-Validierung, WCAG-Contrast, Paritätsprüfungen.
 
 ### Nächster konkreter Entwicklungsschritt
-- **Phase 08:** Signierte Online-Datenpaket-Veröffentlichung (GitHub Pages + Ed25519), Online-Versionsprüfung beim App-Start, Änderungsbanner und Änderungshistorie.
+- **Phase 09:** Dynamische Alarmplanung bei Zeitverschiebungen, Absagen und Band-Austausch sowie anschließende Freigabe der produktiven Online-Update-Aktivierung.
 
 ---
 
-## 3. Dokumentierte offene Punkte & Sicherheitsprüfung
-- **Datenschutzprüfung:** 100 % konform. Keine personenbezogenen Pfade, Gerätekennungen, Zugangsdaten oder privaten E-Mail-Adressen in Quellcode, Assets oder Dokumenten.
-- **Dynamische Datenupdates & Signierung (Phase 08):** Kryptografische Ed25519-Signierung veröffentlichter Datenpakete, GitHub-Pages-Auslieferung, Online-Versionsprüfung beim App-Start, Änderungsbanner und interaktive Änderungshistorie stehen noch aus.
-- **Dynamische Alarmplanung (Phase 09):** Automatische Alarm-Nachführung bei Zeitverschiebungen/Absagen und Schutz vor Band-Austausch stehen noch aus.
-- **Vollständige Bandrecherche:** Ergänzung noch ausstehender Bandprofile, Quellenverifikationen (2025/2026/2027) sowie offener Running-Order-Zeiten für 2027 sobald veröffentlicht.
-- **Verifizierte Spotify-Links:** Verifizierung noch offener bzw. fehlender Spotify-Künstler-IDs für einzelne Bands aus 2025/2026/2027 (bis zur eindeutigen Verifikation greift sicher die Spotify-Suche über `SpotifyHelper`).
+## 3. Dokumentierte offene Punkte, Beta-Freigabeprüfungen & Sicherheitsprüfung
+- **Datenschutz- & Diff-Prüfung:** 100 % konform. Keine personenbezogenen Pfade, Gerätekennungen, Zugangsdaten, privaten Produktionsschlüssel oder privaten E-Mail-Adressen in Quellcode, Assets oder Dokumenten. Ausschließlich eindeutig gekennzeichnete Testschlüssel in `app/src/archiveTest/` und Test-Suites (`app/src/test/`, `app/src/androidTest/`, `scripts/tests/`).
+- **Offene Beta-Freigabeprüfungen (Kompatibilität):**
+  - **Python 3.12 (reale Laufzeit):** Lokal ist ausschließlich Python `3.15.2` installiert (alle 32 Tests bestanden + Python-3.12-AST-Audit grün); die reale Ausführung unter Python `3.12` (z. B. über GitHub Actions) bleibt für die Beta-Freigabe dokumentiert.
+  - **Android API 26 (Ed25519 & lokale Paketaktivierung):** Lokal ist ausschließlich das AVD `Pixel_10` (Android 17 / API 37) installiert (alle 18 Instrumentierungstests bestanden); eine dedizierte Ausführung auf einem Android-API-26-Emulator/-Gerät bleibt für die Beta-Freigabe dokumentiert.
+- **Dynamische Alarm-Nachführung (Phase 09):** Automatische Anpassung/Stornierung von Alarmen bei Zeitverschiebungen, Absagen und Band-Austausch.
+- **Produktive Signierschlüssel und Veröffentlichungspipeline (Phase 09):** Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, Einbindung der öffentlichen Produktivschlüssel und Freischaltung von `isOnlineActivationAllowed`.
+- **GitHub-Actions-Aktivierung und GitHub Pages:** Merge auf `master`, Aktivierung der vorbereiteten Workflows (`.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml`) und Aktivierung von GitHub Pages.
+- **Vollständige Bandrecherche und Spotify-Verifizierung:** Ergänzung noch ausstehender Bandprofile, Quellenverifikationen (2025/2026/2027), offener 2027er Running-Order-Zeiten sowie Verifizierung offener Spotify-Künstler-IDs (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
 - **Echte Bandbilder und Medienrechte:** Einbindung rechtlich freigegebener (`isApproved = true`) Bandfotos/-logos sowie End-to-End-Prüfung realer Medien-URLs über `MediaValidator` und `ImageCacheManager` (Limits: 10 MB RAM, max. 2 MB Einzeldatei, max. 10 MB Disk-Cache).
-- **Vollständiger Bibliotheks- und Sicherheits-Audit:** Formales Sicherheits- und Lizenz-Audit der verwendeten Drittbibliotheken (`com.networknt:json-schema-validator`, Jackson) steht noch aus.
-- **Repository-Bereinigung:** Historische Prüf-/Paritätsberichte (z. B. `app/docs/*parity*report*.txt`) und ältere Übergangsartefakte verbleiben dokumentiert zur späteren Bereinigung außerhalb der Feature-Phasen.
-- **Gesamttests und Beta (Phase 10):** Finale Laufzeit- und Regressionstests (inkl. Alarm-, Boot- und Medienverhalten) auf echten physischen Geräten sowie Veröffentlichung von `1.4.0-beta.1`.
+- **Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit:** Formales Sicherheits- und Lizenz-Audit der verwendeten Drittbibliotheken (`com.networknt:json-schema-validator`, Jackson, `org.bouncycastle:bcprov-jdk18on`).
+- **Physische Gerätetests und Beta (Phase 10):** Finale Laufzeit- und Regressionstests (inkl. Alarm-, Boot- und Medienverhalten) auf echten physischen Geräten, spätere Bereinigung alter Paritätsberichte (`app/docs/*parity*report*.txt`) sowie Veröffentlichung von `1.4.0-beta.1`.

@@ -24,7 +24,8 @@ enum class SchemaType(val schemaFileName: String) {
     FESTIVAL_YEAR("festival_year.schema.json"),
     THEMES("themes.schema.json"),
     CHANGELOG("changelog.schema.json"),
-    ID_REGISTRY("id_registry.schema.json")
+    ID_REGISTRY("id_registry.schema.json"),
+    PACKAGE_INDEX("package_index.schema.json")
 }
 
 data class SchemaValidationError(
@@ -147,7 +148,8 @@ object JsonSchemaValidator {
 
                         // Strict integer check
                         if (key == "year" || key == "dataVersion" || key == "foundedYear" ||
-                            key == "schemaVersion" || key == "latestYear" || key == "festivalYearRef" || key == "slotIndex" || key == "version"
+                            key == "schemaVersion" || key == "latestYear" || key == "festivalYearRef" ||
+                            key == "slotIndex" || key == "version" || key == "packageSequence" || key == "sizeBytes"
                         ) {
                             if (child.isFloat || child.isDouble || child.isBigDecimal) {
                                 errors.add(SchemaValidationError(type, fieldPath, "Integer-Feld '$key' darf keine Fließkommazahl sein: '${child.asText()}'"))
@@ -170,7 +172,7 @@ object JsonSchemaValidator {
                                 } catch (e: Exception) {
                                     errors.add(SchemaValidationError(type, fieldPath, "Ungültiges oder unmögliches LocalDateTime-Format '$textVal': ${e.message}"))
                                 }
-                            } else if (key == "timestamp") {
+                            } else if (key == "timestamp" || key == "publishedAt") {
                                 try {
                                     OffsetDateTime.parse(textVal)
                                 } catch (e: Exception) {

@@ -1,0 +1,94 @@
+name: ROCKHARZ Data Package Publish (Vorbereitet – Phase 08)
+
+# HINWEIS (Phase 08 – Technisch vorbereitet, noch NICHT aktiv freigeschaltet):
+# - Ausschließlich manuell auslösbar ('workflow_dispatch') über geschütztes GitHub Environment ('data-publish').
+# - Erfordert manuelle Freigabe (Required Reviewers) sowie hinterlegtes Environment-Secret
+#   'RHZ_DATA_SIGNING_PRIVATE_KEY_PEM' (erst ab Phase 09 / Produktionsfreigabe anlegen).
+# - Strikt getrennt von Prüfberichten und unveröffentlichten Kandidaten:
+#   Es werden ausschließlich signierte Nutzdateien + package_index.json + package_index.json.sig
+#   für die kostenfreie Bereitstellung über GitHub Pages vorbereitet.
+# - In Phase 08 findet KEINE GitHub-Pages-Aktivierung und KEINE produktive Veröffentlichung statt!
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run_id:
+        description: "Workflow-Run-ID des geprüften Datenchecker-Kandidaten"
+        required: true
+        type: string
+      package_sequence:
+        description: "Nächste monoton steigende Paket-Sequenznummer (>= 1)"
+        required: true
+        type: string
+      key_id:
+        description: "Aktive Produktions-Key-ID (z. B. rhz-prod-ed25519-v1)"
+        required: true
+        default: "rhz-prod-ed25519-v1"
+        type: string
+      dry_run_only:
+        description: "Nur Validierung & Staging-Artefakt (keine Pages-Veröffentlichung)"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rockharz-data-publish
+  cancel-in-progress: false
+
+jobs:
+  stage-and-sign-package:
+    name: Geprüften Kandidaten signieren & Pages-Paket vorbereiten
+    runs-on: ubuntu-latest
+    environment: data-publish
+    timeout-minutes: 5
+
+    steps:
+      - name: Repository auschecken (flach, ohne Zugangsdaten)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Python 3.12 bereitstellen
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Vollständige Checker- und Signatur-Regressionstests ausführen
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
+      - name: Eingaben und Signierschlüssel-Bereitschaft prüfen
+        env:
+          INPUT_SEQ: ${{ inputs.package_sequence }}
+          INPUT_KEY_ID: ${{ inputs.key_id }}
+          HAS_KEY: ${{ secrets.RHZ_DATA_SIGNING_PRIVATE_KEY_PEM != '' }}
+        run: |
+          case "$INPUT_SEQ" in
+            ''|*[!0-9]*) echo "Ungültige package_sequence: $INPUT_SEQ" >&2; exit 2 ;;
+          esac
+          if [ "$INPUT_SEQ" -lt 1 ]; then
+            echo "package_sequence muss >= 1 sein." >&2
+            exit 2
+          fi
+          case "$INPUT_KEY_ID" in
+            *[!a-zA-Z0-9._-]*|'') echo "Ungültige key_id: $INPUT_KEY_ID" >&2; exit 2 ;;
+          esac
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "HINWEIS: Produktions-Signierschlüssel RHZ_DATA_SIGNING_PRIVATE_KEY_PEM ist noch nicht im Environment 'data-publish' hinterlegt (Phase 08 Vorbereitung)." >&2
+            exit 1
+          fi
+
+      - name: Signiertes Datenpaket im separaten Veröffentlichungsordner erzeugen
+        env:
+          RHZ_DATA_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.RHZ_DATA_SIGNING_PRIVATE_KEY_PEM }}
+          INPUT_SEQ: ${{ inputs.package_sequence }}
+          INPUT_KEY_ID: ${{ inputs.key_id }}
+        run: |
+          # Hinweis: Vor dem produktiven Rollout in Phase 09 wird hier das geprüfte Kandidaten-Artefakt
+          # aus candidate_run_id heruntergeladen und gegen den zuletzt veröffentlichten Stand
+          # (--previous-published-dir) validiert und signiert.
+          echo "Vorbereiteter Signierbefehl:"
+          echo "python3 scripts/publish_rockharz_package.py --candidate-dir build/candidate/candidate_package --output-dir build/pages-staging/data --schema-dir app/src/main/resources/schema --channel production --package-sequence $INPUT_SEQ --key-id $INPUT_KEY_ID --publish-state-file build/pages-state/publish_state.json"

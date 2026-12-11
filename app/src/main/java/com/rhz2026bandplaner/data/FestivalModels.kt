@@ -26,6 +26,8 @@ data class FestivalBand(
     val logoUrl: String = "",
     val images: List<BandImage> = emptyList(),
     val bandId: String = "",
+    val status: EventStatus = EventStatus.SCHEDULED,
+    val replacedEventId: String? = null,
 ) {
     val formattedTime: String
         get() = if (startTime != null && endTime != null) {

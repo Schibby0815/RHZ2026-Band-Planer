@@ -1,0 +1,118 @@
+package com.rhz2026bandplaner.data
+
+import android.content.Context
+import java.io.ByteArrayOutputStream
+
+/**
+ * Isolierte Testmodus-Konfiguration ausschließlich für den Build-Typ `archiveTest` (RHZ Archiv-Test).
+ *
+ * - Enthält AUSSCHLIESSLICH öffentliche Ed25519-Testschlüssel (niemals private Schlüssel, niemals Produktivschlüssel).
+ * - Gelangt durch Gradle-SourceSet-Trennung (`src/archiveTest`) niemals in `debug` oder `release`.
+ * - Simuliert realitätsnah signierte Online-Datenpakete aus `/online_test_feed/<szenario>/` inkl.
+ *   Updates, Keine Updates, Schlüsselrotation, Manipulations-, Signatur- und Offline-Szenarien.
+ */
+object OnlineUpdateEnvironment {
+
+    const val isOnlineActivationAllowed: Boolean = true
+    const val isTestSimulationEnabled: Boolean = true
+    const val expectedChannel: String = "archive_test"
+
+    private const val PREFS_TEST_SCENARIO = "rhz_archive_test_online_scenario"
+    private const val KEY_SCENARIO_ID = "selected_scenario_id"
+
+    const val SCENARIO_UPDATE_V2 = "v2_update_available"
+    const val SCENARIO_KEY_ROTATION_V3 = "v3_key_rotation"
+    const val SCENARIO_NO_UPDATE_V1 = "v1_no_update"
+    const val SCENARIO_TAMPERED_FILE = "v2_tampered_file"
+    const val SCENARIO_INVALID_SIGNATURE = "v2_invalid_signature"
+    const val SCENARIO_OFFLINE = "network_offline"
+
+    val trustedBaseUrls: Set<String> = setOf(
+        "https://archive-test.rhz-band-planer.invalid/online_test_feed/"
+    )
+
+    // Ausschließlich öffentliche Ed25519-Testschlüssel (strikt getrennt von zukünftigen Produktionsschlüsseln!)
+    val trustedKeys: List<TrustedSigningKey> = listOf(
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v1",
+            publicKeyBase64 = "iZN5/Xv+oaY8krX9GxbiIRHhHbl8w9UNSBSjU9WEV0M=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v2",
+            publicKeyBase64 = "z75ewwarT8/SieRyiycRSs1OL4TEtjZ/Paxe4XjEIz0=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
+    )
+
+    fun getAvailableTestScenarios(): List<Pair<String, String>> = listOf(
+        SCENARIO_UPDATE_V2 to "Simuliertes Update v2 (Neue Band, Absage, Ersatzband, Zeit-/Bühnenwechsel, Signings)",
+        SCENARIO_KEY_ROTATION_V3 to "Folge-Update v3 mit Schlüsselwechsel (Key v2, Sodom-Spielzeit bestätigt)",
+        SCENARIO_NO_UPDATE_V1 to "Kein Update verfügbar (v1 entspricht Basisstand / Downgrade nach v2)",
+        SCENARIO_TAMPERED_FILE to "Manipuliertes Paket (bands.json verändert -> muss abgelehnt werden)",
+        SCENARIO_INVALID_SIGNATURE to "Ungültige Ed25519-Signatur (muss abgelehnt werden)",
+        SCENARIO_OFFLINE to "Offline-Modus simulieren (keine Internetverbindung)",
+    )
+
+    fun getSelectedTestScenario(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS_TEST_SCENARIO, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_SCENARIO_ID, SCENARIO_UPDATE_V2) ?: SCENARIO_UPDATE_V2
+    }
+
+    fun setSelectedTestScenario(context: Context, scenarioId: String) {
+        val prefs = context.getSharedPreferences(PREFS_TEST_SCENARIO, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_SCENARIO_ID, scenarioId).commit()
+    }
+
+    fun createTransport(context: Context): OnlineFeedTransport {
+        return ArchiveTestSimulatedTransport(getSelectedTestScenario(context))
+    }
+
+    fun createTransportForScenario(scenarioId: String): OnlineFeedTransport {
+        return ArchiveTestSimulatedTransport(scenarioId)
+    }
+
+    private class ArchiveTestSimulatedTransport(
+        private val scenarioId: String,
+    ) : OnlineFeedTransport {
+
+        override fun isNetworkAvailable(context: Context): Boolean {
+            return scenarioId != SCENARIO_OFFLINE
+        }
+
+        override fun fetchRelativeFile(relativePath: String, maxBytes: Long): TransportFetchResult {
+            if (scenarioId == SCENARIO_OFFLINE) {
+                return TransportFetchResult.Offline("Offline-Testmodus aktiv – keine Internetverbindung.")
+            }
+            if (!SignedPackageIndexParser.isSafePackageRelativePath(relativePath)) {
+                return TransportFetchResult.Failure("Unzulässiger Pfad im Testfeed: '$relativePath'.")
+            }
+
+            val resourcePath = "/online_test_feed/$scenarioId/$relativePath"
+            val stream = javaClass.getResourceAsStream(resourcePath)
+                ?: return TransportFetchResult.Failure("Testfeed-Datei nicht gefunden: '$resourcePath'.")
+
+            return try {
+                val bytes = stream.use { input ->
+                    val out = ByteArrayOutputStream()
+                    val buf = ByteArray(8192)
+                    var total = 0L
+                    var read: Int
+                    while (input.read(buf).also { read = it } != -1) {
+                        total += read
+                        if (total > maxBytes) {
+                            return TransportFetchResult.Failure("Testfeed-Datei '$relativePath' überschreitet Größenlimit ($maxBytes Bytes).")
+                        }
+                        out.write(buf, 0, read)
+                    }
+                    out.toByteArray()
+                }
+                TransportFetchResult.Success(bytes)
+            } catch (e: Exception) {
+                TransportFetchResult.Failure("Lesefehler im Testfeed für '$relativePath': ${e.message}")
+            }
+        }
+    }
+}

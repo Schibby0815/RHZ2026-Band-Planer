@@ -21,6 +21,20 @@ from .config import (
 
 HEX64_RE = re.compile(r"^[a-fA-F0-9]{64}$")
 ID_SAFE_RE = re.compile(r"^[a-zA-Z0-9_\-]+$")
+SIGNED_INDEX_OPTIONAL_FILES = frozenset({"package_index.json", "package_index.json.sig"})
+
+
+def strict_json_loads(text: str) -> Any:
+    """Parses JSON strictly, rejecting duplicate object keys at any nesting level."""
+    def _reject_duplicates(pairs: List[Tuple[str, Any]]) -> Dict[str, Any]:
+        result: Dict[str, Any] = {}
+        for k, v in pairs:
+            if k in result:
+                raise ValueError(f"Doppelter JSON-Schlüssel erkannt: '{k}'")
+            result[k] = v
+        return result
+
+    return json.loads(text, object_pairs_hook=_reject_duplicates)
 
 
 @dataclass
@@ -133,6 +147,7 @@ def validate_package_directory(
     package_dir: Path,
     schema_dir: Path,
     expected_checksums: Optional[Dict[str, str]] = None,
+    allow_signed_index_files: bool = False,
 ) -> ValidationReport:
     """Validates a complete festival data package directory against schemas and Kotlin domain rules."""
     errors: List[str] = []
@@ -239,9 +254,9 @@ def validate_package_directory(
     # Parse JSON & validate schemas
     def load_and_schema(rel: str, schema_key: str) -> Optional[Any]:
         try:
-            obj = json.loads(file_map[rel].decode("utf-8"))
-        except json.JSONDecodeError as exc:
-            errors.append(f"JSON-Syntaxfehler in '{rel}': {exc}")
+            obj = strict_json_loads(file_map[rel].decode("utf-8"))
+        except (json.JSONDecodeError, ValueError) as exc:
+            errors.append(f"JSON-Syntax-/Strukturfehler in '{rel}': {exc}")
             return None
         s_errs = validate_against_schema(obj, schemas[schema_key], path=rel)
         errors.extend(s_errs)
@@ -261,6 +276,8 @@ def validate_package_directory(
     seen_years: Set[int] = set()
     seen_fest_ids: Set[str] = set()
     allowed_files = {"manifest.json", "bands.json", "themes.json", "id_registry.json", "changelog.json"}
+    if allow_signed_index_files:
+        allowed_files.update(SIGNED_INDEX_OPTIONAL_FILES)
     for yr in years_entries:
         if yr["year"] in seen_years:
             errors.append(f"Doppeltes Jahr im Manifest: {yr['year']}")

@@ -39,6 +39,12 @@ object FestivalRepositoryManager {
             val hasConflicts: Boolean = false,
             val conflictIds: Set<String> = emptySet(),
             val selectedYearThemePresetId: String? = null,
+            val selectedYearDataVersion: Int = 1,
+            val selectedYearPublishedAt: String? = null,
+            val activePackageSequence: Int = 1,
+            val isUsingLocalOnlinePackage: Boolean = false,
+            val localPackageActivatedAtUtc: String? = null,
+            val allBandNamesById: Map<String, String> = emptyMap(),
         ) : LoadResult()
 
         data class Error(
@@ -69,8 +75,18 @@ object FestivalRepositoryManager {
         repositoryProvider: ((Context) -> AssetFestivalRepository)? = null,
         saveSelectedYear: Boolean = true,
     ): LoadResult {
-        val repository = repositoryProvider?.invoke(context) ?: AssetFestivalRepository(context)
-        val result = repository.loadBundledPackage()
+        val localOnline = if (repositoryProvider == null) {
+            try {
+                LocalPackageStore(context).loadActiveOrFallbackPackage()
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+
+        val result: RepositoryResult = localOnline?.repositoryResult
+            ?: (repositoryProvider?.invoke(context) ?: AssetFestivalRepository(context)).loadBundledPackage()
 
         return when (result) {
             is RepositoryResult.Error -> LoadResult.Error(result.errors)
@@ -133,6 +149,8 @@ object FestivalRepositoryManager {
                         logoUrl = band.logoUrl ?: "",
                         images = band.images,
                         bandId = band.bandId,
+                        status = evt.status,
+                        replacedEventId = evt.replacedEventId,
                     )
                 }
 
@@ -178,6 +196,12 @@ object FestivalRepositoryManager {
                     hasConflicts = migrationInfo.conflictIds.isNotEmpty(),
                     conflictIds = migrationInfo.conflictIds,
                     selectedYearThemePresetId = yearData.themePresetId,
+                    selectedYearDataVersion = yearData.dataVersion,
+                    selectedYearPublishedAt = localOnline?.index?.publishedAt ?: yearData.publishedAt,
+                    activePackageSequence = localOnline?.index?.packageSequence ?: 1,
+                    isUsingLocalOnlinePackage = localOnline != null,
+                    localPackageActivatedAtUtc = localOnline?.activatedAtUtc,
+                    allBandNamesById = result.bands.associate { it.bandId to it.name },
                 )
             }
         }

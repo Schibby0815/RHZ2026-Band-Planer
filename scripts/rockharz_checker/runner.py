@@ -89,14 +89,17 @@ def validate_execution_paths(
     state_file: Optional[Path] = None,
     overrides_file: Optional[Path] = None,
     fixture_dir: Optional[Path] = None,
+    published_baseline_dir: Optional[Path] = None,
 ) -> None:
     """
-    Strictly verifies that output/state/candidate paths never overlap baseline, schema,
-    or protected app asset directories, and that no symbolic links are traversed or deleted.
+    Strictly verifies that output/state/candidate paths never overlap baseline, published baseline,
+    schema, or protected app asset directories, and that no symbolic links are traversed or deleted.
     """
     _assert_no_symlink_components(baseline_dir, "Baseline-Verzeichnis")
     _assert_no_symlink_components(schema_dir, "Schema-Verzeichnis")
     _assert_no_symlink_components(output_dir, "Ausgabe-Verzeichnis")
+    if published_baseline_dir is not None:
+        _assert_no_symlink_components(published_baseline_dir, "Veröffentlichtes Baseline-Verzeichnis")
     if state_file is not None:
         _assert_no_symlink_components(state_file, "Statusdatei")
     if overrides_file is not None:
@@ -104,13 +107,17 @@ def validate_execution_paths(
     if fixture_dir is not None:
         _assert_no_symlink_components(fixture_dir, "Fixture-Verzeichnis")
 
-    # Reject output_dir overlapping baseline, schema, or protected app assets
-    for protected_label, protected_path in [
+    protected_list = [
         ("Baseline-Verzeichnis", baseline_dir),
         ("Schema-Verzeichnis", schema_dir),
         ("Geschütztes Produktions-Asset-Verzeichnis", _PROTECTED_ASSET_DIRS[0]),
         ("Geschütztes Archiv-Test-Asset-Verzeichnis", _PROTECTED_ASSET_DIRS[1]),
-    ]:
+    ]
+    if published_baseline_dir is not None:
+        protected_list.append(("Veröffentlichtes Datenverzeichnis", published_baseline_dir))
+
+    # Reject output_dir overlapping baseline, published data, schema, or protected app assets
+    for protected_label, protected_path in protected_list:
         if _paths_overlap(output_dir, protected_path):
             raise PathSafetyError(
                 f"Pfadschutz: Ausgabe-Verzeichnis '{output_dir}' überschneidet sich mit "
@@ -130,13 +137,8 @@ def validate_execution_paths(
     if state_file is not None:
         if state_file.exists() and state_file.is_dir():
             raise PathSafetyError(f"Pfadschutz: Statusdatei darf kein Verzeichnis sein: {state_file}")
-        for protected_label, protected_path in [
-            ("Baseline-Verzeichnis", baseline_dir),
-            ("Schema-Verzeichnis", schema_dir),
-            ("Kandidaten-Verzeichnis", candidate_target),
-            ("Geschütztes Produktions-Asset-Verzeichnis", _PROTECTED_ASSET_DIRS[0]),
-            ("Geschütztes Archiv-Test-Asset-Verzeichnis", _PROTECTED_ASSET_DIRS[1]),
-        ]:
+        state_protected = list(protected_list) + [("Kandidaten-Verzeichnis", candidate_target)]
+        for protected_label, protected_path in state_protected:
             if _paths_overlap(state_file, protected_path):
                 raise PathSafetyError(
                     f"Pfadschutz: Statusdatei '{state_file}' darf nicht innerhalb von "
@@ -222,19 +224,23 @@ def execute_check(
     fetcher: Optional[Fetcher] = None,
     config: CheckerConfig = CheckerConfig(),
     now_iso: Optional[str] = None,
+    published_baseline_dir: Optional[Path] = None,
 ) -> RunResult:
     """
     Runs a complete ROCKHARZ data check.
     Guarantees:
+    - Prefers `published_baseline_dir` (last valid published package) over bundled assets when available.
     - Rejects overlapping/symlinked paths BEFORE any read/write/delete.
     - Removes stale candidates in output_dir BEFORE processing so failed runs never leak old candidates.
-    - Fully validates baseline_dir against all schemas & domain rules BEFORE processing.
-    - Never modifies baseline_dir or protected app assets.
+    - Fully validates active baseline against all schemas & domain rules BEFORE processing.
+    - Never modifies baseline_dir, published_baseline_dir, or protected app assets.
     - Never auto-publishes (candidate publishedAt remains null).
     """
     baseline_dir = Path(baseline_dir)
     schema_dir = Path(schema_dir)
     output_dir = Path(output_dir)
+    if published_baseline_dir is not None:
+        published_baseline_dir = Path(published_baseline_dir)
     if state_file is not None:
         state_file = Path(state_file)
     if overrides_file is not None:
@@ -253,6 +259,7 @@ def execute_check(
             state_file=state_file,
             overrides_file=overrides_file,
             fixture_dir=fixture_dir,
+            published_baseline_dir=published_baseline_dir,
         )
     except PathSafetyError as exc:
         status = CheckerStatus(
@@ -275,6 +282,13 @@ def execute_check(
             candidate_dir=None,
         )
 
+    # Prefer last valid published package over bundled assets when present
+    using_published_baseline = (
+        published_baseline_dir is not None and (published_baseline_dir / "manifest.json").is_file()
+    )
+    if using_published_baseline:
+        baseline_dir = published_baseline_dir  # type: ignore[assignment]
+
     output_dir.mkdir(parents=True, exist_ok=True)
 
     # Remove any stale candidate_package immediately so a failed run can NEVER expose an old candidate!
@@ -295,6 +309,7 @@ def execute_check(
         baseline_val = validate_package_directory(
             package_dir=baseline_dir,
             schema_dir=schema_dir,
+            allow_signed_index_files=using_published_baseline,
         )
         if not baseline_val.is_valid:
             raise ValueError(

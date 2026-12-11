@@ -1,0 +1,2693 @@
+[
+  {
+    "subgenres": ["Kinder-Metal"],
+    "country": "Deutschland",
+    "alternativeNames": ["Heavysaurus"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_heavysaurus_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_heavysaurus",
+    "countryCode": "DE",
+    "name": "Heavysaurus",
+    "genre": "Heavy Metal (Dino-Rock)",
+    "description": "Finnisch-deutsche Dino-Heavy-Metal-Band für die ganze Familie mit echten Metal-Riffs und kinderfreundlichen Texten.",
+    "trivia": "Sämtliche Bandmitglieder treten in tonnenschweren, maulbeweglichen Dinosaurier-Kostümen auf.",
+    "foundedYear": 2017
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Soulbound"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_soulbound_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_soulbound",
+    "countryCode": "DE",
+    "name": "Soulbound",
+    "genre": "Industrial/Gothic Metal",
+    "foundedYear": 2009
+  },
+  {
+    "subgenres": [],
+    "country": "Österreich",
+    "alternativeNames": ["Harakiri For The Sky"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_harakiri_for_the_sky_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_harakiri_for_the_sky",
+    "countryCode": "AT",
+    "name": "Harakiri For The Sky",
+    "genre": "Post-Black Metal",
+    "foundedYear": 2011
+  },
+  {
+    "subgenres": [],
+    "country": "Schweden",
+    "alternativeNames": ["The Haunted"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_the_haunted_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_the_haunted",
+    "countryCode": "SE",
+    "name": "The Haunted",
+    "genre": "Thrash/Melodic Death Metal",
+    "foundedYear": 1996
+  },
+  {
+    "subgenres": ["Pagan Metal"],
+    "country": "Finnland",
+    "alternativeNames": ["Ensiferum"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_ensiferum_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_ensiferum",
+    "countryCode": "FI",
+    "name": "Ensiferum",
+    "genre": "Folk/Melodic Death Metal",
+    "description": "Finnische Folk-Melodic-Death-Metal-Band aus Helsinki mit epischen Schlachtenhymnen.",
+    "trivia": "Sänger Petri Lindroos war früher auch Frontmann der Band Norther.",
+    "foundedYear": 1995
+  },
+  {
+    "subgenres": ["Death Doom"],
+    "country": "Großbritannien",
+    "alternativeNames": ["Paradise Lost"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_paradise_lost_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_paradise_lost",
+    "countryCode": "GB",
+    "name": "Paradise Lost",
+    "genre": "Gothic/Doom Metal",
+    "description": "Britische Gothic-Metal-Pioniere aus Halifax, die das Gothic-Metal-Genre maßgeblich prägten.",
+    "trivia": "Ihr 1991er Album 'Gothic' gab dem gesamten Genre seinen Namen.",
+    "foundedYear": 1988
+  },
+  {
+    "subgenres": ["Hard Rock"],
+    "country": "USA",
+    "alternativeNames": ["Black Label Society"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_black_label_society_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_black_label_society",
+    "countryCode": "US",
+    "name": "Black Label Society",
+    "genre": "Heavy/Groove Metal",
+    "description": "US-amerikanische Heavy-Metal-Band um Gitarrenlegende Zakk Wylde (ex-Ozzy Osbourne).",
+    "trivia": "Frontmann Zakk Wylde war langjähriger Lead-Gitarrist von Ozzy Osbourne und feiert weltweite Erfolge mit BLS.",
+    "foundedYear": 1998
+  },
+  {
+    "subgenres": ["Speed Metal"],
+    "country": "Deutschland",
+    "alternativeNames": ["Helloween"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_helloween_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_helloween",
+    "countryCode": "DE",
+    "name": "Helloween",
+    "genre": "Power Metal",
+    "description": "Deutsche Power-Metal-Pioniere aus Hamburg, bekannt für Meilensteine wie 'Keeper of the Seven Keys'.",
+    "trivia": "Begründeten mit den 'Keeper'-Alben das Genre des melodischen European Power Metal.",
+    "foundedYear": 1984
+  },
+  {
+    "subgenres": [],
+    "country": "Finnland",
+    "alternativeNames": ["Steve 'N' Seagulls"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_steve_n_seagulls_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_steve_n_seagulls",
+    "countryCode": "FI",
+    "name": "Steve 'N' Seagulls",
+    "genre": "Country/Bluegrass Metal",
+    "foundedYear": 2011
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Final Cry"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_final_cry_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_final_cry",
+    "countryCode": "DE",
+    "name": "Final Cry",
+    "genre": "Melodic Death/Thrash",
+    "foundedYear": 1989
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Die Habenichtse"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_die_habenichtse_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_die_habenichtse",
+    "countryCode": "DE",
+    "name": "Die Habenichtse",
+    "genre": "Mittelalter-Folk Rock",
+    "foundedYear": 2013
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Mittel Alta"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_mittel_alta_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_mittel_alta",
+    "countryCode": "DE",
+    "name": "Mittel Alta",
+    "genre": "Mittelalter-Rap / Rap-Rock",
+    "foundedYear": 2023
+  },
+  {
+    "subgenres": [],
+    "country": "Japan",
+    "alternativeNames": ["Hagane"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_hagane_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_hagane",
+    "countryCode": "JP",
+    "name": "Hagane",
+    "genre": "Power Metal",
+    "foundedYear": 2018
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Stahlmann"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_stahlmann_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_stahlmann",
+    "countryCode": "DE",
+    "name": "Stahlmann",
+    "genre": "Neue Deutsche Härte",
+    "foundedYear": 2008
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Sagenbringer"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_sagenbringer_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_sagenbringer",
+    "countryCode": "DE",
+    "name": "Sagenbringer",
+    "genre": "Folk/Pagan Metal",
+    "foundedYear": 2021
+  },
+  {
+    "subgenres": [],
+    "country": "Italien",
+    "alternativeNames": ["Dogma"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dogma_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dogma",
+    "countryCode": "IT",
+    "name": "Dogma",
+    "genre": "Heavy Metal / Hard Rock",
+    "foundedYear": 2021
+  },
+  {
+    "subgenres": [],
+    "country": "Finnland",
+    "alternativeNames": ["Warmen"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_warmen_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_warmen",
+    "countryCode": "FI",
+    "name": "Warmen",
+    "genre": "Power/Melodic Death Metal",
+    "foundedYear": 2000
+  },
+  {
+    "subgenres": ["Groove Metal"],
+    "country": "Polen",
+    "alternativeNames": ["Decapitated"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_decapitated_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_decapitated",
+    "countryCode": "PL",
+    "name": "Decapitated",
+    "genre": "Technical Death Metal",
+    "description": "Polnische Technical-Death-Metal-Band aus Krosno mit atemberaubender Riff-Präzision.",
+    "trivia": "Wurden als Teenager gegründet und erlangten weltweite Anerkennung für virtuoses Schlagzeugspiel.",
+    "foundedYear": 1996
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Betontod"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_betontod_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_betontod",
+    "countryCode": "DE",
+    "name": "Betontod",
+    "genre": "Punk Rock",
+    "foundedYear": 1990
+  },
+  {
+    "subgenres": ["NYHC"],
+    "country": "USA",
+    "alternativeNames": ["Agnostic Front"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_agnostic_front_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_agnostic_front",
+    "countryCode": "US",
+    "name": "Agnostic Front",
+    "genre": "Hardcore Punk",
+    "description": "US-Hardcore-Punk-Legenden aus New York City um Sänger Roger Miret und Gitarrist Vinnie Stigma.",
+    "trivia": "Gelten als die Urväter des New York Hardcore (NYHC).",
+    "foundedYear": 1980
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Dominum"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dominum_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dominum",
+    "countryCode": "DE",
+    "name": "Dominum",
+    "genre": "Power Metal",
+    "foundedYear": 2022
+  },
+  {
+    "subgenres": ["Alternative Metal"],
+    "country": "Schweden",
+    "alternativeNames": ["Avatar"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_avatar_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_avatar",
+    "countryCode": "SE",
+    "name": "Avatar",
+    "genre": "Melodic Death/Alternative",
+    "description": "Schwedische Metal-Band aus Göteborg mit spektakulärer Zirkus-Attitüde und düsterem Theatersound.",
+    "trivia": "Sänger Johannes Eckerström tritt live als düsterer Zirkusdirektor/Clown auf.",
+    "foundedYear": 2001
+  },
+  {
+    "subgenres": ["Glam Rock"],
+    "country": "USA",
+    "alternativeNames": ["Alice Cooper"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_alice_cooper_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_alice_cooper",
+    "countryCode": "US",
+    "name": "Alice Cooper",
+    "genre": "Hard Rock / Shock Rock",
+    "description": "US-amerikanische Shock-Rock-Legende, Pionier des theatralischen Rock 'n' Roll.",
+    "trivia": "Feierte in den 70ern Welterfolge und ist leidenschaftlicher Golfer mit Handicap 2.",
+    "foundedYear": 1964
+  },
+  {
+    "subgenres": ["Thrash Metal"],
+    "country": "Deutschland",
+    "alternativeNames": ["Hämatom"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_haematom_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_haematom",
+    "countryCode": "DE",
+    "name": "Hämatom",
+    "genre": "Groove Metal / NDH",
+    "description": "Deutsche Groove-Metal- und NDH-Band aus Oberfranken mit markanten Masken.",
+    "trivia": "Treten seit ihrer Gründung ausschließlich maskiert auf.",
+    "foundedYear": 2004
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Rodeo 5000"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_rodeo_5000_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_rodeo_5000",
+    "countryCode": "DE",
+    "name": "Rodeo 5000",
+    "genre": "Country/Folk Rock",
+    "foundedYear": 2021
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Haggefugg"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_haggefugg_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_haggefugg",
+    "countryCode": "DE",
+    "name": "Haggefugg",
+    "genre": "Mittelalter-Rock",
+    "foundedYear": 2015
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Motorjesus"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_motorjesus_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_motorjesus",
+    "countryCode": "DE",
+    "name": "Motorjesus",
+    "genre": "Heavy Rock / Hard Rock",
+    "foundedYear": 1992
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Cypecore"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_cypecore_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_cypecore",
+    "countryCode": "DE",
+    "name": "Cypecore",
+    "genre": "Cyber/Industrial Metal",
+    "foundedYear": 2007
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Hiraes"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_hiraes_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_hiraes",
+    "countryCode": "DE",
+    "name": "Hiraes",
+    "genre": "Melodic Death Metal",
+    "foundedYear": 2020
+  },
+  {
+    "subgenres": [],
+    "country": "Norwegen",
+    "alternativeNames": ["Gothminister"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_gothminister_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_gothminister",
+    "countryCode": "NO",
+    "name": "Gothminister",
+    "genre": "Gothic/Industrial Metal",
+    "foundedYear": 1999
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Rauhbein"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_rauhbein_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_rauhbein",
+    "countryCode": "DE",
+    "name": "Rauhbein",
+    "genre": "Deutschrock / Folk",
+    "foundedYear": 2021
+  },
+  {
+    "subgenres": [],
+    "country": "USA",
+    "alternativeNames": ["Walls Of Jericho"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_walls_of_jericho_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_walls_of_jericho",
+    "countryCode": "US",
+    "name": "Walls Of Jericho",
+    "genre": "Metalcore / Hardcore",
+    "foundedYear": 1998
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Fiddler's Green"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_fiddler_s_green_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_fiddler_s_green",
+    "countryCode": "DE",
+    "name": "Fiddler's Green",
+    "genre": "Irish Speed Folk",
+    "foundedYear": 1990
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Die Apokalyptischen Reiter"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_die_apokalyptischen_reiter_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_die_apokalyptischen_reiter",
+    "countryCode": "DE",
+    "name": "Die Apokalyptischen Reiter",
+    "genre": "Heavy/Folk/Thrash Metal",
+    "foundedYear": 1995
+  },
+  {
+    "subgenres": [],
+    "country": "USA",
+    "alternativeNames": ["Biohazard"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_biohazard_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_biohazard",
+    "countryCode": "US",
+    "name": "Biohazard",
+    "genre": "Hardcore / Alternative Metal",
+    "foundedYear": 1987
+  },
+  {
+    "subgenres": [],
+    "country": "USA",
+    "alternativeNames": ["P.O.D."],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_p_o_d_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_p_o_d",
+    "countryCode": "US",
+    "name": "P.O.D.",
+    "genre": "Nu Metal / Alt Rock",
+    "foundedYear": 1992
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Subway To Sally"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_subway_to_sally_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_subway_to_sally",
+    "countryCode": "DE",
+    "name": "Subway To Sally",
+    "genre": "Mittelalter-Rock / Folk",
+    "foundedYear": 1992
+  },
+  {
+    "subgenres": [],
+    "country": "Australien",
+    "alternativeNames": ["Airbourne"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_airbourne_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_airbourne",
+    "countryCode": "AU",
+    "name": "Airbourne",
+    "genre": "Hard Rock",
+    "foundedYear": 2003
+  },
+  {
+    "subgenres": ["Teutonic Thrash"],
+    "country": "Deutschland",
+    "alternativeNames": ["Kreator"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_kreator_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_kreator",
+    "countryCode": "DE",
+    "name": "Kreator",
+    "genre": "Thrash Metal",
+    "description": "Deutsche Thrash-Metal-Legenden aus Essen, Teil der deutschen 'Teutonic Big Four'.",
+    "trivia": "Frontmann Mille Petrozza prägt die weltweite Thrash-Metal-Szene seit über 40 Jahren.",
+    "foundedYear": 1982
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Pinhead"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_pinhead_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_pinhead",
+    "countryCode": "DE",
+    "name": "Pinhead",
+    "genre": "Progressive / Modern Metal",
+    "foundedYear": 2023
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Drone"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_drone_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_drone",
+    "countryCode": "DE",
+    "name": "Drone",
+    "genre": "Thrash/Groove Metal",
+    "foundedYear": 2004
+  },
+  {
+    "subgenres": [],
+    "country": "Großbritannien",
+    "alternativeNames": ["Tailgunner"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_tailgunner_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_tailgunner",
+    "countryCode": "GB",
+    "name": "Tailgunner",
+    "genre": "Heavy Metal (NWOTHM)",
+    "foundedYear": 2022
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Necrotted"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_necrotted_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_necrotted",
+    "countryCode": "DE",
+    "name": "Necrotted",
+    "genre": "Death Metal / Deathcore",
+    "foundedYear": 2008
+  },
+  {
+    "subgenres": [],
+    "country": "Schweden",
+    "alternativeNames": ["Tungsten"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_tungsten_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_tungsten",
+    "countryCode": "SE",
+    "name": "Tungsten",
+    "genre": "Symphonic Power Metal",
+    "foundedYear": 2016
+  },
+  {
+    "subgenres": [],
+    "country": "Brasilien",
+    "alternativeNames": ["Crypta"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_crypta_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_crypta",
+    "countryCode": "BR",
+    "name": "Crypta",
+    "genre": "Death Metal",
+    "foundedYear": 2019
+  },
+  {
+    "subgenres": [],
+    "country": "Dänemark",
+    "alternativeNames": ["Artillery"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_artillery_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_artillery",
+    "countryCode": "DK",
+    "name": "Artillery",
+    "genre": "Thrash Metal",
+    "foundedYear": 1982
+  },
+  {
+    "subgenres": [],
+    "country": "Schweden",
+    "alternativeNames": ["Majestica"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_majestica_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_majestica",
+    "countryCode": "SE",
+    "name": "Majestica",
+    "genre": "Symphonic Power Metal",
+    "foundedYear": 2019
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Annisokay"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_annisokay_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_annisokay",
+    "countryCode": "DE",
+    "name": "Annisokay",
+    "genre": "Post-Hardcore / Metalcore",
+    "foundedYear": 2007
+  },
+  {
+    "subgenres": [],
+    "country": "Finnland",
+    "alternativeNames": ["Finntroll"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_finntroll_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_finntroll",
+    "countryCode": "FI",
+    "name": "Finntroll",
+    "genre": "Folk/Black Metal",
+    "foundedYear": 1997
+  },
+  {
+    "subgenres": [],
+    "country": "Kanada",
+    "alternativeNames": ["Danko Jones"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_danko_jones_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_danko_jones",
+    "countryCode": "CA",
+    "name": "Danko Jones",
+    "genre": "Hard Rock",
+    "foundedYear": 1996
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Doro"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_doro_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_doro",
+    "countryCode": "DE",
+    "name": "Doro",
+    "genre": "Heavy Metal",
+    "foundedYear": 1989
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Knorkator"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_knorkator_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_knorkator",
+    "countryCode": "DE",
+    "name": "Knorkator",
+    "genre": "Comedy Metal / Crossover",
+    "foundedYear": 1994
+  },
+  {
+    "subgenres": [],
+    "country": "Norwegen",
+    "alternativeNames": ["Emperor"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_emperor_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_emperor",
+    "countryCode": "NO",
+    "name": "Emperor",
+    "genre": "Symphonic Black Metal",
+    "foundedYear": 1991
+  },
+  {
+    "subgenres": [],
+    "country": "Deutschland",
+    "alternativeNames": ["Feuerschwanz"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_feuerschwanz_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_feuerschwanz",
+    "countryCode": "DE",
+    "name": "Feuerschwanz",
+    "genre": "Folk Metal / Medi Rock",
+    "foundedYear": 2004
+  },
+  {
+    "subgenres": [],
+    "country": "Schweden",
+    "alternativeNames": ["Soen"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_soen_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_soen",
+    "countryCode": "SE",
+    "name": "Soen",
+    "genre": "Progressive Metal",
+    "foundedYear": 2004
+  },
+  {
+    "subgenres": [],
+    "country": "Schweiz",
+    "alternativeNames": ["Saint City Orchestra"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_saint_city_orchestra_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_saint_city_orchestra",
+    "countryCode": "CH",
+    "name": "Saint City Orchestra",
+    "genre": "Irish Folk Punk",
+    "foundedYear": 2013
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Grabenschlampen"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_grabenschlampen_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_grabenschlampen",
+    "name": "Grabenschlampen"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Ernie Fleetenkieker"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_ernie_fleetenkieker_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_ernie_fleetenkieker",
+    "name": "Ernie Fleetenkieker"
+  },
+  {
+    "subgenres": [
+      "Bay Area Thrash",
+      "Speed Metal"
+    ],
+    "country": "Spanien",
+    "alternativeNames": ["Angelus Apatrida"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_angelus_apatrida_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_angelus_apatrida",
+    "countryCode": "ES",
+    "name": "Angelus Apatrida",
+    "genre": "Thrash Metal",
+    "description": "Spanische Thrash-Metal-Band aus Albacete, bekannt für rasanten, technischen Thrash Metal im Stile der Bay Area.",
+    "trivia": "Gelten als erfolgreichste Thrash-Metal-Band Spaniens und eroberten mit ihrem selbstbetitelten Album 2021 Platz 1 der spanischen Albumcharts.",
+    "foundedYear": 2000
+  },
+  {
+    "subgenres": [
+      "Extreme Metal",
+      "Heavy Metal"
+    ],
+    "country": "Schweden",
+    "images": [],
+    "sources": [
+      {
+        "sourceId": "src_band_arch_enemy_spotify",
+        "sourceName": "Spotify Artist Profile - Arch Enemy",
+        "url": "https://open.spotify.com/artist/0DCw6lHkzh9t7f8Hb4Z0Sx"
+      },
+      {
+        "sourceId": "src_band_arch_enemy_official",
+        "sourceName": "Arch Enemy Official Website",
+        "url": "https://www.archenemy.net/"
+      }
+    ],
+    "description": "Schwedische Melodic-Death-Metal-Supergroup um Gitarrist Michael Amott. Nach dem Ausstieg von Alissa White-Gluz am 23.11.2025 wurde Lauren Hart am 19.02.2026 als neue Frontfrau vorgestellt.",
+    "trivia": "Gegründet von Ex-Carcass-Gitarrist Michael Amott; erlangten weltweiten Kultstatus mit Hymnen wie 'Nemesis' und 'The Eagle Flies Alone'.",
+    "spotifyId": "0DCw6lHkzh9t7f8Hb4Z0Sx",
+    "foundedYear": 1995,
+    "alternativeNames": ["Arch Enemy"],
+    "spotifyUrl": "https://open.spotify.com/artist/0DCw6lHkzh9t7f8Hb4Z0Sx",
+    "bandId": "band_arch_enemy",
+    "countryCode": "SE",
+    "name": "Arch Enemy",
+    "genre": "Melodic Death Metal"
+  },
+  {
+    "subgenres": [
+      "Folk Punk",
+      "Punk Rock"
+    ],
+    "country": "USA",
+    "alternativeNames": ["Dropkick Murphys"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dropkick_murphys_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dropkick_murphys",
+    "countryCode": "US",
+    "name": "Dropkick Murphys",
+    "genre": "Celtic Punk",
+    "description": "US-amerikanische Celtic-Punk-Legende aus Quincy, Massachusetts, bekannt für mitreißende Shows und irisch geprägte Punk-Hymnen.",
+    "trivia": "Ihr Hit 'I'm Shipping Up to Boston' wurde durch Martin Scorseses Oscar-gekrönten Film 'The Departed' weltweit berühmt.",
+    "foundedYear": 1996
+  },
+  {
+    "subgenres": ["Crossover Thrash"],
+    "country": "Deutschland",
+    "alternativeNames": ["Dust Bolt"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dust_bolt_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dust_bolt",
+    "countryCode": "DE",
+    "name": "Dust Bolt",
+    "genre": "Thrash Metal",
+    "description": "Deutsche Thrash-Metal-Band aus Landsberg am Lech, bekannt für feurigen, modernen Thrash Metal mit hoher Energie.",
+    "trivia": "Gewannen 2011 den Wacken Metal Battle Germany und wurden rasch eine feste Größe auf europäischen Festivalbühnen.",
+    "foundedYear": 2007
+  },
+  {
+    "subgenres": [
+      "Pornogrind",
+      "Grindcore"
+    ],
+    "country": "Tschechien",
+    "alternativeNames": ["Gutalax"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_gutalax_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_gutalax",
+    "countryCode": "CZ",
+    "name": "Gutalax",
+    "genre": "Goregrind",
+    "description": "Tschechische Goregrind-Band aus Křemže, bekannt für humorvolle Fäkal-Thematik und legendäre Party-Auftritte.",
+    "trivia": "Ihre Shows zeichnen sich durch mitsingende Fans in Schutzanzügen sowie Klopapier- und Klobürsten-Schlachten aus.",
+    "foundedYear": 2009
+  },
+  {
+    "subgenres": [
+      "Tribute",
+      "Rock 'n' Roll"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Motörizer"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_motoerizer_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_motoerizer",
+    "countryCode": "DE",
+    "name": "Motörizer",
+    "genre": "Heavy Metal / Hard Rock",
+    "description": "Authentische deutsche Motörhead-Tribute-Band, die den unverwechselbaren Sound und Spirit von Lemmy Kilmister live zelebriert.",
+    "trivia": "Bringen den unverfälschten Motörhead-Sound mit Klassikern von 'Ace of Spades' bis 'Overkill' originalgetreu auf die Bühne.",
+    "foundedYear": 2011
+  },
+  {
+    "subgenres": [
+      "Groove Metal",
+      "Industrial Metal"
+    ],
+    "country": "Schweden",
+    "alternativeNames": ["Orbit Culture"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_orbit_culture_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_orbit_culture",
+    "countryCode": "SE",
+    "name": "Orbit Culture",
+    "genre": "Melodic Death Metal",
+    "description": "Schwedische Metal-Band aus Eksjö mit wuchtigen Riffs, tiefen Growls und cineastisch-elektronischen Elementen.",
+    "trivia": "Frontmann Niklas Karlsson schreibt, produziert, mischt und mastert das Material der Band größtenteils im eigenen Studio.",
+    "foundedYear": 2013
+  },
+  {
+    "subgenres": [
+      "Folk Metal",
+      "Symphonic Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Orden Ogan"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_orden_ogan_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_orden_ogan",
+    "countryCode": "DE",
+    "name": "Orden Ogan",
+    "genre": "Power Metal",
+    "description": "Deutsche Power-Metal-Institution aus Arnsberg um Sänger/Produzent Sebastian 'Seeb' Levermann.",
+    "trivia": "Jedes Album erzählt eine eigene düstere Konzeptgeschichte rund um das Maskottchen Alister Vale.",
+    "foundedYear": 1996
+  },
+  {
+    "subgenres": [
+      "Post-Hardcore",
+      "Modern Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Our Promise"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_our_promise_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_our_promise",
+    "countryCode": "DE",
+    "name": "Our Promise",
+    "genre": "Metalcore",
+    "description": "Deutsche Metalcore-Band aus Stuttgart mit dynamischer Mischung aus harten Breakdowns und eingängigen Refrains.",
+    "trivia": "Gegründet von erfahrenen Musikern der süddeutschen Hardcore-Szene während des ersten Lockdowns 2020.",
+    "foundedYear": 2020
+  },
+  {
+    "subgenres": [
+      "Heavy Metal",
+      "Synth Metal"
+    ],
+    "country": "Finnland",
+    "alternativeNames": ["Beast In Black"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_beast_in_black_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_beast_in_black",
+    "countryCode": "FI",
+    "name": "Beast In Black",
+    "genre": "Power Metal",
+    "description": "Finnische Power-Metal-Band um Gitarrist Anton Kabanen mit sattem 80er-Synthie-Einschlag und dem Ausnahmeorgan von Yannis Papadopoulos.",
+    "trivia": "Inspiriert vom beliebten Manga 'Berserk', aus dem viele Liedtexte und grafische Motive stammen.",
+    "foundedYear": 2015
+  },
+  {
+    "subgenres": [
+      "Hard Rock",
+      "Progressive Metal"
+    ],
+    "country": "Großbritannien",
+    "alternativeNames": ["Bruce Dickinson"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_bruce_dickinson_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_bruce_dickinson",
+    "countryCode": "GB",
+    "name": "Bruce Dickinson",
+    "genre": "Heavy Metal",
+    "description": "Legendärer Iron-Maiden-Frontmann auf Solopfaden mit vielseitigem, intelligentem Heavy Metal.",
+    "trivia": "Bruce Dickinson ist neben der Musik auch ausgebildeter Verkehrsflugzeugkapitän, Florettfechter, Bierbrauer und Romanautor.",
+    "foundedYear": 1989
+  },
+  {
+    "subgenres": [
+      "Power Metal",
+      "Classic Metal"
+    ],
+    "country": "Schweiz",
+    "alternativeNames": ["Burning Witches"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_burning_witches_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_burning_witches",
+    "countryCode": "CH",
+    "name": "Burning Witches",
+    "genre": "Heavy Metal",
+    "description": "Schweizer All-Female-Heavy-Metal-Band, die den klassischen 80er-Metal im Stile von Judas Priest und W.A.S.P. feiert.",
+    "trivia": "Wurden von Gitarristin Romana Kalkuhl gegründet und stiegen rasch zu einer der gefragtesten Metal-Bands Europas auf.",
+    "foundedYear": 2015
+  },
+  {
+    "subgenres": [
+      "Industrial Rock",
+      "Gothic Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Eisbrecher"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_eisbrecher_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_eisbrecher",
+    "countryCode": "DE",
+    "name": "Eisbrecher",
+    "genre": "Neue Deutsche Härte",
+    "description": "Erfolgreiche deutsche NDH-Band um Frontmann Alexx Wesselsky und Gitarrist/Produzent Noel Pix.",
+    "trivia": "Alexx Wesselsky war vor Eisbrecher Mitbegründer und Sänger der Band Megaherz.",
+    "foundedYear": 2003
+  },
+  {
+    "subgenres": [
+      "Pagan Metal",
+      "Symphonic Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Equilibrium"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_equilibrium_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_equilibrium",
+    "countryCode": "DE",
+    "name": "Equilibrium",
+    "genre": "Epic Folk Metal",
+    "description": "Deutsche Epic-Folk-Metal-Band aus Bayern, bekannt für bombastische Orchester-Sätze und mitreißende Melodien.",
+    "trivia": "Ihr Hit 'Unbesiegt' gilt als einer der zeitlosen Klassiker der deutschsprachigen Pagan-Metal-Szene.",
+    "foundedYear": 2001
+  },
+  {
+    "subgenres": [
+      "Funk Metal",
+      "Alternative Rock"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["H-Blockx"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_h_blockx_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_h_blockx",
+    "countryCode": "DE",
+    "name": "H-Blockx",
+    "genre": "Crossover / Rap Rock",
+    "description": "Deutsche Crossover-Pioniere aus Münster um Frontmann Henning Wehland, die in den 90er-Jahren Europa im Sturm eroberten.",
+    "trivia": "Ihr Debütalbum 'Time to Move' verkaufte sich über 750.000 Mal und war über ein Jahr lang in den Charts vertreten.",
+    "foundedYear": 1990
+  },
+  {
+    "subgenres": [
+      "Doom Metal",
+      "Hardcore"
+    ],
+    "country": "Norwegen",
+    "alternativeNames": ["Håndgemeng"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_h_ndgemeng_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_h_ndgemeng",
+    "countryCode": "NO",
+    "name": "Håndgemeng",
+    "genre": "Stoner Rock / Sludge Metal",
+    "description": "Norwegische Stoner-Sludge-Band aus Oslo mit tief gestimmten Riffs, Skateboard-Flair und roher Energie.",
+    "trivia": "Die Bandmitglieder wuchsen gemeinsam in der Hardcore- und Skate-Kultur von Oslo auf.",
+    "foundedYear": 2017
+  },
+  {
+    "subgenres": ["US Power Metal"],
+    "country": "USA",
+    "alternativeNames": ["Metal Church"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_metal_church_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_metal_church",
+    "countryCode": "US",
+    "name": "Metal Church",
+    "genre": "Heavy Metal / Thrash Metal",
+    "description": "Legendäre US-Metal-Band aus Aberdeen, Washington, die als Pionier des US-Power- und Thrash-Metal gilt.",
+    "trivia": "Gitarrist Kurdt Vanderhoof gründete die Band 1980; in den Anfangstagen probt zeitweise auch Lars Ulrich in ihrem Umfeld.",
+    "foundedYear": 1980
+  },
+  {
+    "subgenres": [
+      "Dark Rock",
+      "Industrial"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Schattenmann"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_schattenmann_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_schattenmann",
+    "countryCode": "DE",
+    "name": "Schattenmann",
+    "genre": "Neue Deutsche Härte",
+    "description": "Nürnberger NDH- und Dark-Rock-Band um Sänger Frank Herzig mit moderner Elektronik und eingängigem Sound.",
+    "trivia": "Nennen ihren eigenen Stil 'NDH 2.0' und bringen bei ihren Shows auffällige Schwarzlicht-Elemente zum Einsatz.",
+    "foundedYear": 2016
+  },
+  {
+    "subgenres": ["Medieval Folk"],
+    "country": "Frankreich",
+    "alternativeNames": ["Skáld"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_sk_ld_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_sk_ld",
+    "countryCode": "FR",
+    "name": "Skáld",
+    "genre": "Neofolk / Nordic Folk",
+    "description": "Französisches Musikprojekt, das die epischen Gesänge der altnordischen Skalden mit traditionellen Instrumenten wiederbelebt.",
+    "trivia": "Singen ausschließlich auf Altnordisch und nutzen historische Quellen wie die Lieder-Edda als Textgrundlage.",
+    "foundedYear": 2018
+  },
+  {
+    "subgenres": [
+      "Party Rock",
+      "Punk"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Third Class Party"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_third_class_party_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_third_class_party",
+    "countryCode": "DE",
+    "name": "Third Class Party",
+    "genre": "Folk Punk",
+    "description": "Deutsche Folk-Punk-Truppe mit humorvollen Texten, Blasinstrumenten und unverwüstlicher Partylaune.",
+    "trivia": "Sammelten bei lokalen Contests erste Preise und erspielten sich rasch eine treue Fanbasis.",
+    "foundedYear": 2021
+  },
+  {
+    "subgenres": ["Deutschpunk"],
+    "country": "Österreich",
+    "alternativeNames": ["Turbobier"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_turbobier_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_turbobier",
+    "countryCode": "AT",
+    "name": "Turbobier",
+    "genre": "Punk Rock",
+    "description": "Österreichische Punk-Rock-Band aus Wien um Sänger, Arzt und Bierpartei-Gründer Marco Pogo (Dominik Wlazny).",
+    "trivia": "Marco Pogo rief in Österreich die reale 'Bierpartei' ins Leben, die bei Wahlen beachtliche Erfolge erzielte.",
+    "foundedYear": 2014
+  },
+  {
+    "subgenres": [
+      "Speed Metal",
+      "Teutonic Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Accept"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_accept_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_accept",
+    "countryCode": "DE",
+    "name": "Accept",
+    "genre": "Heavy Metal",
+    "description": "Deutsche Heavy-Metal-Pioniere aus Solingen um Gitarren-Ikonen Wolf Hoffmann ('Balls to the Wall').",
+    "trivia": "Gelten als Mitbegründer des europäischen Speed- und Teutonic-Heavy-Metal.",
+    "foundedYear": 1976
+  },
+  {
+    "subgenres": [
+      "Folk Metal",
+      "Power Metal"
+    ],
+    "country": "Großbritannien",
+    "alternativeNames": ["Alestorm"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_alestorm_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_alestorm",
+    "countryCode": "GB",
+    "name": "Alestorm",
+    "genre": "Pirate Metal",
+    "description": "Schottische Pirate-Metal-Band aus Perth um Sänger Christopher Bowes mit herrlich verrückten Piratengeschichten.",
+    "trivia": "Starteten unter dem Namen 'Battleheart', bevor sie sich bei Napalm Records in Alestorm umbenannten.",
+    "foundedYear": 2004
+  },
+  {
+    "subgenres": [
+      "Power Metal",
+      "True Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["All For Metal"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_all_for_metal_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_all_for_metal",
+    "countryCode": "DE",
+    "name": "All For Metal",
+    "genre": "Heavy Metal",
+    "description": "Internationales Heavy-Metal-Projekt um die Sänger Tim 'Tetzel' Schmidt und Antonio Calanna.",
+    "trivia": "Feiern den klassischen True Metal der 80er-Jahre im Geiste von Manowar und Judas Priest.",
+    "foundedYear": 2022
+  },
+  {
+    "subgenres": ["Pagan Metal"],
+    "country": "Italien",
+    "alternativeNames": ["Elvenking"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_elvenking_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_elvenking",
+    "countryCode": "IT",
+    "name": "Elvenking",
+    "genre": "Folk Power Metal",
+    "description": "Italienische Folk-Power-Metal-Band aus Sacile mit markanten Geigenmelodien und keltischer Mythologie.",
+    "trivia": "Verschmelzen seit über 25 Jahren harten Power Metal mit authentischem Folk und Akustik-Passagen.",
+    "foundedYear": 1997
+  },
+  {
+    "subgenres": [
+      "Post-Hardcore",
+      "Modern Rock"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Emil Bulls"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_emil_bulls_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_emil_bulls",
+    "countryCode": "DE",
+    "name": "Emil Bulls",
+    "genre": "Alternative Metal",
+    "description": "Münchner Alternative-Metal-Band um Sänger Christoph von Freydorf mit emotionalen Melodien und harten Riffs.",
+    "trivia": "Der Bandname geht auf die Zeichentrickserie 'Freak Brothers' und eine Kneipe zurück.",
+    "foundedYear": 1995
+  },
+  {
+    "subgenres": [
+      "Power Metal",
+      "Teutonic Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Grave Digger"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_grave_digger_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_grave_digger",
+    "countryCode": "DE",
+    "name": "Grave Digger",
+    "genre": "Heavy Metal",
+    "description": "Deutsche Heavy-Metal-Urgesteine aus Gladbeck um Sänger Chris Boltendahl ('Rebellion').",
+    "trivia": "Ihre 'Mittelalter-Trilogie' mit dem Klassiker 'Tunes of War' begründete ihren Kultstatus in der Metal-Szene.",
+    "foundedYear": 1980
+  },
+  {
+    "subgenres": [
+      "Blues Rock",
+      "Classic Rock"
+    ],
+    "country": "Großbritannien",
+    "alternativeNames": ["Jayler"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_jayler_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_jayler",
+    "countryCode": "GB",
+    "name": "Jayler",
+    "genre": "Hard Rock",
+    "description": "Junge britische Hard-Rock-Band aus den Midlands mit authentischem 70er-Rock-Sound im Stile von Led Zeppelin.",
+    "trivia": "Sorgten trotz ihres jungen Alters bereits für Aufsehen in der britischen Rockpresse.",
+    "foundedYear": 2022
+  },
+  {
+    "subgenres": ["Folk Rock"],
+    "country": "Deutschland",
+    "alternativeNames": ["Katerfahrt"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_katerfahrt_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_katerfahrt",
+    "countryCode": "DE",
+    "name": "Katerfahrt",
+    "genre": "Pirate Folk",
+    "description": "Deutsche Pirate-Folk-Band mit Akkordeon, Seemannsgarn und mitsingbaren Refrains.",
+    "trivia": "Bringen feuchtfröhliche Geschichten über Piraten, Kneipen und Meer auf die Bühne.",
+    "foundedYear": 2020
+  },
+  {
+    "subgenres": [
+      "Pagan Metal",
+      "Humppa Metal"
+    ],
+    "country": "Finnland",
+    "alternativeNames": ["Korpiklaani"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_korpiklaani_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_korpiklaani",
+    "countryCode": "FI",
+    "name": "Korpiklaani",
+    "genre": "Folk Metal",
+    "description": "Finnische Folk-Metal-Pioniere um Jonne Järvelä, weltbekannt für Stimmungshits wie 'Vodka' und 'Wooden Pints'.",
+    "trivia": "Hervorgegangen aus der Band Shaman, die ursprünglich komplett in samischer Sprache sang.",
+    "foundedYear": 2003
+  },
+  {
+    "subgenres": [
+      "Industrial Rock",
+      "Glam Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Lord Of The Lost"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_lord_of_the_lost_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_lord_of_the_lost",
+    "countryCode": "DE",
+    "name": "Lord Of The Lost",
+    "genre": "Dark Rock / Gothic Metal",
+    "description": "Hamburger Dark-Rock-Band um Chris Harms mit wandlungsfähigem Sound zwischen Gothic, Metal und Glam.",
+    "trivia": "Vertraten Deutschland 2023 beim Eurovision Song Contest in Liverpool mit 'Blood & Glitter'.",
+    "foundedYear": 2009
+  },
+  {
+    "subgenres": [
+      "Grunge",
+      "Alternative Rock"
+    ],
+    "country": "Australien",
+    "alternativeNames": ["Mixed Up Everything"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_mixed_up_everything_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_mixed_up_everything",
+    "countryCode": "AU",
+    "name": "Mixed Up Everything",
+    "genre": "Hard Rock",
+    "description": "Australische Rockband aus vier Brüdern, die durch Straßenmusik-Videos auf YouTube weltbekannt wurden.",
+    "trivia": "Ihre Straßenauftritte in Melbourne erzielten hunderte Millionen Klicks im Netz.",
+    "foundedYear": 2016
+  },
+  {
+    "subgenres": [
+      "80s Rock",
+      "Glam Metal"
+    ],
+    "country": "Schweden",
+    "alternativeNames": ["Nestor"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_nestor_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_nestor",
+    "countryCode": "SE",
+    "name": "Nestor",
+    "genre": "AOR / Hard Rock",
+    "description": "Schwedische Hard-Rock-Band, die sich als Teenager 1989 gründete und 2021 ein gefeiertes 80er-Rock-Album vorlegte.",
+    "trivia": "Die Schulfreunde fanden nach über drei Jahrzehnten Pause wieder zusammen und landeten direkt einen Hit.",
+    "foundedYear": 1989
+  },
+  {
+    "subgenres": ["Folk Rock"],
+    "country": "Deutschland",
+    "alternativeNames": ["Storm Seeker"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_storm_seeker_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_storm_seeker",
+    "countryCode": "DE",
+    "name": "Storm Seeker",
+    "genre": "Pirate Folk Metal",
+    "description": "Deutsche Pirate-Folk-Metal-Band mit Drehleier, Cello, harten Riffs und mitreißendem Gesang.",
+    "trivia": "Nutzen historische Folk-Instrumente in Kombination mit modernem Metal.",
+    "foundedYear": 2013
+  },
+  {
+    "subgenres": [
+      "Post-Punk",
+      "Dark Wave"
+    ],
+    "country": "Großbritannien",
+    "alternativeNames": ["The Sisters Of Mercy"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_the_sisters_of_mercy_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_the_sisters_of_mercy",
+    "countryCode": "GB",
+    "name": "The Sisters Of Mercy",
+    "genre": "Gothic Rock",
+    "description": "Britische Gothic-Rock-Pioniere aus Leeds um Sänger Andrew Eldritch und den Schlagzeugcomputer 'Doktor Avalanche'.",
+    "trivia": "Gilt als eine der einflussreichsten Kult-Bands der Gothic- und Wave-Bewegung.",
+    "foundedYear": 1980
+  },
+  {
+    "subgenres": ["Viking Metal"],
+    "country": "Schweden",
+    "alternativeNames": ["Amon Amarth"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_amon_amarth_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_amon_amarth",
+    "countryCode": "SE",
+    "name": "Amon Amarth",
+    "genre": "Melodic Death Metal",
+    "description": "Schwedische Melodic-Death-Metal-Riesen aus Tumba um Sänger Johan Hegg mit mächtigen Wikinger-Hymnen.",
+    "trivia": "Der Bandname entstammt J.R.R. Tolkiens Legendarium und bedeutet 'Schicksalsberg' auf Sindarin.",
+    "foundedYear": 1992
+  },
+  {
+    "subgenres": [
+      "Steampunk Rock",
+      "Avantgarde"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Coppelius"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_coppelius_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_coppelius",
+    "countryCode": "DE",
+    "name": "Coppelius",
+    "genre": "Kammer-Core",
+    "description": "Deutsche Kammer-Core-Band aus Berlin mit Cello, Kontrabass, Klarinette und Frack im Steampunk-Stil.",
+    "trivia": "Verzichten komplett auf E-Gitarren und erzeugen ihren harten Sound durch verzerrte Holzblasinstrumente.",
+    "foundedYear": 2000
+  },
+  {
+    "subgenres": ["Deutschrock"],
+    "country": "Deutschland",
+    "alternativeNames": ["Dartagnan"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dartagnan_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dartagnan",
+    "countryCode": "DE",
+    "name": "Dartagnan",
+    "genre": "Musketier-Rock / Folk Rock",
+    "description": "Deutsche Folk-Rock-Band aus Nürnberg um Ben Metzner mit eingängigen Songs rund um Freundschaft und Freiheit.",
+    "trivia": "Alle Alben der Band erreichten Spitzenplätze in den deutschen Top-10-Charts.",
+    "foundedYear": 2015
+  },
+  {
+    "subgenres": [
+      "Celtic Metal",
+      "Pagan Metal"
+    ],
+    "country": "Schweiz",
+    "alternativeNames": ["Eluveitie"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_eluveitie_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_eluveitie",
+    "countryCode": "CH",
+    "name": "Eluveitie",
+    "genre": "Folk Metal / Melodic Death Metal",
+    "description": "Schweizer Folk-Metal-Band um Chrigel Glanzmann mit Drehleier, Flöten, Mandola und keltischer Mythologie.",
+    "trivia": "Ihre Texte basieren teilweise auf historischen Inschriften in ausgestorbener gallischer Sprache.",
+    "foundedYear": 2002
+  },
+  {
+    "subgenres": [
+      "Groove Metal",
+      "Cyber Metal"
+    ],
+    "country": "USA",
+    "alternativeNames": ["Fear Factory"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_fear_factory_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_fear_factory",
+    "countryCode": "US",
+    "name": "Fear Factory",
+    "genre": "Industrial Metal",
+    "description": "US-amerikanische Industrial-Metal-Pioniere aus Los Angeles um Gitarrist Dino Cazares.",
+    "trivia": "Pioniere beim Wechsel von aggressivem Brüllen zu gutem Klargesang im modernen Metal.",
+    "foundedYear": 1989
+  },
+  {
+    "subgenres": [
+      "Comedy Metal",
+      "Crossover"
+    ],
+    "country": "USA",
+    "alternativeNames": ["Gwar"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_gwar_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_gwar",
+    "countryCode": "US",
+    "name": "Gwar",
+    "genre": "Shock Rock / Thrash Metal",
+    "description": "US-Shock-Rock-Band aus Richmond, Virginia, bekannt für groteske Außerirdischen-Kostüme und wilde Kunstblut-Shows.",
+    "trivia": "Die Musiker treten ausschließlich als außerirdische Monster verkleidet auf und bespritzen das Publikum.",
+    "foundedYear": 1984
+  },
+  {
+    "subgenres": [
+      "High Energy Rock",
+      "Garage Rock"
+    ],
+    "country": "Österreich",
+    "alternativeNames": ["Igel vs. Shark"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_igel_vs_shark_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_igel_vs_shark",
+    "countryCode": "AT",
+    "name": "Igel vs. Shark",
+    "genre": "Hard Rock",
+    "description": "Österreichisches Power-Trio aus Wien mit roh gedrosseltem High-Energy-Hard-Rock.",
+    "trivia": "Eröffneten bereits Shows für Rock-Größen wie AC/DC, Airbourne und The Subways.",
+    "foundedYear": 2009
+  },
+  {
+    "subgenres": [
+      "Progressive Metalcore",
+      "Groove Metal"
+    ],
+    "country": "Ukraine",
+    "alternativeNames": ["Jinjer"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_jinjer_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_jinjer",
+    "countryCode": "UA",
+    "name": "Jinjer",
+    "genre": "Technical Death Metal",
+    "description": "Ukrainische Metal-Band aus Donezk um Ausnahme-Frontfrau Tatiana Shmayluk mit weltweiter Fangemeinde.",
+    "trivia": "Tatiana Shmayluk begeistert weltweit mit ihrem spektakulären Wechsel von tiefen Growls zu klarem Gesang.",
+    "foundedYear": 2009
+  },
+  {
+    "subgenres": ["War Metal"],
+    "country": "Schweden",
+    "alternativeNames": ["Marduk"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_marduk_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_marduk",
+    "countryCode": "SE",
+    "name": "Marduk",
+    "genre": "Black Metal",
+    "description": "Schwedische Black-Metal-Band aus Norrköping um Gitarrist Morgan Håkansson.",
+    "trivia": "Bekannt für kompromissloses Blastbeat-Tempo und extrem düstere Thematik.",
+    "foundedYear": 1990
+  },
+  {
+    "subgenres": ["Oriental Metal"],
+    "country": "Tunesien",
+    "alternativeNames": ["Myrath"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_myrath_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_myrath",
+    "countryCode": "TN",
+    "name": "Myrath",
+    "genre": "Progressive Power Metal",
+    "description": "Tunesische Metal-Band mit einzigartiger Verbindung aus tunesischer Folklore und modernem Progressive Metal.",
+    "trivia": "Pioniere des 'Blazing Desert Metal' und erste tunesische Metal-Band mit weltweitem Erfolg.",
+    "foundedYear": 2001
+  },
+  {
+    "subgenres": [
+      "Metalcore",
+      "Thrash Metal"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Neaera"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_neaera_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_neaera",
+    "countryCode": "DE",
+    "name": "Neaera",
+    "genre": "Melodic Death Metal",
+    "description": "Münsteraner Melodic-Death- und Metalcore-Band mit kompromissloser Härte und sozialkritischen Texten.",
+    "trivia": "Der Name geht auf die antike griechische Hetäre Neaira zurück.",
+    "foundedYear": 2003
+  },
+  {
+    "subgenres": ["Post-Hardcore"],
+    "country": "Deutschland",
+    "alternativeNames": ["Setyøursails"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_sety_ursails_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_sety_ursails",
+    "countryCode": "DE",
+    "name": "Setyøursails",
+    "genre": "Metalcore",
+    "description": "Kölner Metalcore-Band um Sängerin Jules Mitch mit rohen Emotionen und mächtigen Breakdowns.",
+    "trivia": "Ihr Album 'Nightfall' sorgte international für Begeisterung in der Modern-Metalcore-Szene.",
+    "foundedYear": 2017
+  },
+  {
+    "subgenres": [
+      "Alcoholic Metal",
+      "Teutonic Thrash"
+    ],
+    "country": "Deutschland",
+    "alternativeNames": ["Tankard"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_tankard_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_tankard",
+    "countryCode": "DE",
+    "name": "Tankard",
+    "genre": "Thrash Metal",
+    "description": "Frankfurter Thrash-Metal-Urgesteine um Frontmann Gerre, Teil der 'Teutonic Big Four'.",
+    "trivia": "Seit über 40 Jahren ununterbrochen aktiv und weltbekannt für ihren humorvollen 'Beer Metal'.",
+    "foundedYear": 1982
+  },
+  {
+    "subgenres": ["Pagan Metal"],
+    "country": "Niederlande",
+    "alternativeNames": ["Vanaheim"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_vanaheim_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_vanaheim",
+    "countryCode": "NL",
+    "name": "Vanaheim",
+    "genre": "Epic Folk Metal",
+    "description": "Niederländische Epic-Folk-Metal-Band mit keltischer Harfe, Geige und orchestraler Wucht.",
+    "trivia": "Ihr Debütalbum wurde komplett über eine erfolgreiche Fan-Crowdfunding-Kampagne financed.",
+    "foundedYear": 2015
+  },
+  {
+    "subgenres": [
+      "Vulvarock",
+      "Punk Rock"
+    ],
+    "country": "Österreich",
+    "alternativeNames": ["Vulvarine"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_vulvarine_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_vulvarine",
+    "countryCode": "AT",
+    "name": "Vulvarine",
+    "genre": "Hard Rock",
+    "description": "Wiener High-Energy-Rockband, die harten Rock, Punk-Attitüde und empowernde Botschaften vereint.",
+    "trivia": "Nennen ihren eigenen energiegeladenen Sound selbstbewusst 'Vulvarock'.",
+    "foundedYear": 2019
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Excrementory Grindfuckers"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_excrementory_grindfuckers_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_excrementory_grindfuckers",
+    "name": "Excrementory Grindfuckers"
+  },
+  {
+    "subgenres": [
+      "Viking Metal",
+      "Folk Metal"
+    ],
+    "country": "Färöer",
+    "images": [],
+    "sources": [
+      {
+        "sourceId": "src_band_tyr_spotify",
+        "sourceName": "Spotify Artist Profile - Týr",
+        "url": "https://open.spotify.com/artist/6TmGNPW2oDM5uaXBILozGa"
+      },
+      {
+        "sourceId": "src_band_tyr_official",
+        "sourceName": "Týr Official Website",
+        "url": "https://www.tyr.fo/"
+      }
+    ],
+    "description": "Týr verbindet melodischen Metal mit traditionellen färöischen Liedern und nordischer Mythologie.",
+    "trivia": "Gegründet 1998 in Kopenhagen um Sänger/Gitarrist Heri Joensen; benannt nach dem altnordischen Rechts- und Kriegsgott Týr.",
+    "spotifyId": "6TmGNPW2oDM5uaXBILozGa",
+    "foundedYear": 1998,
+    "alternativeNames": [
+      "Týr",
+      "Tyr"
+    ],
+    "spotifyUrl": "https://open.spotify.com/artist/6TmGNPW2oDM5uaXBILozGa",
+    "bandId": "band_tyr",
+    "countryCode": "FO",
+    "name": "Týr",
+    "genre": "Progressive Folk Metal"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["April Art"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_april_art_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_april_art",
+    "name": "April Art"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Primal Fear"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_primal_fear_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_primal_fear",
+    "name": "Primal Fear"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Rhapsody of Fire"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_rhapsody_of_fire_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_rhapsody_of_fire",
+    "name": "Rhapsody of Fire"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Insomnium"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_insomnium_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_insomnium",
+    "name": "Insomnium"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Dark Tranquillity"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dark_tranquillity_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dark_tranquillity",
+    "name": "Dark Tranquillity"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Clawfinger"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_clawfinger_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_clawfinger",
+    "name": "Clawfinger"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Apocalyptica"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_apocalyptica_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_apocalyptica",
+    "name": "Apocalyptica"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Saxon"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_saxon_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_saxon",
+    "name": "Saxon"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Soulfly"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_soulfly_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_soulfly",
+    "name": "Soulfly"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Deliver the Galaxy"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_deliver_the_galaxy_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_deliver_the_galaxy",
+    "name": "Deliver the Galaxy"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Asenblut"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_asenblut_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_asenblut",
+    "name": "Asenblut"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Kupfergold"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_kupfergold_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_kupfergold",
+    "name": "Kupfergold"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Mister Misery"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_mister_misery_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_mister_misery",
+    "name": "Mister Misery"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["The Gems"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_the_gems_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_the_gems",
+    "name": "The Gems"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["The New Roses"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_the_new_roses_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_the_new_roses",
+    "name": "The New Roses"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Green Lung"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_green_lung_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_green_lung",
+    "name": "Green Lung"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Memoriam"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_memoriam_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_memoriam",
+    "name": "Memoriam"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["J.B.O."],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_j_b_o_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_j_b_o",
+    "name": "J.B.O."
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Warkings"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_warkings_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_warkings",
+    "name": "Warkings"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Sodom"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_sodom_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_sodom",
+    "name": "Sodom"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Versengold"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_versengold_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_versengold",
+    "name": "Versengold"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["King Diamond"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_king_diamond_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_king_diamond",
+    "name": "King Diamond"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Heaven Shall Burn"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_heaven_shall_burn_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_heaven_shall_burn",
+    "name": "Heaven Shall Burn"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Nachtblut"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_nachtblut_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_nachtblut",
+    "name": "Nachtblut"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Non Est Deus"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_non_est_deus_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_non_est_deus",
+    "name": "Non Est Deus"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Seasons in Black"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_seasons_in_black_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_seasons_in_black",
+    "name": "Seasons in Black"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Arctis"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_arctis_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_arctis",
+    "name": "Arctis"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Defects"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_defects_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_defects",
+    "name": "Defects"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Harpyie"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_harpyie_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_harpyie",
+    "name": "Harpyie"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Aephanemer"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_aephanemer_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_aephanemer",
+    "name": "Aephanemer"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Deserted Fear"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_deserted_fear_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_deserted_fear",
+    "name": "Deserted Fear"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Vader"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_vader_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_vader",
+    "name": "Vader"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Draconian"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_draconian_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_draconian",
+    "name": "Draconian"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Any Given Day"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_any_given_day_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_any_given_day",
+    "name": "Any Given Day"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Die Kassierer"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_die_kassierer_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_die_kassierer",
+    "name": "Die Kassierer"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Overkill"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_overkill_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_overkill",
+    "name": "Overkill"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Gloryhammer"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_gloryhammer_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_gloryhammer",
+    "name": "Gloryhammer"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Cradle of Filth"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_cradle_of_filth_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_cradle_of_filth",
+    "name": "Cradle of Filth"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Mono Inc."],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_mono_inc_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_mono_inc",
+    "name": "Mono Inc."
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Powerwolf"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_powerwolf_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_powerwolf",
+    "name": "Powerwolf"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Solstafir"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_solstafir_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_solstafir",
+    "name": "Solstafir"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Velvet Rush"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_velvet_rush_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_velvet_rush",
+    "name": "Velvet Rush"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Frozen Crown"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_frozen_crown_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_frozen_crown",
+    "name": "Frozen Crown"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Robse"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_robse_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_robse",
+    "name": "Robse"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Bokassa"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_bokassa_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_bokassa",
+    "name": "Bokassa"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Pro-Pain"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_pro_pain_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_pro_pain",
+    "name": "Pro-Pain"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Grand Magus"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_grand_magus_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_grand_magus",
+    "name": "Grand Magus"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Visions of Atlantis"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_visions_of_atlantis_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_visions_of_atlantis",
+    "name": "Visions of Atlantis"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Avatarium"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_avatarium_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_avatarium",
+    "name": "Avatarium"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Combichrist"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_combichrist_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_combichrist",
+    "name": "Combichrist"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Frog Leap"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_frog_leap_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_frog_leap",
+    "name": "Frog Leap"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Mr. Hurley & die Pulveraffen"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_mr_hurley_die_pulveraffen_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_mr_hurley_die_pulveraffen",
+    "name": "Mr. Hurley & die Pulveraffen"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Dragonforce"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_dragonforce_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_dragonforce",
+    "name": "Dragonforce"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Abbath performs Immortal"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_abbath_performs_immortal_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_abbath_performs_immortal",
+    "name": "Abbath performs Immortal"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["ASP"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_asp_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_asp",
+    "name": "ASP"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["In Extremo"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_in_extremo_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_in_extremo",
+    "name": "In Extremo"
+  },
+  {
+    "subgenres": [],
+    "alternativeNames": ["Tragedy"],
+    "images": [],
+    "sources": [{
+      "sourceId": "src_band_band_tragedy_official",
+      "sourceName": "ROCKHARZ Festival - Künstlerverzeichnis",
+      "url": "https://www.rockharz-festival.com/bands"
+    }],
+    "bandId": "band_tragedy",
+    "name": "Tragedy"
+  }
+]

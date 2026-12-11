@@ -27,11 +27,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.rhz2026bandplaner.data.EventStatus
 import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.data.ImageCacheManager
@@ -335,6 +337,44 @@ fun BandDetailDialog(
                             )
                             HorizontalDivider()
 
+                            if (band.status == EventStatus.CANCELLED) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = "ABGESAGT – Dieser Auftritt findet nicht statt",
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                        )
+                                        if (!band.replacedEventId.isNullOrBlank()) {
+                                            Text(
+                                                text = "Eine Ersatzband wurde bestätigt. Bestehende Favoriten werden nicht automatisch übertragen.",
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                fontSize = 12.sp,
+                                            )
+                                        }
+                                    }
+                                }
+                            } else if (band.status == EventStatus.SHIFTED) {
+                                Surface(
+                                    color = ext.warningContainer,
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = "ℹ️ Auftrittsdaten wurden aktualisiert (geänderter Slot)",
+                                        color = ext.onWarningContainer,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(8.dp),
+                                    )
+                                }
+                            }
+
                             val stageDisplayName = when {
                                 isSigning -> "Ort: Signing Area"
                                 band.stage.isBlank() || band.stage == "Bühne" -> "Bühne noch nicht bekannt"
@@ -626,8 +666,18 @@ fun BandRow(
 
     val isSigning = band.type == EventType.SIGNING
     val isScheduled = band.startTime != null
-    val cardBgColor = if (isSigning) ext.signingSurface else MaterialTheme.colorScheme.surface
-    val textColor = if (isSigning) ext.onSigningSurface else MaterialTheme.colorScheme.onSurface
+    val isCancelled = band.status == EventStatus.CANCELLED
+    val isShifted = band.status == EventStatus.SHIFTED
+    val cardBgColor = when {
+        isCancelled -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+        isSigning -> ext.signingSurface
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val textColor = when {
+        isCancelled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+        isSigning -> ext.onSigningSurface
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
     val displayName = if (isSigning) band.name.removeSuffix(" (Signing)") else band.name
 
@@ -636,7 +686,8 @@ fun BandRow(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clickable { onCardClick() },
-        colors = CardDefaults.cardColors(containerColor = cardBgColor)
+        colors = CardDefaults.cardColors(containerColor = cardBgColor),
+        border = if (isCancelled) BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)) else null,
     ) {
         Row(
             modifier = Modifier
@@ -648,15 +699,56 @@ fun BandRow(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = displayName,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (isSigning) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = displayName,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textColor,
+                        textDecoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (isCancelled) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = MaterialTheme.shapes.extraSmall,
+                        ) {
+                            Text(
+                                text = "ABGESAGT",
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    } else if (isShifted) {
+                        Surface(
+                            color = ext.warningContainer,
+                            shape = MaterialTheme.shapes.extraSmall,
+                        ) {
+                            Text(
+                                text = "Geändert",
+                                color = ext.onWarningContainer,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+                if (isCancelled) {
+                    Text(
+                        text = "Auftritt abgesagt",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                } else if (isSigning) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 2.dp)
@@ -700,7 +792,7 @@ fun BandRow(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isScheduled) {
+                if (isScheduled && !isCancelled) {
                     Text(
                         text = band.formattedTime,
                         fontSize = 14.sp,
@@ -732,8 +824,17 @@ fun CompactBandCard(
     val uriHandler = LocalUriHandler.current
     val isSigning = band.type == EventType.SIGNING
     val isScheduled = band.startTime != null
-    val cardBgColor = if (isSigning) ext.signingSurface else MaterialTheme.colorScheme.surface
-    val textColor = if (isSigning) ext.onSigningSurface else MaterialTheme.colorScheme.onSurface
+    val isCancelled = band.status == EventStatus.CANCELLED
+    val cardBgColor = when {
+        isCancelled -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+        isSigning -> ext.signingSurface
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val textColor = when {
+        isCancelled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
+        isSigning -> ext.onSigningSurface
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
     val displayName = if (isSigning) band.name.removeSuffix(" (Signing)") else band.name
 
@@ -741,7 +842,11 @@ fun CompactBandCard(
         modifier = (if (isConflict) modifier else modifier.padding(vertical = 4.dp))
             .clickable { onClick() },
         colors = CardDefaults.cardColors(containerColor = cardBgColor),
-        border = if (isConflict) BorderStroke(1.dp, ext.conflictBorder.copy(alpha = 0.75f)) else null,
+        border = when {
+            isCancelled -> BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+            isConflict -> BorderStroke(1.dp, ext.conflictBorder.copy(alpha = 0.75f))
+            else -> null
+        },
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -754,16 +859,44 @@ fun CompactBandCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    text = displayName,
-                    fontSize = if (isConflict) 16.sp else 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textColor,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    lineHeight = if (isConflict) 18.sp else 20.sp
-                )
-                if (isSigning) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = displayName,
+                        fontSize = if (isConflict) 16.sp else 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textColor,
+                        textDecoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = if (isConflict) 18.sp else 20.sp,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (isCancelled) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = MaterialTheme.shapes.extraSmall,
+                        ) {
+                            Text(
+                                text = "ABGESAGT",
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
+                if (isCancelled) {
+                    Text(
+                        text = "Auftritt abgesagt",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                } else if (isSigning) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 2.dp)
@@ -787,7 +920,7 @@ fun CompactBandCard(
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
-                if (isConflict && isScheduled) {
+                if (isConflict && isScheduled && !isCancelled) {
                     Text(
                         text = band.formattedTime,
                         fontSize = 13.sp,
@@ -814,7 +947,7 @@ fun CompactBandCard(
                     Text(text = "🎧", fontSize = if (isConflict) 20.sp else 24.sp)
                 }
             }
-            if (!isConflict && isScheduled) {
+            if (!isConflict && isScheduled && !isCancelled) {
                 Text(
                     text = band.formattedTime,
                     fontSize = 14.sp,

@@ -122,6 +122,50 @@ def _merge_source(sources: List[Dict[str, Any]], new_src: SourceRef) -> List[Dic
     return list(sources) + [new_dict]
 
 
+def _match_slots_safely(
+    existing_active: List[Dict[str, Any]],
+    incoming_slots: List[ParsedScheduleSlot],
+    default_stage: Optional[str] = None,
+) -> Tuple[List[Tuple[Dict[str, Any], ParsedScheduleSlot]], List[ParsedScheduleSlot], bool]:
+    """
+    Matches incoming schedule slots to existing active events WITHOUT relying solely on list position:
+    1. Exact matches on (dayDate, startTime, endTime, stage) are always paired 1:1 regardless of HTML order.
+    2. Single existing event + single incoming slot is an unambiguous 1:1 update.
+    3. Zero existing events + single incoming slot is a single unambiguous new event.
+    4. Any remaining unmatched multi-slot / multi-event case (len(existing) > 1 or len(incoming) > 1)
+       is flagged as ambiguous (MANUAL_REVIEW) and NEVER matched by list index.
+    """
+    if len(existing_active) == 1 and len(incoming_slots) == 1:
+        return [(existing_active[0], incoming_slots[0])], [], False
+    if len(existing_active) == 0 and len(incoming_slots) == 1:
+        return [], [incoming_slots[0]], False
+
+    paired: List[Tuple[Dict[str, Any], ParsedScheduleSlot]] = []
+    used_existing: Set[int] = set()
+    used_incoming: Set[int] = set()
+
+    for s_idx, slot in enumerate(incoming_slots):
+        slot_stage = slot.stage or default_stage
+        slot_sig = (slot.day_date, slot.start_time, slot.end_time, slot_stage)
+        for e_idx, evt in enumerate(existing_active):
+            if e_idx in used_existing:
+                continue
+            evt_sig = (evt.get("dayDate"), evt.get("startTime"), evt.get("endTime"), evt.get("stage"))
+            if evt_sig == slot_sig:
+                paired.append((evt, slot))
+                used_existing.add(e_idx)
+                used_incoming.add(s_idx)
+                break
+
+    unmatched_existing = [e for i, e in enumerate(existing_active) if i not in used_existing]
+    unmatched_incoming = [s for i, s in enumerate(incoming_slots) if i not in used_incoming]
+
+    if not unmatched_existing and not unmatched_incoming:
+        return paired, [], False
+
+    return paired, [], True
+
+
 def _events_fit_date_range(events: List[Dict[str, Any]], start_str: Optional[str], end_str: Optional[str]) -> bool:
     if not start_str or not end_str:
         return True
@@ -404,6 +448,12 @@ def run_diff_and_build_candidate(
             e for e in cand_events
             if e["bandId"] == band_id and e["type"] == event_type and e["status"] != "CANCELLED"
         ]
+
+    def has_cancelled_event(band_id: str, event_type: str) -> bool:
+        return any(
+            e["bandId"] == band_id and e["type"] == event_type and e["status"] == "CANCELLED"
+            for e in cand_events
+        )
 
     def find_active_event(band_id: str, event_type: str, slot_index: int = 1) -> Optional[Dict[str, Any]]:
         matches = find_active_events(band_id, event_type)
@@ -699,6 +749,8 @@ def run_diff_and_build_candidate(
         confirmed_cancelled_band_ids.add(c_bid)
 
         # Confirmed replacement band?
+        # IMPORTANT (Phase 08 hardening): A replacement band MUST NEVER automatically inherit
+        # dayDate, startTime, endTime, or stage from the cancelled event unless explicitly confirmed!
         if proof.replacement_raw_name:
             r_bid, _ = resolve_safely(
                 proof.replacement_raw_name,
@@ -709,19 +761,92 @@ def run_diff_and_build_candidate(
             if r_bid is None:
                 continue
             replacement_band_ids.add(r_bid)
-            r_evt = find_active_event(r_bid, proof.event_type)
+            r_existing_active = find_active_events(r_bid, proof.event_type)
+            if len(r_existing_active) > 1:
+                review_hints.append(
+                    ReviewHint(
+                        code="AMBIGUOUS_MULTI_EVENT_IDENTITY",
+                        severity="MANUAL_REVIEW",
+                        message=(
+                            f"Mehrere aktive {proof.event_type}-Events für Ersatzband "
+                            f"'{resolver.canonical_name(r_bid)}' ({r_bid}); Zuordnung erfordert manuelle Prüfung."
+                        ),
+                        source_url=proof.source.url,
+                        band_id=r_bid,
+                    )
+                )
+                continue
+
+            r_evt = r_existing_active[0] if r_existing_active else None
             if r_evt is None:
-                r_status = "SCHEDULED" if (c_evt.get("startTime") and c_evt.get("endTime")) else "ANNOUNCED"
+                # Only populate day/time/stage from EXPLICIT confirmation (proof or replacement's own
+                # unambiguous official daily split / running order entry) — NEVER copy c_evt's slot!
+                r_day: Optional[str] = proof.confirmed_day_date
+                r_start: Optional[str] = proof.confirmed_start_time
+                r_end: Optional[str] = proof.confirmed_end_time
+                r_stage: Optional[str] = proof.confirmed_stage
+
+                if r_day is None and r_start is None and r_end is None and r_stage is None:
+                    if proof.event_type == "BAND":
+                        own_ro_slots = [
+                            s for s in snapshot.running_order_slots
+                            if (resolver.resolve_detailed(s.raw_name).match is not None
+                                and resolver.resolve_detailed(s.raw_name).match.band_id == r_bid)
+                        ]
+                        if len(own_ro_slots) == 1:
+                            r_day = own_ro_slots[0].day_date
+                            r_start = own_ro_slots[0].start_time
+                            r_end = own_ro_slots[0].end_time
+                            r_stage = own_ro_slots[0].stage
+                        elif len(own_ro_slots) == 0:
+                            own_daily_days = [
+                                m.day_date for m in snapshot.daily_split_bands
+                                if m.day_date and (
+                                    resolver.resolve_detailed(m.raw_name).match is not None
+                                    and resolver.resolve_detailed(m.raw_name).match.band_id == r_bid
+                                )
+                            ]
+                            unique_days = sorted(set(own_daily_days))
+                            if len(unique_days) == 1:
+                                r_day = unique_days[0]
+                    elif proof.event_type == "SIGNING":
+                        own_sig_slots = [
+                            s for s in snapshot.signing_slots
+                            if (resolver.resolve_detailed(s.raw_name).match is not None
+                                and resolver.resolve_detailed(s.raw_name).match.band_id == r_bid)
+                        ]
+                        if len(own_sig_slots) == 1:
+                            r_day = own_sig_slots[0].day_date
+                            r_start = own_sig_slots[0].start_time
+                            r_end = own_sig_slots[0].end_time
+                            r_stage = own_sig_slots[0].stage or "Signing Area"
+
+                r_status = "SCHEDULED" if (r_start and r_end) else "ANNOUNCED"
                 r_evt = register_event_in_year(
                     band_id=r_bid,
                     event_type=proof.event_type,
-                    day_date=c_evt.get("dayDate"),
-                    start_time=c_evt.get("startTime"),
-                    end_time=c_evt.get("endTime"),
-                    stage=c_evt.get("stage"),
+                    day_date=r_day,
+                    start_time=r_start,
+                    end_time=r_end,
+                    stage=r_stage,
                     status=r_status,
                     source=stable_cancel_src,
                 )
+                if r_day is None and r_start is None and r_stage is None:
+                    review_hints.append(
+                        ReviewHint(
+                            code="REPLACEMENT_SLOT_UNCONFIRMED",
+                            severity="INFO",
+                            message=(
+                                f"Ersatzband '{resolver.canonical_name(r_bid)}' ({r_bid}) wurde ohne "
+                                "bestätigten Auftrittstag/Zeit/Bühne als ANNOUNCED angelegt "
+                                "(keine automatische Übernahme des abgesagten Slots)."
+                            ),
+                            source_url=proof.source.url,
+                            band_id=r_bid,
+                            event_id=r_evt["eventId"],
+                        )
+                    )
             # Strict Kotlin FestivalDataValidator rule: replacedEventId on CANCELLED -> replacement event
             c_evt["replacedEventId"] = r_evt["eventId"]
             stable_repl_src = record_change(
@@ -765,14 +890,17 @@ def run_diff_and_build_candidate(
 
     # --- Step 3: Process new bands & day / time / stage updates for BAND events ---
     for bid in sorted(observed_live_band_ids):
-        if bid in confirmed_cancelled_band_ids:
+        active_band_events = find_active_events(bid, "BAND")
+        # Phase 08 hardening: NEVER recreate an already cancelled event from lingering old website entries!
+        if bid in confirmed_cancelled_band_ids or (not active_band_events and has_cancelled_event(bid, "BAND")):
+            is_fresh_cancel = bid in confirmed_cancelled_band_ids
             review_hints.append(
                 ReviewHint(
                     code="CANCELLED_BAND_STILL_LISTED",
-                    severity="INFO",
+                    severity="INFO" if is_fresh_cancel else "MANUAL_REVIEW",
                     message=(
-                        f"Bestätigt abgesagte Band '{resolver.canonical_name(bid)}' ({bid}) "
-                        "ist noch auf einer Übersichtsseite gelistet; Absagestatus bleibt erhalten."
+                        f"Bereits abgesagte Band '{resolver.canonical_name(bid)}' ({bid}) "
+                        "ist noch auf einer Webseiten-Übersicht gelistet; es wird kein neuer Auftritt angelegt."
                     ),
                     band_id=bid,
                 )
@@ -788,33 +916,46 @@ def run_diff_and_build_candidate(
 
         # Case A: Running order slots available for this band
         if slots:
-            for idx, slot in enumerate(slots, start=1):
-                evt = find_active_event(bid, "BAND", slot_index=idx)
-                if evt is None:
-                    evt = register_event_in_year(
+            paired, new_slots, is_ambiguous = _match_slots_safely(active_band_events, slots)
+            if is_ambiguous:
+                review_hints.append(
+                    ReviewHint(
+                        code="AMBIGUOUS_MULTI_EVENT_IDENTITY",
+                        severity="MANUAL_REVIEW",
+                        message=(
+                            f"Mehrere Auftritte für '{resolver.canonical_name(bid)}' ({bid}) "
+                            f"(Bestand: {len(active_band_events)}, Quelle: {len(slots)}) können nicht "
+                            "eindeutig ohne Positionszuordnung abgeglichen werden. Manuelle Prüfung erforderlich."
+                        ),
+                        source_url=slots[0].source.url,
                         band_id=bid,
-                        event_type="BAND",
-                        day_date=slot.day_date,
-                        start_time=slot.start_time,
-                        end_time=slot.end_time,
-                        stage=slot.stage,
-                        status="SCHEDULED" if (slot.start_time and slot.end_time) else "ANNOUNCED",
-                        source=slot.source,
-                        preferred_slot=idx,
                     )
-                    if bid not in replacement_band_ids:
-                        stable_src = record_change(
-                            category_de="Neue Band",
-                            change_type="NEW_BAND",
-                            band_id=bid,
-                            event_id=evt["eventId"],
-                            old_value=None,
-                            new_value=resolver.canonical_name(bid),
-                            source=slot.source,
-                        )
-                        evt["sources"] = [stable_src.to_schema_dict()]
-                    continue
+                )
 
+            for slot in new_slots:
+                evt = register_event_in_year(
+                    band_id=bid,
+                    event_type="BAND",
+                    day_date=slot.day_date,
+                    start_time=slot.start_time,
+                    end_time=slot.end_time,
+                    stage=slot.stage,
+                    status="SCHEDULED" if (slot.start_time and slot.end_time) else "ANNOUNCED",
+                    source=slot.source,
+                )
+                if bid not in replacement_band_ids:
+                    stable_src = record_change(
+                        category_de="Neue Band",
+                        change_type="NEW_BAND",
+                        band_id=bid,
+                        event_id=evt["eventId"],
+                        old_value=None,
+                        new_value=resolver.canonical_name(bid),
+                        source=slot.source,
+                    )
+                    evt["sources"] = [stable_src.to_schema_dict()]
+
+            for evt, slot in paired:
                 if evt["eventId"] in overrides.locked_event_ids:
                     review_hints.append(
                         ReviewHint(
@@ -886,7 +1027,22 @@ def run_diff_and_build_candidate(
             continue
 
         # Case B: No running order slot yet (NEVER fabricate times/stages!)
-        evt = find_active_event(bid, "BAND", slot_index=1)
+        if len(active_band_events) > 1:
+            review_hints.append(
+                ReviewHint(
+                    code="AMBIGUOUS_MULTI_EVENT_IDENTITY",
+                    severity="MANUAL_REVIEW",
+                    message=(
+                        f"Mehrere aktive Auftritte für '{resolver.canonical_name(bid)}' ({bid}) vorhanden; "
+                        "Tagesaufteilung wird nicht automatisch nach Listenposition zugeordnet."
+                    ),
+                    source_url=primary_source.url,
+                    band_id=bid,
+                )
+            )
+            continue
+
+        evt = active_band_events[0] if active_band_events else None
         new_day = day_info[0] if day_info else None
         if evt is None:
             evt = register_event_in_year(
@@ -971,32 +1127,65 @@ def run_diff_and_build_candidate(
             signing_slots_by_band.setdefault(bid, []).append(slot)
 
         for bid, slots in sorted(signing_slots_by_band.items()):
-            for idx, slot in enumerate(slots, start=1):
-                evt = find_active_event(bid, "SIGNING", slot_index=idx)
-                if evt is None:
-                    evt = register_event_in_year(
+            active_sig_events = find_active_events(bid, "SIGNING")
+            # Phase 08 hardening: NEVER recreate an already cancelled signing event from lingering website entries!
+            if not active_sig_events and has_cancelled_event(bid, "SIGNING"):
+                review_hints.append(
+                    ReviewHint(
+                        code="CANCELLED_SIGNING_STILL_LISTED",
+                        severity="MANUAL_REVIEW",
+                        message=(
+                            f"Bereits abgesagte Autogrammstunde für '{resolver.canonical_name(bid)}' ({bid}) "
+                            "ist noch auf der Autogrammstunden-Seite gelistet; kein neuer Termin angelegt."
+                        ),
                         band_id=bid,
-                        event_type="SIGNING",
-                        day_date=slot.day_date,
-                        start_time=slot.start_time,
-                        end_time=slot.end_time,
-                        stage=slot.stage or "Signing Area",
-                        status="SCHEDULED" if (slot.start_time and slot.end_time) else "ANNOUNCED",
-                        source=slot.source,
-                        preferred_slot=idx,
                     )
-                    stable_src = record_change(
-                        category_de="Neue oder geänderte Autogrammstunde",
-                        change_type="NEW_SIGNING",
-                        band_id=bid,
-                        event_id=evt["eventId"],
-                        old_value=None,
-                        new_value=_format_time_range(slot.start_time, slot.end_time) or slot.day_date,
-                        source=slot.source,
-                    )
-                    evt["sources"] = [stable_src.to_schema_dict()]
-                    continue
+                )
+                continue
 
+            paired_sig, new_sig_slots, sig_ambiguous = _match_slots_safely(
+                active_sig_events,
+                slots,
+                default_stage="Signing Area",
+            )
+            if sig_ambiguous:
+                review_hints.append(
+                    ReviewHint(
+                        code="AMBIGUOUS_MULTI_EVENT_IDENTITY",
+                        severity="MANUAL_REVIEW",
+                        message=(
+                            f"Mehrere Autogrammstunden für '{resolver.canonical_name(bid)}' ({bid}) "
+                            f"(Bestand: {len(active_sig_events)}, Quelle: {len(slots)}) können nicht "
+                            "eindeutig ohne Positionszuordnung abgeglichen werden. Manuelle Prüfung erforderlich."
+                        ),
+                        source_url=slots[0].source.url,
+                        band_id=bid,
+                    )
+                )
+
+            for slot in new_sig_slots:
+                evt = register_event_in_year(
+                    band_id=bid,
+                    event_type="SIGNING",
+                    day_date=slot.day_date,
+                    start_time=slot.start_time,
+                    end_time=slot.end_time,
+                    stage=slot.stage or "Signing Area",
+                    status="SCHEDULED" if (slot.start_time and slot.end_time) else "ANNOUNCED",
+                    source=slot.source,
+                )
+                stable_src = record_change(
+                    category_de="Neue oder geänderte Autogrammstunde",
+                    change_type="NEW_SIGNING",
+                    band_id=bid,
+                    event_id=evt["eventId"],
+                    old_value=None,
+                    new_value=_format_time_range(slot.start_time, slot.end_time) or slot.day_date,
+                    source=slot.source,
+                )
+                evt["sources"] = [stable_src.to_schema_dict()]
+
+            for evt, slot in paired_sig:
                 if evt["eventId"] in overrides.locked_event_ids:
                     continue
 
@@ -1178,12 +1367,17 @@ def run_diff_and_build_candidate(
     # IMPORTANT: An unpublished candidate is NOT yet published -> NEVER set publishedAt = fetched_at!
     cand_year["publishedAt"] = None
 
-    # Append new event-level changelog entries (deduplicated by changeId)
+    # Append new event-level AND festival-metadata changelog entries (deduplicated by changeId)
     existing_cids = {c["changeId"] for c in cand_changelog}
     for ch in changes:
         if ch.change_id not in existing_cids:
             cand_changelog.append(ch.to_changelog_entry())
             existing_cids.add(ch.change_id)
+    for mc in metadata_changes:
+        mc_entry = mc.to_changelog_entry()
+        if mc_entry is not None and mc_entry["changeId"] not in existing_cids:
+            cand_changelog.append(mc_entry)
+            existing_cids.add(mc_entry["changeId"])
 
     candidate_files: Dict[str, bytes] = {}
 

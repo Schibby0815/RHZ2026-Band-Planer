@@ -14,8 +14,8 @@ android {
         applicationId = "com.rhz2026bandplaner"
         minSdk = 26
         targetSdk = 37
-        versionCode = 22
-        versionName = "1.4.0-alpha.8"
+        versionCode = 23
+        versionName = "1.4.0-alpha.9"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -50,6 +50,11 @@ android {
     buildFeatures {
         compose = true
     }
+    packaging {
+        resources {
+            excludes += listOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+        }
+    }
 }
 
 tasks.withType<KotlinCompile>().configureEach {
@@ -71,6 +76,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation("org.json:json:20231013")
     implementation("com.networknt:json-schema-validator:1.0.87")
+    implementation(libs.bouncycastle.bcprov)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

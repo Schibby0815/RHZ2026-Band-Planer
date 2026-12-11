@@ -354,6 +354,21 @@ class FavoriteSaveCoordinator(
     }
 
     /**
+     * Führt eine kritische Datenoperation (z. B. atomare Online-Paketaktivierung oder Reset)
+     * exklusiv gegenüber Favoriten-Schreibvorgängen aus.
+     *
+     * Wartet zunächst auf alle zuvor eingereihten Favoriten-Commits ([awaitIdle]) und hält
+     * während [block] den [executionMutex]. Neu eintreffende Favoriten-Änderungen bleiben
+     * verlustfrei in der FIFO-Warteschlange und werden direkt im Anschluss abgearbeitet.
+     */
+    suspend fun <T> runExclusiveWithFavorites(block: suspend () -> T): T {
+        awaitIdle()
+        return executionMutex.withLock {
+            block()
+        }
+    }
+
+    /**
      * Gibt die zuletzt erfolgreich committete Sequenznummer eines Jahres zurück.
      */
     fun lastCommittedSequence(year: Int): Long = latestCommittedSeqByYear[year] ?: 0L

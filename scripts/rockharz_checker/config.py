@@ -43,7 +43,7 @@ FESTIVAL_DAY_BOUNDARY_HOUR = 6
 DEFAULT_SIGNING_DURATION_MINUTES = 30
 
 USER_AGENT = (
-    "RHZ-Band-Planer-DataChecker/1.4.0-alpha.8 "
+    "RHZ-Band-Planer-DataChecker/1.4.0-alpha.9 "
     "(+https://github.com/Schibby0815/RHZ2026-Band-Planer; polite-check)"
 )
 

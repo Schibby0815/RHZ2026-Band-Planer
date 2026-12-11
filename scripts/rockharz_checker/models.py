@@ -60,6 +60,10 @@ class ParsedCancellationProof:
     source: SourceRef
     event_type: str = "BAND"
     post_modified_gmt: Optional[str] = None
+    confirmed_day_date: Optional[str] = None
+    confirmed_start_time: Optional[str] = None
+    confirmed_end_time: Optional[str] = None
+    confirmed_stage: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -164,6 +168,31 @@ class MetadataChange:
     old_value: Optional[str]
     new_value: Optional[str]
     source: SourceRef
+
+    def to_changelog_entry(self) -> Optional[Dict[str, Any]]:
+        if self.field_name in ("startDate", "endDate"):
+            change_type = "FESTIVAL_DATE_CHANGE"
+            label = "Beginn" if self.field_name == "startDate" else "Ende"
+            old_val = f"{label}: {self.old_value}" if self.old_value else None
+            new_val = f"{label}: {self.new_value}" if self.new_value else None
+        elif self.field_name == "programStatus":
+            change_type = "PROGRAM_STATUS_CHANGE"
+            old_val = self.old_value
+            new_val = self.new_value
+        else:
+            return None
+        return {
+            "changeId": self.change_key,
+            "festivalId": self.festival_id,
+            "dataVersion": self.data_version,
+            "timestamp": self.detected_at,
+            "type": change_type,
+            "bandId": None,
+            "eventId": None,
+            "oldValue": old_val,
+            "newValue": new_val,
+            "source": self.source.to_schema_dict(),
+        }
 
     def to_report_dict(self) -> Dict[str, Any]:
         return {

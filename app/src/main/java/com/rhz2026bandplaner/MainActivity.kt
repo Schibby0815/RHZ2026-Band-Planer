@@ -62,11 +62,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Icon
 import androidx.core.content.edit
 import com.rhz2026bandplaner.data.FavoriteSaveCoordinator
 import com.rhz2026bandplaner.data.FavoriteSaveRuntime
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.data.FestivalRepositoryManager
+import com.rhz2026bandplaner.data.LocalPackageStore
+import com.rhz2026bandplaner.data.OnlineUpdateApplyOutcome
+import com.rhz2026bandplaner.data.OnlineUpdateCheckOutcome
+import com.rhz2026bandplaner.data.OnlineUpdateEnvironment
+import com.rhz2026bandplaner.data.OnlineUpdateManager
+import com.rhz2026bandplaner.data.OnlineUpdateSessionTracker
+import com.rhz2026bandplaner.data.PendingVerifiedOnlineUpdate
 import com.rhz2026bandplaner.data.ThemePreset
 import com.rhz2026bandplaner.data.ThemeSelectionMode
 import com.rhz2026bandplaner.data.ThemeSettingsManager
@@ -75,8 +85,11 @@ import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
 import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
 import com.rhz2026bandplaner.logic.reconcileAlarms
+import com.rhz2026bandplaner.ui.ArchiveTestScenarioDialog
+import com.rhz2026bandplaner.ui.ChangeHistoryScreen
 import com.rhz2026bandplaner.ui.FavoritesScreen
 import com.rhz2026bandplaner.ui.InfoDialog
+import com.rhz2026bandplaner.ui.OnlineUpdateDialog
 import com.rhz2026bandplaner.ui.RunningOrderScreen
 import com.rhz2026bandplaner.ui.ThemeEditorDialog
 import com.rhz2026bandplaner.ui.theme.LocalExtendedFestivalColors
@@ -279,14 +292,34 @@ fun RockharzApp(
         mutableStateOf(sharedPreferences.getBoolean("show_signings", true))
     }
     var showThemeEditor by remember { mutableStateOf(false) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
+    var showArchiveTestScenarioDialog by remember { mutableStateOf(false) }
     var storageErrorMessage by remember { mutableStateOf<String?>(null) }
     var alarmErrorMessage by remember { mutableStateOf<String?>(null) }
+    var onlineUpdateBannerMessage by remember { mutableStateOf<String?>(null) }
 
     var activeLoadRequestId by remember { mutableLongStateOf(0L) }
     var targetSelectedYear by rememberSaveable { mutableStateOf<Int?>(null) }
     var loadResultState by remember { mutableStateOf<FestivalRepositoryManager.LoadResult?>(null) }
     var bandsState by remember { mutableStateOf<List<FestivalBand>>(emptyList()) }
     var showConflictBanner by remember { mutableStateOf(false) }
+
+    var isCheckingOnlineUpdates by remember { mutableStateOf(false) }
+    var isApplyingOnlineUpdate by remember { mutableStateOf(false) }
+    var onlineApplyError by remember { mutableStateOf<String?>(null) }
+    var pendingOnlineUpdate by remember { mutableStateOf<PendingVerifiedOnlineUpdate?>(null) }
+    var showOnlineUpdateDialog by remember { mutableStateOf(false) }
+    val onlineSessionTracker = remember { OnlineUpdateSessionTracker() }
+    var onlineCheckJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var onlineStatusInfo by remember {
+        mutableStateOf(
+            OnlineUpdateManager.readStatusInfo(
+                context = context,
+                selectedYear = 2027,
+                currentManifest = null,
+            )
+        )
+    }
 
     val favoriteSaveCoordinator = remember(sharedPreferences) {
         FavoriteSaveRuntime.getOrCreate(
@@ -342,6 +375,70 @@ fun RockharzApp(
         }
     }
 
+    fun triggerOnlineUpdateCheck(isManual: Boolean, yearForCheck: Int) {
+        if (isApplyingOnlineUpdate) return
+        if (!isManual && isCheckingOnlineUpdates) return
+        if (isManual) {
+            onlineCheckJob?.cancel()
+        }
+        val requestId = onlineSessionTracker.beginCheck()
+        isCheckingOnlineUpdates = true
+        onlineApplyError = null
+        onlineCheckJob = coroutineScope.launch {
+            val outcome = OnlineUpdateManager.checkForUpdates(
+                context = context,
+                selectedYear = yearForCheck,
+                isManualCheck = isManual,
+            )
+            // Veraltete, parallele oder überholte Prüfresultate strikt verwerfen
+            if (!onlineSessionTracker.isCurrent(requestId) || isApplyingOnlineUpdate) {
+                return@launch
+            }
+            isCheckingOnlineUpdates = false
+            when (outcome) {
+                is OnlineUpdateCheckOutcome.UpToDate -> {
+                    onlineStatusInfo = outcome.status
+                    pendingOnlineUpdate = null
+                    showOnlineUpdateDialog = false
+                    if (isManual) {
+                        onlineUpdateBannerMessage = outcome.status.lastStatusMessage
+                            ?: "Deine Festivaldaten sind auf dem neuesten Stand."
+                    }
+                }
+                is OnlineUpdateCheckOutcome.UpdateAvailable -> {
+                    onlineStatusInfo = outcome.status
+                    pendingOnlineUpdate = outcome.pending
+                    showOnlineUpdateDialog = true
+                    onlineUpdateBannerMessage = null
+                }
+                is OnlineUpdateCheckOutcome.UpdateDeferred -> {
+                    onlineStatusInfo = outcome.status
+                    pendingOnlineUpdate = outcome.pending
+                    // Bewusst NICHT erneut anzeigen, solange derselbe Stand verschoben wurde
+                    showOnlineUpdateDialog = false
+                }
+                is OnlineUpdateCheckOutcome.Offline -> {
+                    onlineStatusInfo = outcome.status
+                    // Bei Offline-Folgeprüfung kein zuvor zwischengespeichertes Update irreführend weiter anbieten
+                    pendingOnlineUpdate = null
+                    showOnlineUpdateDialog = false
+                    if (isManual) {
+                        onlineUpdateBannerMessage = "Keine Internetverbindung – lokale Festivaldaten werden offline genutzt."
+                    }
+                }
+                is OnlineUpdateCheckOutcome.Error -> {
+                    onlineStatusInfo = outcome.status
+                    // Bei fehlgeschlagener Folgeprüfung zuvor angebotene Updates strikt verwerfen
+                    pendingOnlineUpdate = null
+                    showOnlineUpdateDialog = false
+                    if (isManual) {
+                        onlineUpdateBannerMessage = "Update-Prüfung abgelehnt: ${outcome.message}"
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         favoriteSaveCoordinator.awaitIdle()
         val res = FestivalRepositoryManager.loadFestivalData(context, targetYear = targetSelectedYear)
@@ -351,6 +448,11 @@ fun RockharzApp(
             showConflictBanner = res.hasConflicts
             targetSelectedYear = res.selectedYear
             onThemeContextUpdated(res.selectedYear, res.themes, res.selectedYearThemePresetId)
+            onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
+                context = context,
+                selectedYear = res.selectedYear,
+                currentManifest = res.manifest,
+            )
             if (!res.isArchived) {
                 withContext(Dispatchers.IO) {
                     reconcileAlarms(
@@ -361,6 +463,11 @@ fun RockharzApp(
                     )
                 }
             }
+            // Nicht-blockierende Hintergrundprüfung nach dem lokalen Start
+            triggerOnlineUpdateCheck(
+                isManual = false,
+                yearForCheck = res.selectedYear,
+            )
         } else {
             bandsState = emptyList()
         }
@@ -455,7 +562,7 @@ fun RockharzApp(
         }
     }
 
-    val tabs = listOf("Running Order", "Meine Favoriten")
+    val tabs = listOf("Running Order", "Favoriten", "Änderungen")
     val pagerState = rememberPagerState { tabs.size }
 
     var showInfoDialog by remember {
@@ -663,6 +770,13 @@ fun RockharzApp(
                                                                 newRes.themes,
                                                                 newRes.selectedYearThemePresetId,
                                                             )
+                                                            onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
+                                                                context = context,
+                                                                selectedYear = newRes.selectedYear,
+                                                                currentManifest = newRes.manifest,
+                                                                isOffline = onlineStatusInfo.isOffline,
+                                                                lastStatusMessage = onlineStatusInfo.lastStatusMessage,
+                                                            )
                                                         }
                                                     } else if (newRes is FestivalRepositoryManager.LoadResult.Error) {
                                                         storageErrorMessage = newRes.errorMessages.firstOrNull()
@@ -806,7 +920,7 @@ fun RockharzApp(
                             // 5. Hell-/Dunkel-Umschaltung (kurz) & Theme-Editor öffnen (lang)
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(44.dp)
                                     .clip(CircleShape)
                                     .semantics {
                                         contentDescription = "Hell-/Dunkelmodus umschalten, lang drücken für Theme-Editor"
@@ -818,6 +932,80 @@ fun RockharzApp(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(text = if (isDarkMode) "☀️" else "🌙", fontSize = 18.sp)
+                            }
+
+                            // 6. Menü (Online-Update-Prüfung, Änderungen, Theme-Editor, Archiv-Testmodus)
+                            Box {
+                                IconButton(onClick = { showOverflowMenu = true }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = "Menü öffnen",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showOverflowMenu,
+                                    onDismissRequest = { showOverflowMenu = false },
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "🔄 Nach Festival-Updates suchen",
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            triggerOnlineUpdateCheck(
+                                                isManual = true,
+                                                yearForCheck = selectedYear,
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "📋 Änderungen ansehen",
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            coroutineScope.launch {
+                                                pagerState.animateScrollToPage(2)
+                                            }
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "🎨 Design & Theme-Editor",
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            showThemeEditor = true
+                                        },
+                                    )
+                                    if (OnlineUpdateEnvironment.isTestSimulationEnabled) {
+                                        HorizontalDivider()
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "🧪 Testmodus: Update-Szenario",
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showArchiveTestScenarioDialog = true
+                                            },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -844,6 +1032,27 @@ fun RockharzApp(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
+                }
+            }
+
+            if (onlineUpdateBannerMessage != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = onlineUpdateBannerMessage ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { onlineUpdateBannerMessage = null }) {
+                        Text("OK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
                 }
             }
 
@@ -1014,7 +1223,13 @@ fun RockharzApp(
             ) {
                 tabs.forEachIndexed { index, title ->
                     Tab(
-                        text = { Text(title) },
+                        text = {
+                            Text(
+                                text = title,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        },
                         selected = pagerState.currentPage == index,
                         selectedContentColor = MaterialTheme.colorScheme.primary,
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1085,6 +1300,33 @@ fun RockharzApp(
                         },
                         onToggleFavorite = onToggleFavoriteAction,
                     )
+
+                    2 -> {
+                        val currentSuccessForHistory = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+                        ChangeHistoryScreen(
+                            selectedYear = currentSuccessForHistory?.selectedYear ?: 2027,
+                            selectedYearDataVersion = currentSuccessForHistory?.selectedYearDataVersion ?: 1,
+                            selectedYearPublishedAt = currentSuccessForHistory?.selectedYearPublishedAt,
+                            bandsInYear = bandsState,
+                            allBandNamesById = currentSuccessForHistory?.allBandNamesById ?: emptyMap(),
+                            activeChangelog = currentSuccessForHistory?.changeLog ?: emptyList(),
+                            pendingUpdate = pendingOnlineUpdate,
+                            statusInfo = onlineStatusInfo,
+                            isCheckingUpdates = isCheckingOnlineUpdates,
+                            onManualCheckClick = {
+                                triggerOnlineUpdateCheck(
+                                    isManual = true,
+                                    yearForCheck = currentSuccessForHistory?.selectedYear ?: 2027,
+                                )
+                            },
+                            onOpenPendingUpdateDialog = {
+                                if (pendingOnlineUpdate != null) {
+                                    showOnlineUpdateDialog = true
+                                }
+                            },
+                            onToggleFavorite = onToggleFavoriteAction,
+                        )
+                    }
                 }
             }
         }
@@ -1135,6 +1377,131 @@ fun RockharzApp(
                     }
                 },
                 onDismiss = { showThemeEditor = false },
+            )
+        }
+
+        val activePending = pendingOnlineUpdate
+        if (showOnlineUpdateDialog && !showInfoDialog && activePending != null) {
+            OnlineUpdateDialog(
+                summary = activePending.summary,
+                isApplying = isApplyingOnlineUpdate,
+                applyError = onlineApplyError,
+                onApplyNow = {
+                    if (isApplyingOnlineUpdate) return@OnlineUpdateDialog
+                    val confirmedPending = activePending
+                    val viewedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2027
+                    onlineCheckJob?.cancel()
+                    onlineSessionTracker.invalidateInFlightChecks()
+                    yearSwitchJob?.cancel()
+                    activeLoadRequestId++
+                    isCheckingOnlineUpdates = false
+                    isApplyingOnlineUpdate = true
+                    onlineApplyError = null
+                    coroutineScope.launch {
+                        val applyRes = OnlineUpdateManager.applyPendingUpdate(
+                            context = context,
+                            pending = confirmedPending,
+                            selectedYear = viewedYear,
+                            expectedConfirmedIndexSha256 = confirmedPending.confirmedPackageIndexSha256,
+                            favoriteSaveCoordinator = favoriteSaveCoordinator,
+                        )
+                        when (applyRes) {
+                            is OnlineUpdateApplyOutcome.Applied -> {
+                                // Sicherstellen, dass exakt das bestätigte Paket aktiviert wurde und
+                                // alle zwischenzeitlichen Favoriten-Commits sauber abgeschlossen sind
+                                favoriteSaveCoordinator.awaitIdle()
+                                val reloaded = FestivalRepositoryManager.loadFestivalData(
+                                    context = context,
+                                    targetYear = viewedYear,
+                                    saveSelectedYear = false,
+                                )
+                                if (reloaded is FestivalRepositoryManager.LoadResult.Success) {
+                                    loadResultState = reloaded
+                                    bandsState = reloaded.bands
+                                    showConflictBanner = reloaded.hasConflicts
+                                    onThemeContextUpdated(
+                                        reloaded.selectedYear,
+                                        reloaded.themes,
+                                        reloaded.selectedYearThemePresetId,
+                                    )
+                                }
+                                onlineStatusInfo = applyRes.status
+                                pendingOnlineUpdate = null
+                                showOnlineUpdateDialog = false
+                                onlineUpdateBannerMessage = applyRes.status.lastStatusMessage
+                                isApplyingOnlineUpdate = false
+                            }
+                            is OnlineUpdateApplyOutcome.BlockedByPhaseLock -> {
+                                onlineApplyError = applyRes.message
+                                isApplyingOnlineUpdate = false
+                            }
+                            is OnlineUpdateApplyOutcome.Failed -> {
+                                onlineApplyError = applyRes.message
+                                isApplyingOnlineUpdate = false
+                            }
+                        }
+                    }
+                },
+                onViewChanges = {
+                    showOnlineUpdateDialog = false
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(2)
+                    }
+                },
+                onLater = {
+                    OnlineUpdateManager.deferUpdate(context, activePending.summary.targetPackageSequence)
+                    showOnlineUpdateDialog = false
+                },
+            )
+        }
+
+        if (showArchiveTestScenarioDialog && OnlineUpdateEnvironment.isTestSimulationEnabled) {
+            ArchiveTestScenarioDialog(
+                scenarios = OnlineUpdateEnvironment.getAvailableTestScenarios(),
+                selectedScenarioId = OnlineUpdateEnvironment.getSelectedTestScenario(context),
+                onSelectScenario = { scenarioId ->
+                    OnlineUpdateEnvironment.setSelectedTestScenario(context, scenarioId)
+                    showArchiveTestScenarioDialog = false
+                    val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+                    triggerOnlineUpdateCheck(
+                        isManual = true,
+                        yearForCheck = currentSuccess?.selectedYear ?: 2027,
+                    )
+                },
+                onResetLocalOnlineData = {
+                    showArchiveTestScenarioDialog = false
+                    onlineCheckJob?.cancel()
+                    onlineSessionTracker.invalidateInFlightChecks()
+                    isCheckingOnlineUpdates = false
+                    val viewedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2027
+                    coroutineScope.launch {
+                        favoriteSaveCoordinator.runExclusiveWithFavorites {
+                            withContext(Dispatchers.IO) {
+                                LocalPackageStore(context).clearAllLocalPackages()
+                                OnlineUpdateManager.clearOnlineUpdateStateForTesting(context)
+                            }
+                        }
+                        val reloaded = FestivalRepositoryManager.loadFestivalData(
+                            context = context,
+                            targetYear = viewedYear,
+                            saveSelectedYear = false,
+                        )
+                        if (reloaded is FestivalRepositoryManager.LoadResult.Success) {
+                            loadResultState = reloaded
+                            bandsState = reloaded.bands
+                            onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
+                                context = context,
+                                selectedYear = reloaded.selectedYear,
+                                currentManifest = reloaded.manifest,
+                                lastStatusMessage = "Auf gebündelten Test-Basisstand (v1) zurückgesetzt.",
+                            )
+                        }
+                        pendingOnlineUpdate = null
+                        showOnlineUpdateDialog = false
+                        onlineUpdateBannerMessage = "Lokale Online-Testdaten zurückgesetzt – Favoriten & Einstellungen erhalten."
+                    }
+                },
+                onDismiss = { showArchiveTestScenarioDialog = false },
             )
         }
     }

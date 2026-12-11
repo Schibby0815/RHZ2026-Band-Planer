@@ -1,6 +1,6 @@
-# GitHub Actions, Hosting-Analyse & Sicherheitskonzept (Phase 07 / 07A / Vorbereitung Phase 08)
+# GitHub Actions, Hosting-Analyse & Sicherheitskonzept (Stand Phase 08 / 1.4.0-alpha.9)
 
-Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für den ROCKHARZ-Datenchecker, die tatsächlich geprüften Repository-Parameter und Kontingente, kostenfreie Bereitstellungsoptionen sowie das empfohlene Vertrauens- und Veröffentlichungsmodell für Phase 08.
+Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für den ROCKHARZ-Datenchecker und die vorbereitete Veröffentlichungs-/Signierpipeline, die tatsächlich geprüften Repository-Parameter und Kontingente, kostenfreie Bereitstellungsoptionen sowie das in Phase 08 implementierte Ed25519-Vertrauensmodell.
 
 ---
 
@@ -95,13 +95,13 @@ Für die sichere Online-Auslieferung in **Phase 08** ist daher ein **vollständi
 
 ### Schritt 1: Lokaler Test vor dem Push
 ```bash
-# 1. Alle Python-Unit- und Regressionstests ausführen (erwartet: 26/26 OK)
+# 1. Alle Python-Unit- und Regressionstests ausführen (erwartet: 32/32 OK)
 python -m unittest discover -s scripts/tests -p "test_*.py" -v
 
 # 2. Lokalen Dry-Run gegen offizielle ROCKHARZ-Quellen testen
 python scripts/check_rockharz_data.py --output-dir build/rockharz-checker-dryrun --dry-run
 
-# 3. Reproduzierbares Änderungs-Beispiel testen
+# 3. Reproduzierbares Änderungs-Beispiel testen (inkl. veröffentlichter Baseline)
 python scripts/check_rockharz_data.py \
   --fixture-dir scripts/tests/fixtures/sample_change_scenario \
   --output-dir build/rockharz-checker-sample \
@@ -110,25 +110,32 @@ python scripts/check_rockharz_data.py \
 ```
 
 ### Schritt 2: Voraussetzung für manuellen Start (`workflow_dispatch`) und Zeitplan (`schedule`)
-1. **Wichtig:** Bei GitHub benötigen **sowohl** `workflow_dispatch` **als auch** `schedule` (`cron: "17 * * * *"`), dass `.github/workflows/rockharz-data-check.yml` (zusammen mit `scripts/`) auf dem **Standardbranch (`master`)** vorhanden ist.
+1. **Wichtig:** Bei GitHub benötigen **sowohl** `workflow_dispatch` **als auch** `schedule` (`cron: "17 * * * *"`), dass `.github/workflows/rockharz-data-check.yml` und `.github/workflows/rockharz-data-publish.yml` (zusammen mit `scripts/`) auf dem **Standardbranch (`master`)** vorhanden sind.
 2. Erst nach dem späteren Merge in `master` im Repository `Schibby0815/RHZ2026-Band-Planer` den Reiter **Actions** öffnen.
 3. Links den Workflow **„ROCKHARZ Data Checker (Dry-Run)“** auswählen und prüfen, ob er aktiviert ist (*Enable workflow*, falls pausiert).
 4. Für einen manuellen Testlauf auf **Run workflow** klicken, optional den Branch und das Zieljahr (z. B. `2027`, oder leer für automatische Erkennung) wählen und starten.
 5. Ergebnis im **Job Summary** prüfen und bei Bedarf das Artefakt `rockharz-checker-report-<run_id>` (Aufbewahrung 7 Tage) herunterladen.
-6. Es sind für Phase 07/07A **keine** Secrets, keine erweiterten Token-Rechte und keine kostenpflichtigen Dienste erforderlich.
 
-### Schritt 3: Spätere Einrichtung von GitHub Pages & Signierung (erst in Phase 08)
-1. Ed25519-Schlüsselpaar lokal erzeugen; öffentlichen Schlüssel in der App hinterlegen; privaten Schlüssel als geschütztes GitHub Environment Secret (`data-publish`) speichern.
-2. In **Settings → Pages** als Quelle **GitHub Actions** aktivieren (kostenfrei im öffentlichen Repository).
-3. Separaten, freigabegeschützten Veröffentlichungs-Workflow ergänzen, der `publishedAt` setzt, `package_index.json` über alle Paketdateien erstellt und Ed25519-signiert sowie persistente Lauf-Metadaten fortschreibt.
+### Schritt 3: Vorbereitete Veröffentlichungs- & Signierpipeline (`.github/workflows/rockharz-data-publish.yml` & `scripts/publish_rockharz_package.py`)
+*(Technisch vorbereitet in Phase 08; **bewusst noch nicht aktiviert**, keine Produktionsschlüssel erzeugt, kein GitHub Pages eingeschaltet, keine Veröffentlichung erfolgt.)*
+
+1. **Veröffentlichungsskript (`scripts/publish_rockharz_package.py`):**
+   - Lädt ausschließlich einen vollständig validierten Kandidaten, prüft ihn gegen die zuletzt veröffentlichte Baseline (`published/` + `publish_state.json`), setzt erst bei Freigabe `publishedAt`, erstellt den kanonischen `package_index.json` über **alle** Paketdateien und signiert ihn per Standard-Ed25519 (`package_index.json.sig`).
+   - Trennt strikt zwischen unveröffentlichten Kandidaten/Prüfberichten (`candidate_package/`, `change_report.*`) und veröffentlichten, signierten Datenpaketen (`published/`).
+   - Unterstützt Schlüsselrotation über `keyId` (`ACTIVE` → `VERIFY_ONLY` → `REVOKED`).
+2. **Vorbereiteter GitHub-Actions-Workflow (`.github/workflows/rockharz-data-publish.yml`):**
+   - Ausschließlich manuell auslösbar (`workflow_dispatch`), abgesichert über `environment: data-publish` (manuelle Freigabe/Reviewer erforderlich) und SHA-gepinnte Actions (`persist-credentials: false`).
+   - Liest den privaten Ed25519-Signierschlüssel ausschließlich zur Laufzeit aus dem geschützten Environment-Secret `RHZ_DATA_SIGNING_PRIVATE_KEY_PEM` (falls nicht gesetzt: sicherer Abbruch im Dry-Run-Vorbereitungsmodus).
+   - Übergibt das signierte Paket erst nach späterer Aktivierung von **Settings → Pages (Source: GitHub Actions)** und Freischaltung nach Phase 09 (Alarm-Nachführung) produktiv an die App.
 
 ---
 
-## 6. Verbleibende technische Einschränkungen (transparent dokumentiert)
+## 6. Verbleibende technische Einschränkungen & offene Beta-Freigabeprüfungen (transparent dokumentiert)
 
-- **Zustandslose GitHub-Actions-Läufe in Phase 07/07A:** Da der vorbereitete Dry-Run-Workflow bewusst nur `permissions: contents: read` besitzt und keinerlei persistente Zustandsdatei zurückschreibt, startet jeder einzelne GitHub-Actions-Lauf zustandslos gegen die im Repository eingecheckte Baseline. Die Trennung von `lastCheck`, `lastSuccessfulCheck`, `lastDataChange` (inkl. stabiler Beibehaltung des ursprünglichen `detectedAt` bei wiederholt erkannten unveröffentlichten Änderungen) und `lastPublication` greift daher lokal mit `--state-file` vollständig, auf GitHub Actions jedoch erst nach Einführung einer persistenten Zustandsfortschreibung in **Phase 08**.
-- **Workflow erst nach Merge in `master` aktiv:** Solange `.github/workflows/rockharz-data-check.yml` nur auf `feature/festival-years-dynamic-data` liegt, stehen weder `schedule` noch `workflow_dispatch` auf GitHub zur Verfügung.
-- **Kein automatischer Commit / keine automatische Veröffentlichung:** Phase 07/07A arbeitet strikt im Dry-Run- und Kandidaten-Modus (`publishedAt: null`).
-- **Keine Online-Update-Funktion in der Android-App:** Die App liest weiterhin ausschließlich das gebündelte Offline-Datenpaket (`app/src/main/assets/`); Online-Abruf, Signaturprüfung und Änderungs-UI folgen in Phase 08.
+- **Produktive Online-Aktivierung bis Phase 09 gesperrt:** Die Android-App enthält den vollständigen Verifikations-, Staging-, Security-Floor-, Rückfall- und Änderungsstack (inkl. Phase-08A-Absicherung), hält `OnlineUpdateEnvironment.isOnlineActivationAllowed` in `debug` und `release` jedoch bewusst auf `false`, bis Phase 09 die sichere Alarm-Nachführung bei Zeitverschiebungen/Absagen umgesetzt hat. Der vollständige End-to-End-Ablauf wurde in Phase 08/08A über den strikt isolierten Testmodus in `RHZ Archiv-Test` (`archiveTest`) nachgewiesen und vom Nutzer in allen 10 manuellen Abnahmetests bestätigt.
+- **Offene Beta-Freigabeprüfung – Python 3.12 (reale Laufzeit):** Auf der lokalen Windows-Entwicklungsumgebung ist ausschließlich Python `3.15.2` installiert (kein lokales Python-`3.12`-Binary vorhanden; keine ungenehmigten Systeminstallationen vorgenommen). Alle **32/32 Python-Tests** wurden auf Python `3.15.2` bestanden; zusätzlich prüft `test_27_python_312_compatibility_audit` automatisiert die Python-3.12-AST-Grammatik und Standardbibliotheks-Kompatibilität sämtlicher `.py`-Dateien. Die reale Ausführung unter Python `3.12` (z. B. über GitHub Actions oder eine lokale Python-3.12-Umgebung) bleibt ausdrücklich als offene Beta-Freigabeprüfung dokumentiert.
+- **Offene Beta-Freigabeprüfung – Android API 26 (Ed25519 & lokale Paketaktivierung):** Lokal ist ausschließlich das AVD `Pixel_10` (`android-37.0` / API 37) installiert (kein Android-API-26-System-Image heruntergeladen). Auf API 37 wurden alle **18/18 Android-Instrumentierungstests** (inkl. Ed25519 über BouncyCastle `bcprov-jdk18on` und kompletter lokaler Paketaktivierung/Security-Floor-Logik) bestanden. Ein dedizierter Lauf auf einem Android-API-26-Emulator oder -Gerät bleibt ausdrücklich als offene Beta-Freigabeprüfung dokumentiert.
+- **Noch keine GitHub-Pages-Aktivierung & keine Produktionsschlüssel:** GitHub Pages bleibt deaktiviert (`has_pages: false`), es existieren keine privaten Produktionsschlüssel im Repository oder in der App, und `master` sowie historische Tags bleiben unberührt.
+- **Workflows erst nach Merge in `master` aktiv:** Solange `.github/workflows/rockharz-data-check.yml` und `.github/workflows/rockharz-data-publish.yml` nur auf `feature/festival-years-dynamic-data` liegen, stehen `schedule` und `workflow_dispatch` auf GitHub noch nicht zur Verfügung.
 - **Abhängigkeit von der HTML-Struktur in `content.rendered`:** Obwohl die offizielle WP REST API v2 genutzt wird, stecken Bandliste, Tagesaufteilung, Autogrammstunden und Absagen als HTML/Prosa im Feld `content.rendered`. Bei grundlegenden Redesigns der Webseite greifen die Sicherheitsprüfungen (Abbruch ohne Überschreiben der Baseline, Entfernen alter Kandidaten), und die Parser müssen nachgezogen werden.
 - **GitHub-60-Tage-Inaktivität:** Ohne Commits auf `master` innerhalb von 60 Tagen pausiert GitHub geplante Cron-Workflows automatisch.

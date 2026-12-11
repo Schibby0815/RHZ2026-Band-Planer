@@ -275,7 +275,9 @@ enum class ChangeType {
     TIME_SHIFT,
     STAGE_SHIFT,
     NEW_SIGNING,
-    CANCELLED_SIGNING
+    CANCELLED_SIGNING,
+    FESTIVAL_DATE_CHANGE,
+    PROGRAM_STATUS_CHANGE
 }
 
 data class ChangeLogEntry(

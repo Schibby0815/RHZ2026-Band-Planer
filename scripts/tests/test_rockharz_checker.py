@@ -1288,6 +1288,544 @@ class RockharzDataCheckerTest(unittest.TestCase):
                 elif isinstance(node, ast.ImportFrom) and node.module:
                     self.assertNotIn(node.module, py313_plus_modules, f"{py_file}: {node.module}")
 
+    # 28. Phase 08: Ersatzband erbt NIEMALS ungeprüft Tag/Uhrzeit/Bühne der abgesagten Band
+    def test_28_replacement_band_never_inherits_cancelled_slot_unless_confirmed(self) -> None:
+        # Prepare baseline where Gutalax has a full confirmed slot (day + startTime + endTime + stage)
+        slot_baseline = self.tmp_root / "slot_baseline"
+        shutil.copytree(self.baseline_dir, slot_baseline)
+        y2027_p = slot_baseline / "json" / "festival_2027.json"
+        y2027 = json.loads(y2027_p.read_text(encoding="utf-8"))
+        for evt in y2027["events"]:
+            if evt["bandId"] == "band_gutalax":
+                evt["dayDate"] = "2027-07-07"
+                evt["startTime"] = "2027-07-07T16:00"
+                evt["endTime"] = "2027-07-07T16:45"
+                evt["stage"] = "Rock Stage"
+                evt["status"] = "SCHEDULED"
+        y_bytes = (json.dumps(y2027, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        y2027_p.write_bytes(y_bytes)
+        man_p = slot_baseline / "manifest.json"
+        man = json.loads(man_p.read_text(encoding="utf-8"))
+        for yr in man["years"]:
+            if yr["year"] == 2027:
+                yr["checksumSha256"] = hashlib.sha256(y_bytes).hexdigest()
+        man_p.write_text(json.dumps(man, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        # Gutalax cancelled, Sodom named as replacement in post ONLY (NO day/slot in daily split or running order!)
+        names = [n for n in self.all_2027_names if n != "Gutalax"] + ["Sodom"]
+        days = {k: [n for n in v if n != "Gutalax"] for k, v in self.days_2027.items()}
+        cancel_post = {
+            "id": 98001,
+            "slug": "absage-gutalax-ersatz-sodom-2027",
+            "link": "https://www.rockharz-festival.com/absage-gutalax-ersatz-sodom-2027",
+            "date_gmt": "2027-03-10T10:00:00",
+            "modified_gmt": "2027-03-10T10:00:00",
+            "title": {"rendered": "ROCKHARZ 2027: Line-up Update"},
+            "content": {
+                "rendered": (
+                    "<p>Leider mussten Gutalax ihren Auftritt auf dem ROCKHARZ 2027 absagen.</p>"
+                    "<p>Als Ersatz freuen wir uns, Sodom für das ROCKHARZ 2027 ankündigen zu dürfen! "
+                    "Der genaue Spieltag und die Spielzeit folgen später.</p>"
+                )
+            },
+        }
+        ro_html = (
+            "<html><body><h1>Running Order ROCKHARZ 2027</h1>"
+            "<h2>Mittwoch, 07.07.2027</h2>"
+            "<table><tr><td>16:00 - 16:45</td><td>Rock Stage</td><td>Arch Enemy</td></tr></table>"
+            "</body></html>"
+        )
+        ro_page = [
+            {
+                "id": 99010,
+                "slug": "running-order-2027",
+                "link": "https://www.rockharz-festival.com/running-order-2027",
+                "modified_gmt": "2027-03-10T10:00:00",
+                "title": {"rendered": "Running Order 2027"},
+                "content": {"rendered": ro_html},
+            }
+        ]
+        fix_dir = write_fixture_set(
+            self.tmp_root / "fix_repl_no_inherit",
+            bands_html=build_bands_page_html(names, year=2027),
+            posts=[cancel_post, self._make_daily_split_post(days)],
+            running_order_pages=ro_page,
+        )
+        res = execute_check(
+            baseline_dir=slot_baseline,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_repl_no_inherit",
+            fixture_dir=fix_dir,
+            now_iso="2027-03-11T10:17:00Z",
+        )
+        self.assertEqual(res.exit_code, 0)
+        self.assertIsNotNone(res.candidate_dir)
+
+        cand_y = json.loads((res.candidate_dir / "json" / "festival_2027.json").read_text(encoding="utf-8"))
+        gutalax_evts = [e for e in cand_y["events"] if e["bandId"] == "band_gutalax"]
+        sodom_evts = [e for e in cand_y["events"] if e["bandId"] == "band_sodom"]
+        self.assertEqual(len(gutalax_evts), 1)
+        self.assertEqual(gutalax_evts[0]["status"], "CANCELLED")
+        self.assertEqual(len(sodom_evts), 1)
+        self.assertEqual(gutalax_evts[0]["replacedEventId"], sodom_evts[0]["eventId"])
+
+        # CRITICAL: Sodom must NOT inherit Gutalax's day/start/end/stage!
+        self.assertEqual(sodom_evts[0]["status"], "ANNOUNCED")
+        self.assertIsNone(sodom_evts[0]["dayDate"])
+        self.assertIsNone(sodom_evts[0]["startTime"])
+        self.assertIsNone(sodom_evts[0]["endTime"])
+        self.assertIsNone(sodom_evts[0]["stage"])
+
+        hint_codes = {h["code"] for h in res.report_payload["reviewHints"]}
+        self.assertIn("REPLACEMENT_SLOT_UNCONFIRMED", hint_codes)
+
+    # 29. Phase 08: Bereits abgesagte Events werden durch alte Webseiten-Reste NICHT neu angelegt
+    def test_29_cancelled_events_not_recreated_from_lingering_old_website_entries(self) -> None:
+        cancelled_baseline = self.tmp_root / "cancelled_baseline"
+        shutil.copytree(self.baseline_dir, cancelled_baseline)
+
+        y2027_p = cancelled_baseline / "json" / "festival_2027.json"
+        y2027 = json.loads(y2027_p.read_text(encoding="utf-8"))
+        reg_p = cancelled_baseline / "id_registry.json"
+        reg = json.loads(reg_p.read_text(encoding="utf-8"))
+
+        # Mark Gutalax BAND event as already CANCELLED and add a CANCELLED SIGNING event for Gutalax
+        for evt in y2027["events"]:
+            if evt["bandId"] == "band_gutalax":
+                evt["status"] = "CANCELLED"
+        cancelled_signing_id = "evt_rhz2027_signing_band_gutalax_1"
+        y2027["events"].append(
+            {
+                "eventId": cancelled_signing_id,
+                "festivalId": "rhz-2027",
+                "bandId": "band_gutalax",
+                "type": "SIGNING",
+                "dayDate": "2027-07-07",
+                "startTime": "2027-07-07T14:00",
+                "endTime": "2027-07-07T14:30",
+                "stage": "Autogrammzelt",
+                "status": "CANCELLED",
+                "replacedEventId": None,
+                "sources": [],
+            }
+        )
+        y2027["eventIds"].append(cancelled_signing_id)
+        reg["events"].append(
+            {
+                "eventId": cancelled_signing_id,
+                "festivalId": "rhz-2027",
+                "bandId": "band_gutalax",
+                "type": "SIGNING",
+                "slotIndex": 1,
+            }
+        )
+
+        y_bytes = (json.dumps(y2027, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        y2027_p.write_bytes(y_bytes)
+        reg_p.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        man_p = cancelled_baseline / "manifest.json"
+        man = json.loads(man_p.read_text(encoding="utf-8"))
+        for yr in man["years"]:
+            if yr["year"] == 2027:
+                yr["checksumSha256"] = hashlib.sha256(y_bytes).hexdigest()
+        man_p.write_text(json.dumps(man, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        # Subsequent run: Gutalax is STILL listed on website & signing page (stale HTML), NO new post!
+        signing_html = (
+            "<html><body><h1>Autogrammstunden ROCKHARZ 2027</h1>"
+            "<h2>Mittwoch, 07.07.2027</h2>"
+            "<p>14:00 - 14:30 Gutalax</p>"
+            "</body></html>"
+        )
+        fix_dir = write_fixture_set(
+            self.tmp_root / "fix_lingering_cancelled",
+            bands_html=build_bands_page_html(self.all_2027_names, year=2027),
+            posts=[self._make_daily_split_post(self.days_2027)],
+            signings_html=signing_html,
+        )
+        res = execute_check(
+            baseline_dir=cancelled_baseline,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_lingering_cancelled",
+            fixture_dir=fix_dir,
+            now_iso="2027-03-15T10:17:00Z",
+        )
+        self.assertEqual(res.exit_code, 0)
+        self.assertEqual(res.status.last_result, "NO_CHANGES")
+        self.assertEqual(res.report_payload["changesCount"], 0)
+        self.assertIsNone(res.candidate_dir)
+        codes = {h["code"] for h in res.report_payload["reviewHints"]}
+        self.assertIn("CANCELLED_BAND_STILL_LISTED", codes)
+        self.assertIn("CANCELLED_SIGNING_STILL_LISTED", codes)
+
+    # 30. Phase 08: Mehrfachauftritte derselben Band NICHT über Listenposition zuordnen
+    def test_30_multiple_appearances_same_band_never_matched_by_list_position(self) -> None:
+        multi_baseline = self.tmp_root / "multi_baseline"
+        shutil.copytree(self.baseline_dir, multi_baseline)
+
+        y2027_p = multi_baseline / "json" / "festival_2027.json"
+        y2027 = json.loads(y2027_p.read_text(encoding="utf-8"))
+        reg_p = multi_baseline / "id_registry.json"
+        reg = json.loads(reg_p.read_text(encoding="utf-8"))
+
+        # Give Arch Enemy TWO distinct BAND events (Mittwoch & Freitag)
+        for evt in y2027["events"]:
+            if evt["bandId"] == "band_arch_enemy":
+                evt["dayDate"] = "2027-07-07"
+                evt["startTime"] = "2027-07-07T20:00"
+                evt["endTime"] = "2027-07-07T21:00"
+                evt["stage"] = "Dark Stage"
+                evt["status"] = "SCHEDULED"
+
+        second_evt_id = "evt_rhz2027_band_band_arch_enemy_2"
+        y2027["events"].append(
+            {
+                "eventId": second_evt_id,
+                "festivalId": "rhz-2027",
+                "bandId": "band_arch_enemy",
+                "type": "BAND",
+                "dayDate": "2027-07-09",
+                "startTime": "2027-07-09T22:00",
+                "endTime": "2027-07-09T23:00",
+                "stage": "Rock Stage",
+                "status": "SCHEDULED",
+                "replacedEventId": None,
+                "sources": [],
+            }
+        )
+        y2027["eventIds"].append(second_evt_id)
+        reg["events"].append(
+            {
+                "eventId": second_evt_id,
+                "festivalId": "rhz-2027",
+                "bandId": "band_arch_enemy",
+                "type": "BAND",
+                "slotIndex": 2,
+            }
+        )
+
+        y_bytes = (json.dumps(y2027, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        y2027_p.write_bytes(y_bytes)
+        reg_p.write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        man_p = multi_baseline / "manifest.json"
+        man = json.loads(man_p.read_text(encoding="utf-8"))
+        for yr in man["years"]:
+            if yr["year"] == 2027:
+                yr["checksumSha256"] = hashlib.sha256(y_bytes).hexdigest()
+        man_p.write_text(json.dumps(man, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        # Subcase A: Same two slots listed in REVERSED order on Running Order -> exact match, 0 changes!
+        ro_reversed = (
+            "<html><body><h1>Running Order ROCKHARZ 2027</h1>"
+            "<h2>Freitag, 09.07.2027</h2>"
+            "<table><tr><td>22:00 - 23:00</td><td>Rock Stage</td><td>Arch Enemy</td></tr></table>"
+            "<h2>Mittwoch, 07.07.2027</h2>"
+            "<table><tr><td>20:00 - 21:00</td><td>Dark Stage</td><td>Arch Enemy</td></tr></table>"
+            "</body></html>"
+        )
+        fix_rev = write_fixture_set(
+            self.tmp_root / "fix_multi_reversed",
+            bands_html=build_bands_page_html(self.all_2027_names, year=2027),
+            posts=[self._make_daily_split_post(self.days_2027)],
+            running_order_pages=[
+                {
+                    "id": 99011,
+                    "slug": "running-order-2027",
+                    "link": "https://www.rockharz-festival.com/running-order-2027",
+                    "modified_gmt": "2027-03-20T10:00:00",
+                    "title": {"rendered": "Running Order 2027"},
+                    "content": {"rendered": ro_reversed},
+                }
+            ],
+        )
+        r_rev = execute_check(
+            baseline_dir=multi_baseline,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_multi_reversed",
+            fixture_dir=fix_rev,
+            now_iso="2027-03-20T10:17:00Z",
+        )
+        self.assertEqual(r_rev.exit_code, 0)
+        self.assertEqual(r_rev.status.last_result, "NO_CHANGES")
+        self.assertEqual(r_rev.report_payload["changesCount"], 0)
+
+        # Subcase B: Both slots changed simultaneously -> ambiguous identity -> MANUAL_REVIEW, NO positional auto-match!
+        ro_ambiguous = (
+            "<html><body><h1>Running Order ROCKHARZ 2027</h1>"
+            "<h2>Donnerstag, 08.07.2027</h2>"
+            "<table><tr><td>19:30 - 20:30</td><td>Dark Stage</td><td>Arch Enemy</td></tr></table>"
+            "<h2>Samstag, 10.07.2027</h2>"
+            "<table><tr><td>21:15 - 22:15</td><td>Rock Stage</td><td>Arch Enemy</td></tr></table>"
+            "</body></html>"
+        )
+        fix_amb = write_fixture_set(
+            self.tmp_root / "fix_multi_ambiguous",
+            bands_html=build_bands_page_html(self.all_2027_names, year=2027),
+            posts=[self._make_daily_split_post(self.days_2027)],
+            running_order_pages=[
+                {
+                    "id": 99012,
+                    "slug": "running-order-2027",
+                    "link": "https://www.rockharz-festival.com/running-order-2027",
+                    "modified_gmt": "2027-03-20T11:00:00",
+                    "title": {"rendered": "Running Order 2027"},
+                    "content": {"rendered": ro_ambiguous},
+                }
+            ],
+        )
+        r_amb = execute_check(
+            baseline_dir=multi_baseline,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_multi_ambiguous",
+            fixture_dir=fix_amb,
+            now_iso="2027-03-20T11:17:00Z",
+        )
+        self.assertEqual(r_amb.exit_code, 0)
+        self.assertEqual(r_amb.status.last_result, "NO_CHANGES")
+        self.assertEqual(r_amb.report_payload["changesCount"], 0)
+        codes = {h["code"] for h in r_amb.report_payload["reviewHints"]}
+        self.assertIn("AMBIGUOUS_MULTI_EVENT_IDENTITY", codes)
+
+    # 31. Phase 08: Festivaldaten- & Programmstatus-Änderungen werden im Changelog erfasst
+    def test_31_metadata_changes_recorded_in_changelog(self) -> None:
+        meta_baseline = self.tmp_root / "meta_cl_baseline"
+        shutil.copytree(self.baseline_dir, meta_baseline)
+        y2027_p = meta_baseline / "json" / "festival_2027.json"
+        y2027 = json.loads(y2027_p.read_text(encoding="utf-8"))
+        y2027["startDate"] = "2027-07-06"
+        y2027["programStatus"] = "ANNOUNCED"
+        y_bytes = (json.dumps(y2027, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        y2027_p.write_bytes(y_bytes)
+        man_p = meta_baseline / "manifest.json"
+        man = json.loads(man_p.read_text(encoding="utf-8"))
+        for yr in man["years"]:
+            if yr["year"] == 2027:
+                yr["checksumSha256"] = hashlib.sha256(y_bytes).hexdigest()
+        man_p.write_text(json.dumps(man, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        fix_dir = write_fixture_set(
+            self.tmp_root / "fix_meta_cl",
+            bands_html=build_bands_page_html(self.all_2027_names, year=2027),
+            posts=[self._make_daily_split_post(self.days_2027)],
+        )
+        res = execute_check(
+            baseline_dir=meta_baseline,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_meta_cl",
+            fixture_dir=fix_dir,
+            now_iso="2027-01-22T10:17:00Z",
+        )
+        self.assertEqual(res.exit_code, 0)
+        self.assertIsNotNone(res.candidate_dir)
+        cl = json.loads((res.candidate_dir / "changelog.json").read_text(encoding="utf-8"))
+        types = {c["type"] for c in cl}
+        self.assertIn("FESTIVAL_DATE_CHANGE", types)
+        self.assertIn("PROGRAM_STATUS_CHANGE", types)
+
+    # 32. Phase 08: Ed25519-Signierung, Verifikation, Manipulations-, Schlüsselrotations- & Downgrade-Schutz
+    def test_32_ed25519_package_index_signing_verification_and_security_guards(self) -> None:
+        import base64
+        from rockharz_checker.signing import (
+            TrustedKeyEntry,
+            generate_ed25519_keypair,
+            sign_and_publish_package,
+            verify_signed_package,
+        )
+
+        priv1, pub1 = generate_ed25519_keypair()
+        priv2, pub2 = generate_ed25519_keypair()
+        pub1_b64 = base64.b64encode(pub1).decode("ascii")
+        pub2_b64 = base64.b64encode(pub2).decode("ascii")
+
+        # Produce a valid candidate first
+        names = list(self.all_2027_names) + ["Blind Guardian"]
+        days = {k: list(v) for k, v in self.days_2027.items()}
+        days["Samstag, 10. Juli 2027"].append("Blind Guardian")
+        fix_dir = write_fixture_set(
+            self.tmp_root / "fix_sign_v2",
+            bands_html=build_bands_page_html(names, year=2027),
+            posts=[self._make_daily_split_post(days)],
+        )
+        chk = execute_check(
+            baseline_dir=self.baseline_dir,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_sign_chk",
+            fixture_dir=fix_dir,
+            now_iso="2027-04-01T10:17:00Z",
+        )
+        self.assertEqual(chk.exit_code, 0)
+        self.assertIsNotNone(chk.candidate_dir)
+
+        pub_dir = self.tmp_root / "published_v2"
+        pub_state = self.tmp_root / "publish_state.json"
+        pub_res = sign_and_publish_package(
+            candidate_dir=chk.candidate_dir,
+            output_published_dir=pub_dir,
+            schema_dir=self.schema_dir,
+            private_key_pem=priv1,
+            key_id="rhz-test-ed25519-v1",
+            channel="archive_test",
+            package_sequence=2,
+            published_at="2027-04-01T12:00:00Z",
+            previous_published_dir=self.baseline_dir,
+            target_year=2027,
+            publish_state_file=pub_state,
+        )
+        self.assertEqual(pub_res.package_sequence, 2)
+        self.assertTrue((pub_dir / "package_index.json").is_file())
+        self.assertTrue((pub_dir / "package_index.json.sig").is_file())
+        self.assertTrue(pub_state.is_file())
+        # Verify NO reports leaked into published dir
+        self.assertFalse((pub_dir / "change_report.json").exists())
+        self.assertFalse((pub_dir / "change_report.md").exists())
+
+        # Valid verification with ACTIVE key
+        key_v1_active = TrustedKeyEntry("rhz-test-ed25519-v1", pub1_b64, "archive_test", "ACTIVE")
+        key_v2_active = TrustedKeyEntry("rhz-test-ed25519-v2", pub2_b64, "archive_test", "ACTIVE")
+        v_ok = verify_signed_package(
+            pub_dir, self.schema_dir, [key_v1_active, key_v2_active], "archive_test", min_package_sequence=2
+        )
+        self.assertTrue(v_ok.is_valid, f"Expected valid signature, got: {v_ok.errors}")
+
+        # Key rotation: v1 demoted to VERIFY_ONLY still verifies v2 package
+        key_v1_verify_only = TrustedKeyEntry("rhz-test-ed25519-v1", pub1_b64, "archive_test", "VERIFY_ONLY")
+        v_rot = verify_signed_package(
+            pub_dir, self.schema_dir, [key_v1_verify_only, key_v2_active], "archive_test", min_package_sequence=2
+        )
+        self.assertTrue(v_rot.is_valid, f"VERIFY_ONLY key should still verify: {v_rot.errors}")
+
+        # Revoked key MUST be rejected
+        key_v1_revoked = TrustedKeyEntry("rhz-test-ed25519-v1", pub1_b64, "archive_test", "REVOKED")
+        v_rev = verify_signed_package(
+            pub_dir, self.schema_dir, [key_v1_revoked, key_v2_active], "archive_test", min_package_sequence=2
+        )
+        self.assertFalse(v_rev.is_valid)
+        self.assertTrue(any("widerrufen" in e for e in v_rev.errors))
+
+        # Unknown key MUST be rejected
+        v_unk = verify_signed_package(
+            pub_dir, self.schema_dir, [key_v2_active], "archive_test", min_package_sequence=2
+        )
+        self.assertFalse(v_unk.is_valid)
+        self.assertTrue(any("Unbekannter Signaturschlüssel" in e for e in v_unk.errors))
+
+        # Wrong channel MUST be rejected
+        v_chan = verify_signed_package(
+            pub_dir,
+            self.schema_dir,
+            [TrustedKeyEntry("rhz-test-ed25519-v1", pub1_b64, "production", "ACTIVE")],
+            "production",
+            min_package_sequence=1,
+        )
+        self.assertFalse(v_chan.is_valid)
+
+        # Version downgrade MUST be rejected
+        v_down = verify_signed_package(
+            pub_dir, self.schema_dir, [key_v1_active], "archive_test", min_package_sequence=3
+        )
+        self.assertFalse(v_down.is_valid)
+        self.assertTrue(any("Versionsrückschritt" in e for e in v_down.errors))
+
+        # Tampered bands.json MUST be rejected
+        tampered_dir = self.tmp_root / "tampered_file_pkg"
+        shutil.copytree(pub_dir, tampered_dir)
+        b_path = tampered_dir / "bands.json"
+        b_path.write_text(b_path.read_text(encoding="utf-8") + " ", encoding="utf-8")
+        v_tamp = verify_signed_package(
+            tampered_dir, self.schema_dir, [key_v1_active], "archive_test", min_package_sequence=1
+        )
+        self.assertFalse(v_tamp.is_valid)
+
+        # Corrupted signature MUST be rejected
+        bad_sig_dir = self.tmp_root / "bad_sig_pkg"
+        shutil.copytree(pub_dir, bad_sig_dir)
+        raw_sig = bytearray(base64.b64decode((bad_sig_dir / "package_index.json.sig").read_text().strip()))
+        raw_sig[0] ^= 0xFF
+        (bad_sig_dir / "package_index.json.sig").write_text(
+            base64.b64encode(bytes(raw_sig)).decode("ascii") + "\n", encoding="ascii"
+        )
+        v_sig = verify_signed_package(
+            bad_sig_dir, self.schema_dir, [key_v1_active], "archive_test", min_package_sequence=1
+        )
+        self.assertFalse(v_sig.is_valid)
+
+        # Duplicate JSON key MUST be rejected
+        dup_dir = self.tmp_root / "dup_json_pkg"
+        shutil.copytree(pub_dir, dup_dir)
+        idx_text = (dup_dir / "package_index.json").read_text(encoding="utf-8")
+        idx_dup = idx_text.replace('"schemaVersion": 1,', '"schemaVersion": 1,\n  "schemaVersion": 1,', 1)
+        (dup_dir / "package_index.json").write_text(idx_dup, encoding="utf-8")
+        v_dup = verify_signed_package(
+            dup_dir, self.schema_dir, [key_v1_active], "archive_test", min_package_sequence=1
+        )
+        self.assertFalse(v_dup.is_valid)
+        self.assertTrue(any("Doppelter JSON-Schlüssel" in e for e in v_dup.errors))
+
+    # 33. Phase 08: Fortschreibung gegen letzten veröffentlichten Stand statt dauerhaft gegen gebündelte Assets
+    def test_33_checker_diffs_against_last_published_baseline_not_bundled_assets(self) -> None:
+        from rockharz_checker.signing import generate_ed25519_keypair, sign_and_publish_package
+
+        priv, _ = generate_ed25519_keypair()
+
+        # Step 1: Produce and publish v2 with Blind Guardian
+        names = list(self.all_2027_names) + ["Blind Guardian"]
+        days = {k: list(v) for k, v in self.days_2027.items()}
+        days["Samstag, 10. Juli 2027"].append("Blind Guardian")
+        fix_v2 = write_fixture_set(
+            self.tmp_root / "fix_pub_v2",
+            bands_html=build_bands_page_html(names, year=2027),
+            posts=[self._make_daily_split_post(days)],
+        )
+        r1 = execute_check(
+            baseline_dir=self.baseline_dir,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_pub_1",
+            fixture_dir=fix_v2,
+            now_iso="2027-04-05T10:17:00Z",
+        )
+        self.assertEqual(r1.exit_code, 0)
+        self.assertIsNotNone(r1.candidate_dir)
+
+        published_v2_dir = self.tmp_root / "published_state_v2"
+        sign_and_publish_package(
+            candidate_dir=r1.candidate_dir,
+            output_published_dir=published_v2_dir,
+            schema_dir=self.schema_dir,
+            private_key_pem=priv,
+            key_id="rhz-test-ed25519-v1",
+            channel="archive_test",
+            package_sequence=2,
+            published_at="2027-04-05T12:00:00Z",
+            previous_published_dir=self.baseline_dir,
+            target_year=2027,
+        )
+
+        # Step 2: Re-run checker with bundled assets as fallback AND published_v2_dir as published_baseline_dir
+        # Because published_v2 already includes Blind Guardian, checker MUST report NO_CHANGES!
+        r2 = execute_check(
+            baseline_dir=self.baseline_dir,
+            published_baseline_dir=published_v2_dir,
+            schema_dir=self.schema_dir,
+            output_dir=self.tmp_root / "out_pub_2",
+            fixture_dir=fix_v2,
+            now_iso="2027-04-05T13:17:00Z",
+        )
+        self.assertEqual(r2.exit_code, 0)
+        self.assertEqual(r2.status.last_result, "NO_CHANGES")
+        self.assertEqual(r2.report_payload["changesCount"], 0)
+        self.assertIsNone(r2.candidate_dir)
+
+        # Step 3: Output overlapping published_baseline_dir MUST be rejected by path guard!
+        r3 = execute_check(
+            baseline_dir=self.baseline_dir,
+            published_baseline_dir=published_v2_dir,
+            schema_dir=self.schema_dir,
+            output_dir=published_v2_dir / "reports",
+            fixture_dir=fix_v2,
+        )
+        self.assertEqual(r3.exit_code, 1)
+        self.assertEqual(r3.status.last_result, "ERROR_PATH_SAFETY")
+
 
 if __name__ == "__main__":
     unittest.main()

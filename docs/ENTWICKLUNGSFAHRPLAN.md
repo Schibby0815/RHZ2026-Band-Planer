@@ -106,11 +106,14 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 08 – App-Updates, signierter Feed, Änderungshistorie & Banner
-- Veröffentlichung des signierten Daten-Feeds (Ed25519 + GitHub Pages) mit Freigabe-Gate.
-- Einbau der Online-Versionsprüfung beim App-Start und per Einstellungen-Button.
-- Benachrichtigungs-Banner bei erkannten Datenänderungen (neue Bands, Absagen, Zeitverschiebungen).
-- Interaktiver Change-History Screen zur Anzeige aller Änderungen pro Jahr.
+### Phase 08 / 08A – Dynamische Online-Datenupdates, Änderungshistorie & Technischer Abschluss (1.4.0-alpha.9)
+- [x] Gezielte Absicherung des Datencheckers vor Online-Nutzung (keine ungeprüfte Slot-Vererbung bei Ersatzbands, kein Wiederanlegen bereits abgesagter Events, kein Positionsraten bei mehrfachen Bandauftritten, persistente veröffentlichte Baseline).
+- [x] Kryptografisch signierter Paketindex (Ed25519 über alle Paketdateien, BouncyCastle `bcprov-jdk18on` konfiguriert für `minSdk = 26`, Schlüsselwechsel-Konzept, keine privaten Produktionsschlüssel im Repo/APK).
+- [x] Nicht-blockierende Online-Update-Prüfung beim App-Start & manuelle Prüfung, Dialog *„Festival-Update verfügbar“* im aktiven App-Design (inkl. Favoriten-Betroffenheitshinweis & *Später*-Rückstellung), sichere atomare lokale Übernahme mit Staging, Rückfallpaket und Offline-Garantie (produktive Aktivierung bis Phase 09 gesperrt).
+- [x] Jahresbezogene Ansicht *„Änderungen“* (neueste zuerst, filterbar, Bisher/Neu, Quellenangaben, Favoriten-Kennzeichnung, Bandprofil-Navigation, Duplikatschutz, 4 Zeit-/Versionsangaben, Offline- & Rückfall-Status).
+- [x] Vorbereitete Signier- & Veröffentlichungspipeline (`.github/workflows/rockharz-data-publish.yml`, `scripts/publish_rockharz_package.py`) ohne GitHub-Pages-Aktivierung oder Veröffentlichung.
+- [x] **Phase 08A – Technischer Abschluss & Restkorrekturen:** Korrekte Aktualisierung von `lastSuccessfulCheckAt` erst nach vollständiger Signatur-/Integritäts-/Paketprüfung; dauerhafter ausfallsicherer Rollback- & Equivocation-Schutz (`PackageSecurityFloor` in `security_floor.json` + Backup-SharedPreferences, kein Zurücksetzen bei lokalem Rückfall); Verwerfen veralteter Update-Angebote & paralleler/verspäteter Prüfergebnisse (`OnlineUpdateSessionTracker`); SHA-256-Prüfung des exakt bestätigten Pakets (`confirmedPackageIndexSha256`) sowie serialisierte Paketaktivierung und Favoritenspeicherung (`FavoriteSaveCoordinator.runExclusiveWithFavorites` + `activationMutex`).
+- [x] **Abnahme & Verifikation:** Alle **10/10 manuellen Abnahmetests** durch den Nutzer bestanden; **32 Python-Tests** (lokales Python 3.15.2 + Python-3.12-AST-Audit) + **554 passed Kotlin-Unit-Tests** (556 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed in 42 XML-Suites) + **18/18 Android-Instrumentierungstests** (API 37 Emulator) + alle **4 APK-Builds** bestanden; **0 Testartefakte** in Debug-/Release-APK; **0 Asset-Änderungen**. *(Offene Beta-Freigabeprüfungen: reale Ausführung unter Python 3.12 sowie Ed25519-/Aktivierungsprüfung auf Android API 26.)*
 
 ---
 

@@ -24,7 +24,9 @@
           "TIME_SHIFT",
           "STAGE_SHIFT",
           "NEW_SIGNING",
-          "CANCELLED_SIGNING"
+          "CANCELLED_SIGNING",
+          "FESTIVAL_DATE_CHANGE",
+          "PROGRAM_STATUS_CHANGE"
         ]
       },
       "bandId": { "type": ["string", "null"] },

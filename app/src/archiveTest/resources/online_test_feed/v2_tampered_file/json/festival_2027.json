@@ -1,0 +1,1140 @@
+{
+  "sources": [
+    {
+      "sourceId": "src_rhz_2027_official_bands",
+      "sourceName": "ROCKHARZ Festival - Offizielle Bands 2027",
+      "url": "https://www.rockharz-festival.com/bands"
+    },
+    {
+      "sourceId": "src_rhz_2027_daily_split",
+      "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+      "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+    },
+    {
+      "sourceId": "src_rhz_2027_festival_abc",
+      "sourceName": "ROCKHARZ Festival - Infos ABC",
+      "url": "https://www.rockharz-festival.com/infos/festival-abc"
+    }
+  ],
+  "festivalId": "rhz-2027",
+  "year": 2027,
+  "endDate": "2027-07-10",
+  "dataVersion": 2,
+  "publishedAt": "2027-04-12T10:30:00Z",
+  "bandIds": [
+    "band_angelus_apatrida",
+    "band_arch_enemy",
+    "band_dropkick_murphys",
+    "band_dust_bolt",
+    "band_gutalax",
+    "band_motoerizer",
+    "band_orbit_culture",
+    "band_orden_ogan",
+    "band_our_promise",
+    "band_beast_in_black",
+    "band_bruce_dickinson",
+    "band_burning_witches",
+    "band_eisbrecher",
+    "band_equilibrium",
+    "band_h_blockx",
+    "band_h_ndgemeng",
+    "band_metal_church",
+    "band_schattenmann",
+    "band_sk_ld",
+    "band_third_class_party",
+    "band_turbobier",
+    "band_accept",
+    "band_alestorm",
+    "band_all_for_metal",
+    "band_elvenking",
+    "band_emil_bulls",
+    "band_grave_digger",
+    "band_jayler",
+    "band_katerfahrt",
+    "band_korpiklaani",
+    "band_lord_of_the_lost",
+    "band_mixed_up_everything",
+    "band_nestor",
+    "band_storm_seeker",
+    "band_the_sisters_of_mercy",
+    "band_amon_amarth",
+    "band_coppelius",
+    "band_dartagnan",
+    "band_eluveitie",
+    "band_fear_factory",
+    "band_gwar",
+    "band_igel_vs_shark",
+    "band_jinjer",
+    "band_marduk",
+    "band_myrath",
+    "band_neaera",
+    "band_sety_ursails",
+    "band_tankard",
+    "band_vanaheim",
+    "band_vulvarine",
+    "band_blind_guardian",
+    "band_sodom"
+  ],
+  "themePresetId": "theme_rockharz_2027",
+  "timeZone": "Europe/Berlin",
+  "eventIds": [
+    "evt_rhz_2027_band_angelus_apatrida_live_1",
+    "evt_rhz_2027_band_arch_enemy_live_1",
+    "evt_rhz_2027_band_dropkick_murphys_live_1",
+    "evt_rhz_2027_band_dust_bolt_live_1",
+    "evt_rhz_2027_band_gutalax_live_1",
+    "evt_rhz_2027_band_motoerizer_live_1",
+    "evt_rhz_2027_band_orbit_culture_live_1",
+    "evt_rhz_2027_band_orden_ogan_live_1",
+    "evt_rhz_2027_band_our_promise_live_1",
+    "evt_rhz_2027_band_beast_in_black_live_1",
+    "evt_rhz_2027_band_bruce_dickinson_live_1",
+    "evt_rhz_2027_band_burning_witches_live_1",
+    "evt_rhz_2027_band_eisbrecher_live_1",
+    "evt_rhz_2027_band_equilibrium_live_1",
+    "evt_rhz_2027_band_h_blockx_live_1",
+    "evt_rhz_2027_band_h_ndgemeng_live_1",
+    "evt_rhz_2027_band_metal_church_live_1",
+    "evt_rhz_2027_band_schattenmann_live_1",
+    "evt_rhz_2027_band_sk_ld_live_1",
+    "evt_rhz_2027_band_third_class_party_live_1",
+    "evt_rhz_2027_band_turbobier_live_1",
+    "evt_rhz_2027_band_accept_live_1",
+    "evt_rhz_2027_band_alestorm_live_1",
+    "evt_rhz_2027_band_all_for_metal_live_1",
+    "evt_rhz_2027_band_elvenking_live_1",
+    "evt_rhz_2027_band_emil_bulls_live_1",
+    "evt_rhz_2027_band_grave_digger_live_1",
+    "evt_rhz_2027_band_jayler_live_1",
+    "evt_rhz_2027_band_katerfahrt_live_1",
+    "evt_rhz_2027_band_korpiklaani_live_1",
+    "evt_rhz_2027_band_lord_of_the_lost_live_1",
+    "evt_rhz_2027_band_mixed_up_everything_live_1",
+    "evt_rhz_2027_band_nestor_live_1",
+    "evt_rhz_2027_band_storm_seeker_live_1",
+    "evt_rhz_2027_band_the_sisters_of_mercy_live_1",
+    "evt_rhz_2027_band_amon_amarth_live_1",
+    "evt_rhz_2027_band_coppelius_live_1",
+    "evt_rhz_2027_band_dartagnan_live_1",
+    "evt_rhz_2027_band_eluveitie_live_1",
+    "evt_rhz_2027_band_fear_factory_live_1",
+    "evt_rhz_2027_band_gwar_live_1",
+    "evt_rhz_2027_band_igel_vs_shark_live_1",
+    "evt_rhz_2027_band_jinjer_live_1",
+    "evt_rhz_2027_band_marduk_live_1",
+    "evt_rhz_2027_band_myrath_live_1",
+    "evt_rhz_2027_band_neaera_live_1",
+    "evt_rhz_2027_band_sety_ursails_live_1",
+    "evt_rhz_2027_band_tankard_live_1",
+    "evt_rhz_2027_band_vanaheim_live_1",
+    "evt_rhz_2027_band_vulvarine_live_1",
+    "evt_rhz_2027_band_blind_guardian_live_1",
+    "evt_rhz_2027_band_sodom_live_1",
+    "evt_rhz_2027_band_arch_enemy_sig_1",
+    "evt_rhz_2027_band_blind_guardian_sig_1"
+  ],
+  "name": "ROCKHARZ 2027",
+  "startDate": "2027-07-07",
+  "events": [
+    {
+      "eventId": "evt_rhz_2027_band_angelus_apatrida_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_angelus_apatrida",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_arch_enemy_live_1",
+      "dayDate": "2027-07-09",
+      "stage": "Rock Stage",
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        },
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ],
+      "bandId": "band_arch_enemy",
+      "festivalId": "rhz-2027",
+      "startTime": "2027-07-09T21:45",
+      "endTime": "2027-07-09T23:00",
+      "type": "BAND",
+      "status": "SHIFTED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dropkick_murphys_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_dropkick_murphys",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dust_bolt_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_dust_bolt",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_gutalax_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        },
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ],
+      "bandId": "band_gutalax",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "CANCELLED",
+      "replacedEventId": "evt_rhz_2027_band_sodom_live_1"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_motoerizer_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_motoerizer",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_orbit_culture_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_orbit_culture",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_orden_ogan_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_orden_ogan",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_our_promise_live_1",
+      "dayDate": "2027-07-07",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_our_promise",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_beast_in_black_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_beast_in_black",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_bruce_dickinson_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_bruce_dickinson",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_burning_witches_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_burning_witches",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_eisbrecher_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_eisbrecher",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_equilibrium_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_equilibrium",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_h_blockx_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_h_blockx",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_h_ndgemeng_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_h_ndgemeng",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_metal_church_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_metal_church",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_schattenmann_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_schattenmann",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sk_ld_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_sk_ld",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_third_class_party_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_third_class_party",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_turbobier_live_1",
+      "dayDate": "2027-07-08",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_turbobier",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_accept_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_accept",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_alestorm_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_alestorm",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_all_for_metal_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_all_for_metal",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_elvenking_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_elvenking",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_emil_bulls_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_emil_bulls",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_grave_digger_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_grave_digger",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_jayler_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_jayler",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_katerfahrt_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_katerfahrt",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_korpiklaani_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_korpiklaani",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_lord_of_the_lost_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_lord_of_the_lost",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_mixed_up_everything_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_mixed_up_everything",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_nestor_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_nestor",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_storm_seeker_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_storm_seeker",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_the_sisters_of_mercy_live_1",
+      "dayDate": "2027-07-09",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_the_sisters_of_mercy",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_amon_amarth_live_1",
+      "dayDate": "2027-07-10",
+      "stage": "Dark Stage",
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        },
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ],
+      "bandId": "band_amon_amarth",
+      "festivalId": "rhz-2027",
+      "startTime": "2027-07-10T22:30",
+      "endTime": "2027-07-11T00:00",
+      "type": "BAND",
+      "status": "SHIFTED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_coppelius_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_coppelius",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dartagnan_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_dartagnan",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_eluveitie_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_eluveitie",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_fear_factory_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_fear_factory",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_gwar_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_gwar",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_igel_vs_shark_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_igel_vs_shark",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_jinjer_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_jinjer",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_marduk_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_marduk",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_myrath_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_myrath",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_neaera_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_neaera",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sety_ursails_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_sety_ursails",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_tankard_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_tankard",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_vanaheim_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_vanaheim",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_vulvarine_live_1",
+      "dayDate": "2027-07-10",
+      "stage": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_daily_split",
+          "sourceName": "ROCKHARZ Festival - Tagesaufteilung 2027",
+          "url": "https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027"
+        }
+      ],
+      "bandId": "band_vulvarine",
+      "festivalId": "rhz-2027",
+      "startTime": null,
+      "endTime": null,
+      "type": "BAND",
+      "status": "ANNOUNCED"
+    },
+    {
+      "eventId": "evt_rhz_2027_band_blind_guardian_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_blind_guardian",
+      "type": "BAND",
+      "dayDate": "2027-07-10",
+      "startTime": "2027-07-10T21:00",
+      "endTime": "2027-07-10T22:15",
+      "stage": "Rock Stage",
+      "status": "SCHEDULED",
+      "replacedEventId": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sodom_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sodom",
+      "type": "BAND",
+      "dayDate": null,
+      "startTime": null,
+      "endTime": null,
+      "stage": null,
+      "status": "ANNOUNCED",
+      "replacedEventId": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "eventId": "evt_rhz_2027_band_arch_enemy_sig_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_arch_enemy",
+      "type": "SIGNING",
+      "dayDate": "2027-07-09",
+      "startTime": "2027-07-09T17:00",
+      "endTime": "2027-07-09T17:30",
+      "stage": "Signing Area",
+      "status": "SCHEDULED",
+      "replacedEventId": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "eventId": "evt_rhz_2027_band_blind_guardian_sig_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_blind_guardian",
+      "type": "SIGNING",
+      "dayDate": "2027-07-10",
+      "startTime": "2027-07-10T16:15",
+      "endTime": "2027-07-10T16:45",
+      "stage": "Signing Area",
+      "status": "SCHEDULED",
+      "replacedEventId": null,
+      "sources": [
+        {
+          "sourceId": "src_rhz_2027_archive_test_feed_v2",
+          "sourceName": "ROCKHARZ Archiv-Test (Simulierter Online-Testfeed v2)",
+          "url": "https://archive-test.rhz-band-planer.invalid/testfeed/v2",
+          "fetchedAt": "2027-04-12T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "programStatus": "PARTIALLY_SCHEDULED"
+}

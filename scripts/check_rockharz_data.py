@@ -31,7 +31,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--baseline-dir",
         type=Path,
         default=repo_root / "app" / "src" / "main" / "assets",
-        help="Pfad zum letzten gültigen Datenpaket (Standard: app/src/main/assets).",
+        help="Fallback-Pfad zum gebündelten Datenpaket (Standard: app/src/main/assets).",
+    )
+    parser.add_argument(
+        "--published-baseline-dir",
+        type=Path,
+        default=None,
+        help="Optionaler Pfad zum zuletzt veröffentlichten Datenpaket (hat Vorrang vor --baseline-dir).",
     )
     parser.add_argument(
         "--schema-dir",
@@ -116,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
         fixture_dir=args.fixture_dir,
         config=config,
         now_iso=args.now,
+        published_baseline_dir=args.published_baseline_dir,
     )
 
     print("=== ROCKHARZ Datenchecker Ergebnis ===")
