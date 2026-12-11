@@ -40,6 +40,9 @@ fun ChangeHistoryScreen(
     onManualCheckClick: () -> Unit,
     onOpenPendingUpdateDialog: () -> Unit,
     onToggleFavorite: (String) -> Unit,
+    isArchivedYear: Boolean = false,
+    reminderMinutes: Int = 5,
+    onRetryAlarmSync: () -> Unit = {},
 ) {
     val ext = LocalExtendedFestivalColors.current
     var selectedFilter by remember { mutableStateOf(ChangeFilterCategory.ALL) }
@@ -64,6 +67,8 @@ fun ChangeHistoryScreen(
         bandsInYear,
         combinedBandNames,
         favoriteEventIds,
+        isArchivedYear,
+        reminderMinutes,
     ) {
         ChangeHistoryHelper.buildHistoryForYear(
             selectedYear = selectedYear,
@@ -72,6 +77,8 @@ fun ChangeHistoryScreen(
             bandsInYear = bandsInYear,
             allBandNamesById = combinedBandNames,
             favoriteEventIdsInYear = favoriteEventIds,
+            isArchivedYear = isArchivedYear,
+            reminderMinutes = reminderMinutes,
         )
     }
 
@@ -173,6 +180,35 @@ fun ChangeHistoryScreen(
                                 color = ext.onWarningContainer,
                                 modifier = Modifier.padding(8.dp),
                             )
+                        }
+                    }
+
+                    if (statusInfo.alarmSyncPending || !statusInfo.alarmSyncError.isNullOrBlank()) {
+                        Surface(
+                            color = ext.warningContainer,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "⏱️ ${statusInfo.alarmSyncError ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ext.onWarningContainer,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = onRetryAlarmSync) {
+                                    Text(
+                                        text = "Jetzt abgleichen",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ext.onWarningContainer,
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -492,6 +528,22 @@ private fun ChangeHistoryCard(
                             )
                         }
                     }
+                }
+            }
+
+            if (!item.alarmStatusNote.isNullOrBlank()) {
+                Surface(
+                    color = ext.warningContainer.copy(alpha = 0.7f),
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "⏱️ ${item.alarmStatusNote}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        color = ext.onWarningContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                    )
                 }
             }
 

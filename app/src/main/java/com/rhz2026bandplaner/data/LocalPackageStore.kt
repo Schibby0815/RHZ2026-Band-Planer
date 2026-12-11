@@ -22,6 +22,10 @@ data class ActiveLocalPackageState(
     val previousIndexSha256: String? = null,
     val isFallbackActive: Boolean = false,
     val fallbackReason: String? = null,
+    val alarmSyncPending: Boolean = false,
+    val alarmSyncTargetKey: String? = null,
+    val alarmSyncCompletedAtUtc: String? = null,
+    val alarmSyncLastError: String? = null,
 )
 
 data class LoadedLocalOnlinePackage(
@@ -32,6 +36,8 @@ data class LoadedLocalOnlinePackage(
     val activatedAtUtc: String,
     val usedFallbackPackage: Boolean = false,
     val fallbackReason: String? = null,
+    val alarmSyncPending: Boolean = false,
+    val alarmSyncTargetKey: String? = null,
 )
 
 sealed class LocalActivationResult {
@@ -40,6 +46,8 @@ sealed class LocalActivationResult {
         val index: SignedPackageIndex,
         val indexSha256: String,
         val securityFloor: PackageSecurityFloor,
+        val securityFloorPersisted: Boolean = true,
+        val securityFloorWarning: String? = null,
     ) : LocalActivationResult()
 
     data class Failed(
@@ -87,6 +95,41 @@ class LocalPackageStore(
         private const val SIG_FILE = "package_index.json.sig"
         private const val BACKUP_PREFS_NAME = "rockharz_online_update_prefs"
         const val KEY_SECURITY_FLOOR_BACKUP_JSON = "package_security_floor_backup_json"
+
+        fun buildAlarmSyncTargetKey(sequence: Int, indexSha256: String, isFallback: Boolean = false): String {
+            val prefix = if (isFallback) "fallback" else "pkg"
+            return "$prefix:seq=$sequence|sha=${indexSha256.lowercase()}"
+        }
+    }
+
+    /**
+     * Aktualisiert dauerhaft den Alarmabgleich-Status des aktuell aktiven Pakets,
+     * sofern [targetKey] noch mit dem aktiven Stand übereinstimmt.
+     */
+    fun markAlarmSyncResult(
+        targetKey: String,
+        success: Boolean,
+        completedAtUtc: String? = null,
+        errorMessage: String? = null,
+    ): Boolean = synchronized(storeLock) {
+        val current = readActiveStateLocked() ?: return@synchronized false
+        val expectedKey = current.alarmSyncTargetKey
+            ?: current.activeIndexSha256?.let { buildAlarmSyncTargetKey(current.activeSequence, it, current.isFallbackActive) }
+        if (expectedKey != null && expectedKey != targetKey) {
+            return@synchronized false
+        }
+        val updated = current.copy(
+            alarmSyncPending = !success,
+            alarmSyncTargetKey = targetKey,
+            alarmSyncCompletedAtUtc = if (success) (completedAtUtc ?: Instant.now().toString()) else current.alarmSyncCompletedAtUtc,
+            alarmSyncLastError = if (success) null else errorMessage,
+        )
+        return@synchronized try {
+            writeActiveStateAtomicLocked(updated)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     fun readActiveState(): ActiveLocalPackageState? = synchronized(storeLock) {
@@ -131,6 +174,16 @@ class LocalPackageStore(
             val fallbackReason = if (obj.has("fallbackReason") && !obj.isNull("fallbackReason")) {
                 obj.optString("fallbackReason", "").takeIf { it.isNotBlank() }
             } else null
+            val alarmSyncPending = obj.optBoolean("alarmSyncPending", false)
+            val alarmSyncTargetKey = if (obj.has("alarmSyncTargetKey") && !obj.isNull("alarmSyncTargetKey")) {
+                obj.optString("alarmSyncTargetKey", "").takeIf { it.isNotBlank() }
+            } else null
+            val alarmSyncCompletedAt = if (obj.has("alarmSyncCompletedAtUtc") && !obj.isNull("alarmSyncCompletedAtUtc")) {
+                obj.optString("alarmSyncCompletedAtUtc", "").takeIf { it.isNotBlank() }
+            } else null
+            val alarmSyncLastError = if (obj.has("alarmSyncLastError") && !obj.isNull("alarmSyncLastError")) {
+                obj.optString("alarmSyncLastError", "").takeIf { it.isNotBlank() }
+            } else null
 
             ActiveLocalPackageState(
                 activeDirName = activeDir,
@@ -143,6 +196,10 @@ class LocalPackageStore(
                 previousIndexSha256 = prevIndexSha,
                 isFallbackActive = isFallback,
                 fallbackReason = fallbackReason,
+                alarmSyncPending = alarmSyncPending,
+                alarmSyncTargetKey = alarmSyncTargetKey,
+                alarmSyncCompletedAtUtc = alarmSyncCompletedAt,
+                alarmSyncLastError = alarmSyncLastError,
             )
         } catch (_: Exception) {
             null
@@ -357,6 +414,10 @@ class LocalPackageStore(
             if (state.previousIndexSha256 != null) put("previousIndexSha256", state.previousIndexSha256)
             put("isFallbackActive", state.isFallbackActive)
             if (state.fallbackReason != null) put("fallbackReason", state.fallbackReason)
+            put("alarmSyncPending", state.alarmSyncPending)
+            if (state.alarmSyncTargetKey != null) put("alarmSyncTargetKey", state.alarmSyncTargetKey)
+            if (state.alarmSyncCompletedAtUtc != null) put("alarmSyncCompletedAtUtc", state.alarmSyncCompletedAtUtc)
+            if (state.alarmSyncLastError != null) put("alarmSyncLastError", state.alarmSyncLastError)
         }.toString(2) + "\n"
 
         val tmpFile = File(rootDir, "active_state.json.tmp")
@@ -393,16 +454,24 @@ class LocalPackageStore(
         val activeLoaded = verifyDirectoryFromDisk(activeDir, minSequence = 1, securityFloor = null)
         if (activeLoaded != null) {
             val activeSha = FestivalDataPackageValidator.computeSha256(activeLoaded.indexBytes)
-            // Stelle sicher, dass der dauerhafte Sicherheitsboden mindestens dieses gültige Paket kennt
-            if (readFloorFromFileLocked() == null && activeLoaded.index.packageSequence > 1) {
+            val fileFloor = readFloorFromFileLocked()
+            val needsFloorRepair = fileFloor == null ||
+                fileFloor.highestAcceptedSequence < activeLoaded.index.packageSequence ||
+                (fileFloor.highestAcceptedSequence == activeLoaded.index.packageSequence &&
+                    (fileFloor.highestAcceptedFileBindings.isEmpty() || fileFloor.highestAcceptedYearVersions.isEmpty()))
+            // Rekonstruiert & repariert security_floor.json konsistent nach einem Abbruch zwischen
+            // active_state.json und security_floor.json
+            if (needsFloorRepair && activeLoaded.index.packageSequence >= 1) {
                 try {
                     writeSecurityFloorAtomicLocked(
                         buildFloorFromVerified(activeLoaded, activeSha, state.activatedAtUtc)
                     )
                 } catch (_: Exception) {
-                    // Best-effort floor persistence
+                    // Best-effort floor repair; in-memory floor bleibt über readSecurityFloorLocked() konsistent
                 }
             }
+            val effectiveTargetKey = state.alarmSyncTargetKey
+                ?: buildAlarmSyncTargetKey(activeLoaded.index.packageSequence, activeSha, state.isFallbackActive)
             return@synchronized LoadedLocalOnlinePackage(
                 repositoryResult = toRepositorySuccess(activeLoaded.validatedPackage),
                 index = activeLoaded.index,
@@ -411,6 +480,8 @@ class LocalPackageStore(
                 activatedAtUtc = state.activatedAtUtc,
                 usedFallbackPackage = state.isFallbackActive,
                 fallbackReason = state.fallbackReason,
+                alarmSyncPending = state.alarmSyncPending,
+                alarmSyncTargetKey = effectiveTargetKey,
             )
         }
 
@@ -432,6 +503,7 @@ class LocalPackageStore(
             if (prevLoaded != null) {
                 val prevSha = FestivalDataPackageValidator.computeSha256(prevLoaded.indexBytes)
                 val reason = "Lokaler Rückfall aktiv: Verwende vorheriges gültiges Paket #${prevLoaded.index.packageSequence} (Paket #${state.activeSequence} war beschädigt oder unvollständig)."
+                val fallbackTargetKey = buildAlarmSyncTargetKey(prevLoaded.index.packageSequence, prevSha, isFallback = true)
                 val restoredState = ActiveLocalPackageState(
                     activeDirName = prevDirName,
                     activeSequence = prevLoaded.index.packageSequence,
@@ -443,6 +515,10 @@ class LocalPackageStore(
                     previousIndexSha256 = null,
                     isFallbackActive = true,
                     fallbackReason = reason,
+                    alarmSyncPending = true,
+                    alarmSyncTargetKey = fallbackTargetKey,
+                    alarmSyncCompletedAtUtc = null,
+                    alarmSyncLastError = null,
                 )
                 try {
                     writeActiveStateAtomicLocked(restoredState)
@@ -457,6 +533,8 @@ class LocalPackageStore(
                     activatedAtUtc = restoredState.activatedAtUtc,
                     usedFallbackPackage = true,
                     fallbackReason = reason,
+                    alarmSyncPending = true,
+                    alarmSyncTargetKey = fallbackTargetKey,
                 )
             }
         }
@@ -490,6 +568,7 @@ class LocalPackageStore(
         currentYearFileHashes: Map<Int, String> = emptyMap(),
         expectedConfirmedIndexSha256: String? = null,
         onBeforePointerCommit: (() -> Unit)? = null,
+        onBeforeSecurityFloorWrite: (() -> Unit)? = null,
     ): LocalActivationResult = synchronized(storeLock) {
         rootDir.mkdirs()
         stagingRootDir.mkdirs()
@@ -523,6 +602,10 @@ class LocalPackageStore(
         val stageDir = File(stagingRootDir, "stage_${UUID.randomUUID()}")
         val targetDirName = "pkg_seq${verified.index.packageSequence}_${UUID.randomUUID().toString().take(8)}"
         val targetDir = File(packagesRootDir, targetDirName)
+        var activeStateCommitted = false
+        var committedState: ActiveLocalPackageState? = null
+        var committedDiskVerification: VerifiedOnlinePackageResult.Valid? = null
+        var committedDiskIndexSha: String? = null
 
         try {
             stageDir.mkdirs()
@@ -572,10 +655,11 @@ class LocalPackageStore(
             // 4. Optionaler Hook zum Testen eines Abbruchs genau vor dem atomaren Zeigerwechsel
             onBeforePointerCommit?.invoke()
 
-            // 5. Atomarer Zeigerwechsel (letztes gültiges Paket bleibt als Rückfall erhalten!)
+            // 5. Atomarer Zeigerwechsel inkl. dauerhafter Kennzeichnung des ausstehenden Alarmabgleichs
             val keepPrevious = prevState != null &&
                 prevState.activeDirName != targetDirName &&
                 File(packagesRootDir, prevState.activeDirName).isDirectory
+            val syncTargetKey = buildAlarmSyncTargetKey(diskVerification.index.packageSequence, diskIndexSha, isFallback = false)
             val newState = ActiveLocalPackageState(
                 activeDirName = targetDirName,
                 activeSequence = diskVerification.index.packageSequence,
@@ -587,27 +671,76 @@ class LocalPackageStore(
                 previousIndexSha256 = if (keepPrevious) prevState.activeIndexSha256 else null,
                 isFallbackActive = false,
                 fallbackReason = null,
+                alarmSyncPending = true,
+                alarmSyncTargetKey = syncTargetKey,
+                alarmSyncCompletedAtUtc = null,
+                alarmSyncLastError = null,
             )
             writeActiveStateAtomicLocked(newState)
+            activeStateCommitted = true
+            committedState = newState
+            committedDiskVerification = diskVerification
+            committedDiskIndexSha = diskIndexSha
 
-            // 6. Dauerhafte, monoton steigende Sicherheitsgrenze atomar fortschreiben
-            val newFloor = writeSecurityFloorAtomicLocked(
-                buildFloorFromVerified(diskVerification, diskIndexSha, activatedAtUtc)
-            )
+            // 6. Dauerhafte, monoton steigende Sicherheitsgrenze atomar fortschreiben.
+            //    WICHTIG (Phase-09-Korrektur): active_state.json ist bereits atomar committet.
+            //    Ein Fehler beim Schreiben von security_floor.json darf dieses bereits aktivierte Paket
+            //    NIEMALS fälschlich als fehlgeschlagen/unverändert melden oder löschen!
+            val candidateFloor = buildFloorFromVerified(diskVerification, diskIndexSha, activatedAtUtc)
+            var floorPersisted = true
+            var floorWarning: String? = null
+            val effectiveFloor = try {
+                onBeforeSecurityFloorWrite?.invoke()
+                writeSecurityFloorAtomicLocked(candidateFloor)
+            } catch (floorEx: Exception) {
+                floorPersisted = false
+                floorWarning = "Sicherheitsgrenze konnte nach Aktivierung nicht sofort geschrieben werden und wird beim nächsten Laden automatisch rekonstruiert: ${floorEx.message ?: floorEx.javaClass.simpleName}"
+                val mergedFallbackFloor = mergeFloorsMonotonically(readSecurityFloorLocked(), candidateFloor)
+                // Best-effort Backup in SharedPreferences sichern
+                try {
+                    backupPrefs?.edit()?.putString(
+                        KEY_SECURITY_FLOOR_BACKUP_JSON,
+                        serializeSecurityFloorJson(mergedFallbackFloor),
+                    )?.commit()
+                } catch (_: Exception) {
+                    // Beim nächsten Start aus active_state.json + validiertem Paketordner rekonstruierbar
+                }
+                mergedFallbackFloor
+            }
 
             // 7. Alte veraltete Pakete aufräumen (aktiv + 1 Rückfallpaket bleiben erhalten)
-            cleanupObsoleteDirectoriesLocked(
-                keepPackageNames = setOfNotNull(newState.activeDirName, newState.previousDirName)
-            )
+            try {
+                cleanupObsoleteDirectoriesLocked(
+                    keepPackageNames = setOfNotNull(newState.activeDirName, newState.previousDirName)
+                )
+            } catch (_: Exception) {
+                // Aufräumfehler nach erfolgreicher Aktivierung sind unkritisch
+            }
 
             LocalActivationResult.Activated(
                 state = newState,
                 index = diskVerification.index,
                 indexSha256 = diskIndexSha,
-                securityFloor = newFloor,
+                securityFloor = effectiveFloor,
+                securityFloorPersisted = floorPersisted,
+                securityFloorWarning = floorWarning,
             )
         } catch (e: Exception) {
-            // Bei jedem Fehler/Abbruch bleiben active_state.json und security_floor.json unberührt!
+            if (activeStateCommitted && committedState != null && committedDiskVerification != null && committedDiskIndexSha != null) {
+                val mergedFloor = mergeFloorsMonotonically(
+                    readSecurityFloorLocked(),
+                    buildFloorFromVerified(committedDiskVerification, committedDiskIndexSha, activatedAtUtc),
+                )
+                return@synchronized LocalActivationResult.Activated(
+                    state = committedState,
+                    index = committedDiskVerification.index,
+                    indexSha256 = committedDiskIndexSha,
+                    securityFloor = mergedFloor,
+                    securityFloorPersisted = false,
+                    securityFloorWarning = "Paket wurde aktiviert; Nachbearbeitung wird beim nächsten Start fortgesetzt: ${e.message ?: e.javaClass.simpleName}",
+                )
+            }
+            // Vor dem Zeigerwechsel bleiben active_state.json und security_floor.json unberührt!
             stageDir.deleteRecursively()
             if (readActiveStateLocked()?.activeDirName != targetDirName) {
                 targetDir.deleteRecursively()

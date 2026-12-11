@@ -81,10 +81,12 @@ import com.rhz2026bandplaner.data.ThemePreset
 import com.rhz2026bandplaner.data.ThemeSelectionMode
 import com.rhz2026bandplaner.data.ThemeSettingsManager
 import com.rhz2026bandplaner.data.UserThemeSettings
+import com.rhz2026bandplaner.logic.ArchiveTestAlarmLab
 import com.rhz2026bandplaner.logic.NOTIFICATION_CHANNEL_ID
 import com.rhz2026bandplaner.logic.checkExactAlarmPermission
 import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
-import com.rhz2026bandplaner.logic.reconcileAlarms
+import com.rhz2026bandplaner.logic.reconcileAlarmsFromActivePackage
+import com.rhz2026bandplaner.ui.ArchiveTestAlarmLabDialog
 import com.rhz2026bandplaner.ui.ArchiveTestScenarioDialog
 import com.rhz2026bandplaner.ui.ChangeHistoryScreen
 import com.rhz2026bandplaner.ui.FavoritesScreen
@@ -294,6 +296,9 @@ fun RockharzApp(
     var showThemeEditor by remember { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showArchiveTestScenarioDialog by remember { mutableStateOf(false) }
+    var showArchiveTestAlarmLabDialog by remember { mutableStateOf(false) }
+    var alarmLabStatusSummary by remember { mutableStateOf("") }
+    var alarmLabLastFeedback by remember { mutableStateOf<String?>(null) }
     var storageErrorMessage by remember { mutableStateOf<String?>(null) }
     var alarmErrorMessage by remember { mutableStateOf<String?>(null) }
     var onlineUpdateBannerMessage by remember { mutableStateOf<String?>(null) }
@@ -439,6 +444,41 @@ fun RockharzApp(
         }
     }
 
+    fun runSerializedAlarmReconcile(
+        forceReschedule: Boolean,
+        showSuccessBanner: Boolean = false,
+    ) {
+        coroutineScope.launch(Dispatchers.IO) {
+            val reconcileRes = favoriteSaveCoordinator.runExclusiveWithFavorites {
+                reconcileAlarmsFromActivePackage(
+                    context = context,
+                    forceReschedule = forceReschedule,
+                )
+            }
+            val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+            val refreshedStatus = OnlineUpdateManager.readStatusInfo(
+                context = context,
+                selectedYear = currentSuccess?.selectedYear ?: (targetSelectedYear ?: 2027),
+                currentManifest = currentSuccess?.manifest,
+                isOffline = onlineStatusInfo.isOffline,
+                lastStatusMessage = onlineStatusInfo.lastStatusMessage,
+            )
+            withContext(Dispatchers.Main) {
+                onlineStatusInfo = refreshedStatus
+                if (!reconcileRes.success) {
+                    alarmErrorMessage = reconcileRes.errorMessage
+                        ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                } else {
+                    alarmErrorMessage = null
+                    if (showSuccessBanner) {
+                        onlineUpdateBannerMessage = reconcileRes.impactSummary.buildUserNotice()
+                            ?: "Erinnerungen erfolgreich abgeglichen (${reconcileRes.scheduledCount + reconcileRes.updatedCount + reconcileRes.unchangedCount} aktiv)."
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         favoriteSaveCoordinator.awaitIdle()
         val res = FestivalRepositoryManager.loadFestivalData(context, targetYear = targetSelectedYear)
@@ -448,21 +488,25 @@ fun RockharzApp(
             showConflictBanner = res.hasConflicts
             targetSelectedYear = res.selectedYear
             onThemeContextUpdated(res.selectedYear, res.themes, res.selectedYearThemePresetId)
+            val reconcileRes = withContext(Dispatchers.IO) {
+                favoriteSaveCoordinator.runExclusiveWithFavorites {
+                    reconcileAlarmsFromActivePackage(
+                        context = context,
+                        forceReschedule = false,
+                    )
+                }
+            }
+            if (!reconcileRes.success) {
+                alarmErrorMessage = reconcileRes.errorMessage
+                    ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+            } else {
+                alarmErrorMessage = null
+            }
             onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
                 context = context,
                 selectedYear = res.selectedYear,
                 currentManifest = res.manifest,
             )
-            if (!res.isArchived) {
-                withContext(Dispatchers.IO) {
-                    reconcileAlarms(
-                        context = context,
-                        allBands = res.bands,
-                        selectedYear = res.selectedYear,
-                        isArchived = res.isArchived,
-                    )
-                }
-            }
             // Nicht-blockierende Hintergrundprüfung nach dem lokalen Start
             triggerOnlineUpdateCheck(
                 isManual = false,
@@ -488,15 +532,26 @@ fun RockharzApp(
     LaunchedEffect(appNotifGranted, channelBlocked, exactPermitted) {
         reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
         val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
-        if (currentSuccess != null && bandsState.isNotEmpty() && !currentSuccess.isArchived) {
-            val snapshotBands = bandsState
-            withContext(Dispatchers.IO) {
-                reconcileAlarms(
-                    context = context,
-                    allBands = snapshotBands,
-                    selectedYear = currentSuccess.selectedYear,
-                    isArchived = currentSuccess.isArchived,
-                )
+        if (currentSuccess != null) {
+            val reconcileRes = withContext(Dispatchers.IO) {
+                favoriteSaveCoordinator.runExclusiveWithFavorites {
+                    reconcileAlarmsFromActivePackage(
+                        context = context,
+                        forceReschedule = false,
+                    )
+                }
+            }
+            onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
+                context = context,
+                selectedYear = currentSuccess.selectedYear,
+                currentManifest = currentSuccess.manifest,
+                isOffline = onlineStatusInfo.isOffline,
+                lastStatusMessage = onlineStatusInfo.lastStatusMessage,
+            )
+            alarmErrorMessage = if (!reconcileRes.success) {
+                reconcileRes.errorMessage ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+            } else {
+                null
             }
         }
     }
@@ -508,7 +563,6 @@ fun RockharzApp(
             onRequestNotificationPermission()
         }
         val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
-        val snapshotBands = bandsState
         coroutineScope.launch(Dispatchers.IO) {
             val saved = try {
                 sharedPreferences.edit().putInt("reminder_minutes", minutes).commit()
@@ -519,20 +573,31 @@ fun RockharzApp(
                 withContext(Dispatchers.Main) {
                     storageErrorMessage = "Erinnerungszeit konnte nicht gespeichert werden."
                 }
-            } else if (currentSuccess != null && snapshotBands.isNotEmpty() && !currentSuccess.isArchived) {
-                try {
-                    reconcileAlarms(
-                        context = context,
-                        allBands = snapshotBands,
-                        selectedYear = currentSuccess.selectedYear,
-                        isArchived = currentSuccess.isArchived,
-                    )
-                    withContext(Dispatchers.Main) {
-                        alarmErrorMessage = null
+            } else {
+                val reconcileRes = try {
+                    favoriteSaveCoordinator.runExclusiveWithFavorites {
+                        reconcileAlarmsFromActivePackage(
+                            context = context,
+                            forceReschedule = false,
+                        )
                     }
-                } catch (t: Throwable) {
-                    withContext(Dispatchers.Main) {
-                        alarmErrorMessage = "Erinnerungszeit gespeichert, aber Alarme konnten nicht aktualisiert werden: ${t.message ?: t.javaClass.simpleName}"
+                } catch (_: Throwable) {
+                    null
+                }
+                val refreshedStatus = OnlineUpdateManager.readStatusInfo(
+                    context = context,
+                    selectedYear = currentSuccess?.selectedYear ?: (targetSelectedYear ?: 2027),
+                    currentManifest = currentSuccess?.manifest,
+                    isOffline = onlineStatusInfo.isOffline,
+                    lastStatusMessage = onlineStatusInfo.lastStatusMessage,
+                )
+                withContext(Dispatchers.Main) {
+                    onlineStatusInfo = refreshedStatus
+                    if (reconcileRes == null || !reconcileRes.success) {
+                        alarmErrorMessage = reconcileRes?.errorMessage
+                            ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                    } else {
+                        alarmErrorMessage = null
                     }
                 }
             }
@@ -869,6 +934,35 @@ fun RockharzApp(
                                             },
                                         )
                                     }
+                                    if (alarmErrorMessage != null || onlineStatusInfo.alarmSyncPending) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "⚠️ Erinnerungen noch nicht vollständig abgeglichen",
+                                                    fontSize = 12.sp,
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
+                                            },
+                                            onClick = {},
+                                            enabled = false,
+                                        )
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "🔄 Erinnerungen jetzt abgleichen",
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            },
+                                            onClick = {
+                                                showTimeMenu = false
+                                                runSerializedAlarmReconcile(
+                                                    forceReschedule = true,
+                                                    showSuccessBanner = true,
+                                                )
+                                            },
+                                        )
+                                    }
                                     HorizontalDivider()
                                     DropdownMenuItem(
                                         text = {
@@ -1002,6 +1096,22 @@ fun RockharzApp(
                                             onClick = {
                                                 showOverflowMenu = false
                                                 showArchiveTestScenarioDialog = true
+                                            },
+                                        )
+                                    }
+                                    if (ArchiveTestAlarmLab.isEnabled) {
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    "⏱️ Testmodus: Alarm-Szenarien",
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
+                                            },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                alarmLabStatusSummary = ArchiveTestAlarmLab.getStatusSummary(context)
+                                                showArchiveTestAlarmLabDialog = true
                                             },
                                         )
                                     }
@@ -1256,24 +1366,47 @@ fun RockharzApp(
                             band
                         }
                     }
-                    val favoriteIds = updatedBands.asSequence()
-                        .filter { it.isFavorite }
-                        .map { it.id }
-                        .toSet()
-                    val knownEventIds = updatedBands.asSequence()
-                        .map { it.id }
-                        .toSet()
 
-                    // Optimistische UI-Aktualisierung mit strikt serialisierter IO-Persistierung
-                    bandsState = updatedBands
-                    favoriteSaveCoordinator.enqueueSave(
-                        year = currentSuccess.selectedYear,
-                        visibleFavoriteIds = favoriteIds,
-                        knownEventIds = knownEventIds,
-                        bandsSnapshot = updatedBands,
-                        isArchived = currentSuccess.isArchived,
-                        previousVisibleFavoriteIds = previousFavoriteIds,
-                    )
+                    // Isolierte Labor-Events im Archiv-Testmodus nur in Labor-Prefs umschalten
+                    if (ArchiveTestAlarmLab.isEnabled && ArchiveTestAlarmLab.isLabEventId(bandId)) {
+                        bandsState = updatedBands
+                        coroutineScope.launch(Dispatchers.IO) {
+                            val res = favoriteSaveCoordinator.runExclusiveWithFavorites {
+                                ArchiveTestAlarmLab.toggleLabFavorite(
+                                    context = context,
+                                    eventId = bandId,
+                                    year = currentSuccess.selectedYear,
+                                )
+                            }
+                            withContext(Dispatchers.Main) {
+                                alarmErrorMessage = if (res != null && !res.success) {
+                                    res.errorMessage ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                                } else {
+                                    null
+                                }
+                            }
+                        }
+                    } else {
+                        val favoriteIds = updatedBands.asSequence()
+                            .filter { it.isFavorite && !ArchiveTestAlarmLab.isLabEventId(it.id) }
+                            .map { it.id }
+                            .toSet()
+                        val knownEventIds = updatedBands.asSequence()
+                            .filter { !ArchiveTestAlarmLab.isLabEventId(it.id) }
+                            .map { it.id }
+                            .toSet()
+
+                        // Optimistische UI-Aktualisierung mit strikt serialisierter IO-Persistierung
+                        bandsState = updatedBands
+                        favoriteSaveCoordinator.enqueueSave(
+                            year = currentSuccess.selectedYear,
+                            visibleFavoriteIds = favoriteIds,
+                            knownEventIds = knownEventIds,
+                            bandsSnapshot = updatedBands,
+                            isArchived = currentSuccess.isArchived,
+                            previousVisibleFavoriteIds = previousFavoriteIds,
+                        )
+                    }
                 }
             }
 
@@ -1325,6 +1458,14 @@ fun RockharzApp(
                                 }
                             },
                             onToggleFavorite = onToggleFavoriteAction,
+                            isArchivedYear = currentSuccessForHistory?.isArchived ?: false,
+                            reminderMinutes = reminderMinutes,
+                            onRetryAlarmSync = {
+                                runSerializedAlarmReconcile(
+                                    forceReschedule = true,
+                                    showSuccessBanner = true,
+                                )
+                            },
                         )
                     }
                 }
@@ -1429,6 +1570,12 @@ fun RockharzApp(
                                 pendingOnlineUpdate = null
                                 showOnlineUpdateDialog = false
                                 onlineUpdateBannerMessage = applyRes.status.lastStatusMessage
+                                alarmErrorMessage = if (!applyRes.alarmReconciled) {
+                                    applyRes.alarmSyncMessage
+                                        ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                                } else {
+                                    null
+                                }
                                 isApplyingOnlineUpdate = false
                             }
                             is OnlineUpdateApplyOutcome.BlockedByPhaseLock -> {
@@ -1475,10 +1622,14 @@ fun RockharzApp(
                     isCheckingOnlineUpdates = false
                     val viewedYear = (loadResultState as? FestivalRepositoryManager.LoadResult.Success)?.selectedYear ?: 2027
                     coroutineScope.launch {
-                        favoriteSaveCoordinator.runExclusiveWithFavorites {
+                        val resetReconcile = favoriteSaveCoordinator.runExclusiveWithFavorites {
                             withContext(Dispatchers.IO) {
                                 LocalPackageStore(context).clearAllLocalPackages()
                                 OnlineUpdateManager.clearOnlineUpdateStateForTesting(context)
+                                reconcileAlarmsFromActivePackage(
+                                    context = context,
+                                    forceReschedule = true,
+                                )
                             }
                         }
                         val reloaded = FestivalRepositoryManager.loadFestivalData(
@@ -1496,12 +1647,89 @@ fun RockharzApp(
                                 lastStatusMessage = "Auf gebündelten Test-Basisstand (v1) zurückgesetzt.",
                             )
                         }
+                        alarmErrorMessage = if (!resetReconcile.success) resetReconcile.errorMessage else null
                         pendingOnlineUpdate = null
                         showOnlineUpdateDialog = false
                         onlineUpdateBannerMessage = "Lokale Online-Testdaten zurückgesetzt – Favoriten & Einstellungen erhalten."
                     }
                 },
                 onDismiss = { showArchiveTestScenarioDialog = false },
+            )
+        }
+
+        if (showArchiveTestAlarmLabDialog && ArchiveTestAlarmLab.isEnabled) {
+            ArchiveTestAlarmLabDialog(
+                statusSummary = alarmLabStatusSummary,
+                scenarios = ArchiveTestAlarmLab.getScenarios(),
+                lastFeedback = alarmLabLastFeedback,
+                onRunScenario = { scenarioId ->
+                    val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+                    val viewedYear = currentSuccess?.selectedYear ?: 2027
+                    coroutineScope.launch {
+                        val feedback = withContext(Dispatchers.IO) {
+                            favoriteSaveCoordinator.runExclusiveWithFavorites {
+                                val snapshot = FestivalRepositoryManager.loadActiveAlarmPackageSync(context)
+                                val activeYear = snapshot?.activeYear ?: viewedYear
+                                ArchiveTestAlarmLab.runScenario(
+                                    context = context,
+                                    scenarioId = scenarioId,
+                                    activeYear = activeYear,
+                                )
+                            }
+                        }
+                        val reloaded = FestivalRepositoryManager.loadFestivalData(
+                            context = context,
+                            targetYear = viewedYear,
+                            saveSelectedYear = false,
+                        )
+                        if (reloaded is FestivalRepositoryManager.LoadResult.Success) {
+                            loadResultState = reloaded
+                            bandsState = reloaded.bands
+                            onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
+                                context = context,
+                                selectedYear = reloaded.selectedYear,
+                                currentManifest = reloaded.manifest,
+                                isOffline = onlineStatusInfo.isOffline,
+                                lastStatusMessage = onlineStatusInfo.lastStatusMessage,
+                            )
+                        }
+                        alarmLabStatusSummary = ArchiveTestAlarmLab.getStatusSummary(context)
+                        alarmLabLastFeedback = feedback.message
+                        alarmErrorMessage = if (feedback.reconciliationResult?.success == false) {
+                            feedback.reconciliationResult.errorMessage
+                        } else {
+                            null
+                        }
+                    }
+                },
+                onForceReconcile = {
+                    coroutineScope.launch {
+                        val reconcileRes = withContext(Dispatchers.IO) {
+                            favoriteSaveCoordinator.runExclusiveWithFavorites {
+                                reconcileAlarmsFromActivePackage(
+                                    context = context,
+                                    forceReschedule = false,
+                                )
+                            }
+                        }
+                        val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+                        onlineStatusInfo = OnlineUpdateManager.readStatusInfo(
+                            context = context,
+                            selectedYear = currentSuccess?.selectedYear ?: 2027,
+                            currentManifest = currentSuccess?.manifest,
+                            isOffline = onlineStatusInfo.isOffline,
+                            lastStatusMessage = onlineStatusInfo.lastStatusMessage,
+                        )
+                        alarmLabStatusSummary = ArchiveTestAlarmLab.getStatusSummary(context)
+                        alarmLabLastFeedback = if (reconcileRes.success) {
+                            "Abgleich OK: ${reconcileRes.scheduledCount} neu, ${reconcileRes.updatedCount} angepasst, ${reconcileRes.cancelledCount} storniert, ${reconcileRes.unchangedCount} unverändert."
+                        } else {
+                            reconcileRes.errorMessage ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                        }
+                        alarmErrorMessage = if (!reconcileRes.success) reconcileRes.errorMessage else null
+                    }
+                },
+                onDismiss = { showArchiveTestAlarmLabDialog = false },
             )
         }
     }

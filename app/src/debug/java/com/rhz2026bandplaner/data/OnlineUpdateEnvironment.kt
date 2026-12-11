@@ -5,7 +5,8 @@ import android.content.Context
 /**
  * Standard-Debug-Konfiguration (keine Archiv-Testdaten, keine Testschlüssel).
  *
- * Produktive Online-Aktivierung bleibt wie im Release-Build bis Phase 09 gesperrt.
+ * Produktive Online-Aktivierung bleibt wie im Release-Build bis zum Abschluss der
+ * Sicherheits-, Kompatibilitäts- und Beta-Freigabeprüfungen strikt gesperrt.
  */
 object OnlineUpdateEnvironment {
 

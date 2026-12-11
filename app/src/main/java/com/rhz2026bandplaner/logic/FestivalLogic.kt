@@ -86,16 +86,64 @@ fun checkExactAlarmPermission(context: Context): Boolean {
 
 interface AlarmDelegate {
     fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean = true)
+    fun scheduleWithGeneration(
+        band: FestivalBand,
+        triggerTimeEpochMilli: Long,
+        minutesBefore: Int,
+        isExact: Boolean = true,
+        alarmGeneration: Long = 0L,
+    ) {
+        schedule(band, triggerTimeEpochMilli, minutesBefore, isExact)
+    }
+
     fun cancel(band: FestivalBand)
+
+    /**
+     * Storniert gezielt einen eigenen Alarm anhand seiner stabilen Event-ID
+     * (z. B. wenn ein Event nach einem Datenupdate oder Rückfall nicht mehr im Paket vorkommt).
+     */
+    fun cancelByEventId(eventId: String) {
+        cancel(
+            FestivalBand(
+                id = eventId,
+                name = "",
+                stage = "",
+                startTime = null,
+                endTime = null,
+            )
+        )
+    }
 }
 
-class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
+class AndroidAlarmDelegate(
+    private val context: Context,
+    private val clock: Clock = Clock.system(FESTIVAL_ZONE),
+    private val throwOnFailure: Boolean = false,
+) : AlarmDelegate {
     override fun schedule(band: FestivalBand, triggerTimeEpochMilli: Long, minutesBefore: Int, isExact: Boolean) {
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        scheduleWithGeneration(band, triggerTimeEpochMilli, minutesBefore, isExact, alarmGeneration = 0L)
+    }
 
-        val nowMilli = System.currentTimeMillis()
+    override fun scheduleWithGeneration(
+        band: FestivalBand,
+        triggerTimeEpochMilli: Long,
+        minutesBefore: Int,
+        isExact: Boolean,
+        alarmGeneration: Long,
+    ) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: run {
+            if (throwOnFailure) throw IllegalStateException("AlarmManager nicht verfügbar.")
+            return
+        }
+
+        if (band.status == com.rhz2026bandplaner.data.EventStatus.CANCELLED) {
+            cancel(band)
+            return
+        }
+
+        val nowMilli = clock.millis()
         if (triggerTimeEpochMilli <= nowMilli) {
-            // Keine neuen Alarme für vergangene Festivalveranstaltungen
+            // Keine neuen Alarme für vergangene Festivalveranstaltungen oder verstrichene Vorlaufzeit
             return
         }
 
@@ -120,17 +168,27 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
 
         val notificationId = com.rhz2026bandplaner.data.AlarmIdRegistry.getOrCreateAlarmId(context, band.id)
         val dataUri = com.rhz2026bandplaner.data.AlarmIdRegistry.createPendingIntentDataUri(band.id)
+        val displayStage = if (band.type == EventType.SIGNING) {
+            band.stage.ifBlank { "Autogrammstunde" }
+        } else {
+            band.stage
+        }
 
         val intent = Intent(context, NotificationReceiver::class.java).apply {
             data = dataUri
             putExtra("BAND_NAME", band.name)
-            putExtra("STAGE", if (band.type == EventType.SIGNING) "Autogrammstunde" else band.stage)
+            putExtra("STAGE", displayStage)
             putExtra("MINUTES_BEFORE", minutesBefore)
             putExtra("NOTIFICATION_ID", notificationId)
             putExtra("EVENT_ID", band.id)
             putExtra("IS_SIGNING", band.type == EventType.SIGNING)
             putExtra("START_TIME_EPOCH", startEpochMilli)
             putExtra("END_TIME_EPOCH", endEpochMilli)
+            putExtra("EVENT_YEAR", startTime.year)
+            putExtra(NotificationReceiver.EXTRA_TRIGGER_TIME_EPOCH, triggerTimeEpochMilli)
+            if (alarmGeneration > 0L) {
+                putExtra(NotificationReceiver.EXTRA_ALARM_GENERATION, alarmGeneration)
+            }
         }
 
         val pendingIntent = PendingIntent.getBroadcast(
@@ -164,19 +222,31 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
                 alarmManager.setAlarmClock(info, pendingIntent)
             }
         } catch (e: SecurityException) {
+            if (throwOnFailure) throw e
             e.printStackTrace()
         } catch (e: Exception) {
+            if (throwOnFailure) throw e
             e.printStackTrace()
         }
     }
 
     override fun cancel(band: FestivalBand) {
+        cancelByEventId(band.id)
+    }
+
+    override fun cancelByEventId(eventId: String) {
+        if (eventId.isBlank()) return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
         // 1. Storniere den aktuellen Registratur-Alarm (NUR wenn ID bereits in Registry existiert; erzeugt keine neue ID)
-        val existingNotificationId = com.rhz2026bandplaner.data.AlarmIdRegistry.getExistingAlarmId(context, band.id)
+        val existingNotificationId = try {
+            com.rhz2026bandplaner.data.AlarmIdRegistry.getExistingAlarmId(context, eventId)
+        } catch (e: Exception) {
+            if (throwOnFailure) throw e
+            null
+        }
         if (existingNotificationId != null) {
-            val dataUri = com.rhz2026bandplaner.data.AlarmIdRegistry.createPendingIntentDataUri(band.id)
+            val dataUri = com.rhz2026bandplaner.data.AlarmIdRegistry.createPendingIntentDataUri(eventId)
             val intent = Intent(context, NotificationReceiver::class.java).apply { data = dataUri }
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
@@ -190,8 +260,10 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
                     pendingIntent.cancel()
                 }
             } catch (e: SecurityException) {
+                if (throwOnFailure) throw e
                 e.printStackTrace()
             } catch (e: Exception) {
+                if (throwOnFailure) throw e
                 e.printStackTrace()
             }
         }
@@ -200,7 +272,7 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
         val seedMapping = com.rhz2026bandplaner.data.Legacy2026IdentitySeed.LEGACY_TO_NEW_EVENT_ID_MAP
         val reverseMapping = seedMapping.entries.associate { (legacyId, newId) -> newId to legacyId }
 
-        val legacyId = reverseMapping[band.id] ?: if (seedMapping.containsKey(band.id)) band.id else null
+        val legacyId = reverseMapping[eventId] ?: if (seedMapping.containsKey(eventId)) eventId else null
 
         // 3. Stornieren alter PendingIntents ausschließlich mit FLAG_NO_CREATE (keine neuen PendingIntents erzeugen)
         // Unbekannte oder mehrdeutige Alt-Alarme (HISTORICAL_CONFLICT_IDS) nicht unkontrolliert löschen
@@ -219,6 +291,7 @@ class AndroidAlarmDelegate(private val context: Context) : AlarmDelegate {
                     legacyPendingIntent.cancel()
                 }
             } catch (e: Exception) {
+                if (throwOnFailure) throw e
                 e.printStackTrace()
             }
         }
@@ -242,8 +315,13 @@ class AlarmScheduler(
             val isFavorite = favoriteBandIds.contains(band.id)
             val startTime = band.startTime
             val endTime = band.endTime
-            val isSchedulable = reminderMinutes != -1 && isNotificationPermitted && isFavorite 
-                && startTime != null && endTime != null && endTime.isAfter(startTime)
+            val isSchedulable = reminderMinutes != -1 &&
+                isNotificationPermitted &&
+                isFavorite &&
+                band.status != com.rhz2026bandplaner.data.EventStatus.CANCELLED &&
+                startTime != null &&
+                endTime != null &&
+                endTime.isAfter(startTime)
 
             if (isSchedulable) {
                 val triggerTimeEpochMilli = startTime!!
@@ -263,6 +341,94 @@ class AlarmScheduler(
     }
 }
 
+/**
+ * Zentrale, idempotente Alarmabgleichs-Funktion gegen die gemeinsame gültige Datenquelle
+ * (aktives Online-Paket -> Rückfallpaket -> gebündelte App-Assets) für das tatsächliche aktive
+ * (nicht-archivierte) Festivaljahr.
+ */
+fun reconcileAlarmsFromActivePackage(
+    context: Context,
+    clock: Clock = Clock.system(FESTIVAL_ZONE),
+    localStore: com.rhz2026bandplaner.data.LocalPackageStore? = null,
+    syncStorage: AlarmSyncStorage = SharedPrefsAlarmSyncStorage(context),
+    delegateOverride: AlarmDelegate? = null,
+    forceReschedule: Boolean = false,
+    preloadedOnlinePackage: com.rhz2026bandplaner.data.LoadedLocalOnlinePackage? = null,
+    isNotificationPermittedOverride: Boolean? = null,
+    isExactAlarmPermittedOverride: Boolean? = null,
+): AlarmReconciliationResult {
+    if (com.rhz2026bandplaner.data.FestivalRepositoryManager.isLocked()) {
+        return AlarmReconciliationResult(
+            success = false,
+            activeYear = null,
+            scheduledCount = 0,
+            updatedCount = 0,
+            cancelledCount = 0,
+            unchangedCount = 0,
+            failedEventIds = emptyList(),
+            errorMessage = "Favoritenspeicher ist gesperrt – keine Alarmänderungen ausgeführt.",
+            targetKey = null,
+            impactSummary = AlarmImpactSummary(),
+        )
+    }
+
+    val effectiveStore = localStore ?: com.rhz2026bandplaner.data.LocalPackageStore(context)
+    val snapshot = com.rhz2026bandplaner.data.FestivalRepositoryManager.loadActiveAlarmPackageSync(
+        context = context,
+        clock = clock,
+        localStore = effectiveStore,
+        preloadedOnlinePackage = preloadedOnlinePackage,
+    ) ?: return AlarmReconciliationResult(
+        success = false,
+        activeYear = null,
+        scheduledCount = 0,
+        updatedCount = 0,
+        cancelledCount = 0,
+        unchangedCount = 0,
+        failedEventIds = emptyList(),
+        errorMessage = "Erinnerungen konnten noch nicht vollständig aktualisiert werden (Datenpaket nicht ladbar).",
+        targetKey = null,
+        impactSummary = AlarmImpactSummary(),
+    )
+
+    val sharedPreferences = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
+    val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
+    val isNotifPermitted = isNotificationPermittedOverride ?: checkNotificationPermission(context)
+    val isExactPermitted = isExactAlarmPermittedOverride ?: checkExactAlarmPermission(context)
+    val delegate = delegateOverride ?: AndroidAlarmDelegate(context, clock = clock, throwOnFailure = true)
+
+    val reconciler = DynamicAlarmReconciler(
+        delegate = delegate,
+        syncStorage = syncStorage,
+        clock = clock,
+    )
+
+    val result = reconciler.reconcile(
+        activeYear = snapshot.activeYear,
+        isActiveYearArchived = snapshot.isActiveYearArchived,
+        allBandsInActiveYear = snapshot.bandsInActiveYear,
+        favoriteEventIds = snapshot.favoriteIdsInActiveYear,
+        reminderMinutes = reminderMinutes,
+        isNotificationPermitted = isNotifPermitted,
+        isExactAlarmPermitted = isExactPermitted,
+        packageSequence = snapshot.packageSequence,
+        targetKey = snapshot.alarmSyncTargetKey,
+        forceReschedule = forceReschedule || snapshot.usedFallbackPackage || snapshot.alarmSyncPending,
+    )
+
+    // Rückmeldung an LocalPackageStore (falls lokales Online-Paket aktiv ist)
+    if (snapshot.activeIndexSha256 != null) {
+        effectiveStore.markAlarmSyncResult(
+            targetKey = snapshot.alarmSyncTargetKey,
+            success = result.success,
+            completedAtUtc = java.time.Instant.ofEpochMilli(clock.millis()).toString(),
+            errorMessage = result.errorMessage,
+        )
+    }
+
+    return result
+}
+
 fun reconcileAlarms(
     context: Context,
     clock: Clock = Clock.system(FESTIVAL_ZONE),
@@ -275,118 +441,32 @@ fun reconcileAlarms(
         return
     }
 
-    val sharedPreferences = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
-
-    if (allBands != null) {
-        val currentYear = selectedYear
-            ?: allBands.firstOrNull()?.startTime?.year
-            ?: sharedPreferences.getInt(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_SELECTED_YEAR, 2026)
-
-        val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
-        val isNotifPermitted = checkNotificationPermission(context)
-        val isExactPermitted = checkExactAlarmPermission(context)
-
-        val delegate = AndroidAlarmDelegate(context)
-        val scheduler = AlarmScheduler(delegate, clock)
-
-        val effectiveIsArchived = isArchived ?: run {
-            val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(context)
-            val repoResult = repository.loadBundledPackage()
-            if (repoResult is com.rhz2026bandplaner.data.RepositoryResult.Success) {
-                val yrData = repoResult.yearDataList.firstOrNull { it.first.year == currentYear }?.first
-                if (yrData != null) com.rhz2026bandplaner.data.FestivalRepositoryManager.isYearArchived(yrData, clock) else false
-            } else {
-                false
-            }
-        }
-
-        if (effectiveIsArchived) {
-            for (band in allBands) {
-                delegate.cancel(band)
-            }
-            return
-        }
-
-        val rawFavoriteIds = if (currentYear == 2026) {
-            if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
-                sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
-            } else {
-                sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
-            }
-        } else {
-            val prefKey = com.rhz2026bandplaner.data.FestivalRepositoryManager.getFavoriteKeyForYear(currentYear)
-            sharedPreferences.getStringSet(prefKey, emptySet()) ?: emptySet()
-        }
-        
-        val favoriteIds = rawFavoriteIds.map { com.rhz2026bandplaner.data.FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
-
-        scheduler.reconcile(
-            allBands = allBands,
-            favoriteBandIds = favoriteIds,
-            reminderMinutes = reminderMinutes,
-            isNotificationPermitted = isNotifPermitted,
-            isExactAlarmPermitted = isExactPermitted,
+    if (allBands == null) {
+        reconcileAlarmsFromActivePackage(
+            context = context,
+            clock = clock,
+            forceReschedule = true,
         )
-    } else {
-        // Bei Aufruf aus BootReceiver / Systemänderungen ohne vorgegebene Bands:
-        // Alle Festivaljahre aus dem Paket laden und Alarme für alle verarbeitbaren Jahre wiederherstellen
-        val repository = com.rhz2026bandplaner.data.AssetFestivalRepository(context)
-        val result = repository.loadBundledPackage()
-        if (result !is com.rhz2026bandplaner.data.RepositoryResult.Success) return
+        return
+    }
 
-        val reminderMinutes = sharedPreferences.getInt("reminder_minutes", 5)
-        val isNotifPermitted = checkNotificationPermission(context)
-        val isExactPermitted = checkExactAlarmPermission(context)
-        val delegate = AndroidAlarmDelegate(context)
-        val scheduler = AlarmScheduler(delegate, clock)
-
-        val bandsMap = result.bands.associateBy { it.bandId }
-
-        for ((yearData, events) in result.yearDataList) {
-            val yr = yearData.year
-            val festivalBands = events.mapNotNull { evt ->
-                val band = bandsMap[evt.bandId] ?: return@mapNotNull null
-                val cleanBandName = band.name
-                val displayName = if (evt.type == com.rhz2026bandplaner.data.EventType.SIGNING) "$cleanBandName (Signing)" else cleanBandName
-                val stage = evt.stage ?: if (evt.type == com.rhz2026bandplaner.data.EventType.SIGNING) "Signing Area" else "Bühne"
-                val startTime = evt.startTime ?: return@mapNotNull null
-                val endTime = evt.endTime ?: return@mapNotNull null
-
-                com.rhz2026bandplaner.data.FestivalBand(
-                    id = evt.eventId,
-                    name = displayName,
-                    stage = stage,
-                    startTime = startTime,
-                    endTime = endTime,
-                    type = evt.type,
-                    countryEmoji = com.rhz2026bandplaner.data.FestivalRepositoryManager.isoCodeToEmoji(band.countryCode),
-                    countryName = band.country ?: "",
-                    genre = band.genre ?: "",
-                    foundedYear = band.foundedYear?.toString() ?: "",
-                )
-            }
-
-            val rawFavoriteIds = if (yr == 2026) {
-                if (sharedPreferences.getBoolean(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITES_MIGRATED_2026, false)) {
-                    sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
-                } else {
-                    sharedPreferences.getStringSet(com.rhz2026bandplaner.data.FestivalRepositoryManager.KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
-                }
-            } else {
-                val prefKey = com.rhz2026bandplaner.data.FestivalRepositoryManager.getFavoriteKeyForYear(yr)
-                sharedPreferences.getStringSet(prefKey, emptySet()) ?: emptySet()
-            }
-            
-            val favoriteIds = rawFavoriteIds.map { com.rhz2026bandplaner.data.FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
-
-            scheduler.reconcile(
-                allBands = festivalBands,
-                favoriteBandIds = favoriteIds,
-                reminderMinutes = reminderMinutes,
-                isNotificationPermitted = isNotifPermitted,
-                isExactAlarmPermitted = isExactPermitted,
-            )
+    // Wenn explizit ein archiviertes Jahr übergeben wurde (z. B. Favoriten-Toggle im Archivjahr):
+    // Keine Alarme für Archivjahre anlegen und aktive Alarme des aktuellen Jahres nicht stören.
+    if (isArchived == true) {
+        val delegate = AndroidAlarmDelegate(context, clock = clock, throwOnFailure = false)
+        for (band in allBands) {
+            delegate.cancel(band)
         }
+        return
+    }
+
+    val result = reconcileAlarmsFromActivePackage(
+        context = context,
+        clock = clock,
+        forceReschedule = false,
+    )
+    if (!result.success && !result.errorMessage.isNullOrBlank()) {
+        throw IllegalStateException(result.errorMessage)
     }
 }
 

@@ -118,6 +118,14 @@ fun OnlineUpdateDialog(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = ext.onWarningContainer.copy(alpha = 0.9f),
                             )
+                            summary.affectedFavoriteAlarmNotes.forEach { note ->
+                                Text(
+                                    text = "⏱️ $note",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ext.onWarningContainer,
+                                )
+                            }
                         }
                     }
                 }
@@ -129,7 +137,7 @@ fun OnlineUpdateDialog(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "ℹ️ Hinweis: Die produktive Online-Datenübernahme ist bis zur sicheren Alarm-Nachführung in Phase 09 gesperrt.",
+                            text = "ℹ️ Hinweis: Die produktive Online-Datenübernahme ist bis zum Abschluss der Sicherheits-, Kompatibilitäts- und Beta-Freigabeprüfungen gesperrt.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(10.dp),
@@ -289,6 +297,107 @@ fun ArchiveTestScenarioDialog(
                 }
                 Text(
                     text = "Setzt nur lokal übernommene Testpakete zurück; deine Favoriten und Einstellungen bleiben erhalten.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Schließen")
+            }
+        },
+    )
+}
+
+/**
+ * Nur in `RHZ Archiv-Test` verfügbar: Isoliertes Alarm-Testlabor mit kurzen, real prüfbaren
+ * Systemalarmen ohne Beeinträchtigung echter Favoriten oder bereits übernommener Online-Testpakete.
+ */
+@Composable
+fun ArchiveTestAlarmLabDialog(
+    statusSummary: String,
+    scenarios: List<com.rhz2026bandplaner.logic.AlarmLabScenarioInfo>,
+    lastFeedback: String?,
+    onRunScenario: (String) -> Unit,
+    onForceReconcile: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text("RHZ Archiv-Test · Alarm-Szenarien", fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = statusSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+
+                if (!lastFeedback.isNullOrBlank()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = lastFeedback,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
+
+                scenarios.forEach { scenario ->
+                    Surface(
+                        onClick = { onRunScenario(scenario.id) },
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                text = scenario.title,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = scenario.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider()
+                OutlinedButton(
+                    onClick = onForceReconcile,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Idempotenten Alarmabgleich jetzt ausführen")
+                }
+                Text(
+                    text = "Alle Labor-Events liegen getrennt von deinen echten Favoriten und übernommenen Testpaketen.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

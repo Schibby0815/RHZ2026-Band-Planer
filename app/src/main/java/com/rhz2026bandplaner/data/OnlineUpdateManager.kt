@@ -1,10 +1,16 @@
 package com.rhz2026bandplaner.data
 
 import android.content.Context
+import com.rhz2026bandplaner.logic.AlarmImpactSummary
+import com.rhz2026bandplaner.logic.AlarmReconciliationResult
+import com.rhz2026bandplaner.logic.FESTIVAL_ZONE
+import com.rhz2026bandplaner.logic.SharedPrefsAlarmSyncStorage
+import com.rhz2026bandplaner.logic.reconcileAlarmsFromActivePackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
 
@@ -21,6 +27,9 @@ data class OnlineUpdateStatusInfo(
     val highestAcceptedPackageSequence: Int = activePackageSequence,
     val isFallbackActive: Boolean = false,
     val fallbackMessage: String? = null,
+    val alarmSyncPending: Boolean = false,
+    val alarmSyncError: String? = null,
+    val activeAlarmCount: Int = 0,
 )
 
 data class OnlineUpdateSummary(
@@ -39,6 +48,7 @@ data class OnlineUpdateSummary(
     val bandNamesById: Map<String, String>,
     val isActivationAllowedByBuild: Boolean,
     val isTestFeedData: Boolean,
+    val affectedFavoriteAlarmNotes: List<String> = emptyList(),
 )
 
 data class PendingVerifiedOnlineUpdate(
@@ -71,6 +81,10 @@ sealed class OnlineUpdateApplyOutcome {
         val newSequence: Int,
         val activatedIndexSha256: String,
         val status: OnlineUpdateStatusInfo,
+        val alarmReconciled: Boolean = true,
+        val alarmSyncMessage: String? = null,
+        val alarmImpactSummary: AlarmImpactSummary? = null,
+        val securityFloorWarning: String? = null,
     ) : OnlineUpdateApplyOutcome()
 
     data class BlockedByPhaseLock(
@@ -159,6 +173,16 @@ object OnlineUpdateManager {
             else -> null
         }
 
+        val alarmSyncState = try {
+            SharedPrefsAlarmSyncStorage(context).load()
+        } catch (_: Exception) {
+            null
+        }
+        val alarmSyncPending = (loadedLocalPackage?.alarmSyncPending == true) ||
+            (localState?.alarmSyncPending == true) ||
+            (alarmSyncState?.hasPendingSync == true)
+        val alarmSyncError = localState?.alarmSyncLastError ?: alarmSyncState?.lastSyncError
+
         return OnlineUpdateStatusInfo(
             lastSuccessfulCheckUtc = prefs.getString(KEY_LAST_SUCCESSFUL_CHECK_UTC, null),
             lastPublishedChangeUtc = prefs.getString(KEY_LAST_PUBLISHED_CHANGE_UTC, null),
@@ -174,6 +198,9 @@ object OnlineUpdateManager {
             highestAcceptedPackageSequence = highestAccepted,
             isFallbackActive = isFallback,
             fallbackMessage = fallbackMsg,
+            alarmSyncPending = alarmSyncPending,
+            alarmSyncError = alarmSyncError,
+            activeAlarmCount = alarmSyncState?.trackedAlarms?.size ?: 0,
         )
     }
 
@@ -234,7 +261,7 @@ object OnlineUpdateManager {
             return@withContext OnlineUpdateCheckOutcome.Offline(status)
         }
 
-        // 2. Falls noch keine vertrauenswürdigen Produktions-Public-Keys hinterlegt sind (Phase 08 Vorbereitung)
+        // 2. Falls noch keine vertrauenswürdigen Produktions-Public-Keys hinterlegt sind
         if (trustedKeys.isEmpty()) {
             val status = readStatusInfo(
                 context = context,
@@ -242,7 +269,7 @@ object OnlineUpdateManager {
                 currentManifest = currentManifest,
                 store = store,
                 isOffline = false,
-                lastStatusMessage = "Online-Datenpaket-Endpunkt ist für den Produktivbetrieb noch nicht freigeschaltet (ab Phase 09).",
+                lastStatusMessage = "Online-Datenpaket-Endpunkt ist für den Produktivbetrieb noch nicht freigeschaltet.",
                 loadedLocalPackage = localActive,
             )
             return@withContext OnlineUpdateCheckOutcome.UpToDate(status)
@@ -486,7 +513,8 @@ object OnlineUpdateManager {
 
     /**
      * Übernimmt exakt das vom Nutzer bestätigte und vollständig geprüfte Update atomar
-     * in den lokalen Speicher – geschützt gegen konkurrierende Aktivierungen und Favoriten-Commits.
+     * in den lokalen Speicher und führt anschließend innerhalb derselben seriellen Sperre
+     * den dynamischen Alarmabgleich gegen das aktivierte Paket aus.
      */
     suspend fun applyPendingUpdate(
         context: Context,
@@ -499,12 +527,15 @@ object OnlineUpdateManager {
         expectedConfirmedIndexSha256: String = pending.confirmedPackageIndexSha256,
         favoriteSaveCoordinator: FavoriteSaveCoordinator? = null,
         nowUtc: String = Instant.now().toString(),
+        clock: Clock = Clock.system(FESTIVAL_ZONE),
         onBeforePointerCommit: (() -> Unit)? = null,
+        onBeforeSecurityFloorWrite: (() -> Unit)? = null,
+        alarmReconcilerOverride: (() -> AlarmReconciliationResult)? = null,
     ): OnlineUpdateApplyOutcome = withContext(Dispatchers.IO) {
         activationMutex.withLock {
             if (!isActivationAllowed) {
                 return@withLock OnlineUpdateApplyOutcome.BlockedByPhaseLock(
-                    "Die produktive Übernahme von Online-Datenpaketen ist bis zur sicheren Alarm-Nachführung in Phase 09 gesperrt."
+                    "Die produktive Übernahme von Online-Datenpaketen ist bis zum Abschluss der Sicherheits-, Kompatibilitäts- und Beta-Freigabeprüfungen gesperrt."
                 )
             }
 
@@ -559,6 +590,7 @@ object OnlineUpdateManager {
                                 currentYearFileHashes = currentHashes,
                                 expectedConfirmedIndexSha256 = expectedConfirmedIndexSha256,
                                 onBeforePointerCommit = onBeforePointerCommit,
+                                onBeforeSecurityFloorWrite = onBeforeSecurityFloorWrite,
                             )
 
                             when (activation) {
@@ -576,18 +608,79 @@ object OnlineUpdateManager {
                                         .remove(KEY_DEFERRED_PACKAGE_SEQUENCE)
                                         .commit()
 
+                                    // 3. Dynamischer Alarmabgleich AUSSCHLIESSLICH nach erfolgreicher Paketaktivierung
+                                    val fallbackTargetKey = activation.state.alarmSyncTargetKey
+                                        ?: "seq=${activation.index.packageSequence}|sha=${activation.indexSha256}"
+                                    val alarmResult = try {
+                                        if (alarmReconcilerOverride != null) {
+                                            val customRes = alarmReconcilerOverride.invoke()
+                                            store.markAlarmSyncResult(
+                                                targetKey = activation.state.alarmSyncTargetKey ?: customRes.targetKey ?: fallbackTargetKey,
+                                                success = customRes.success,
+                                                completedAtUtc = nowUtc,
+                                                errorMessage = customRes.errorMessage,
+                                            )
+                                            customRes
+                                        } else {
+                                            reconcileAlarmsFromActivePackage(
+                                                context = context,
+                                                clock = clock,
+                                                localStore = store,
+                                                forceReschedule = false,
+                                            )
+                                        }
+                                    } catch (_: Throwable) {
+                                        val errText = "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                                        store.markAlarmSyncResult(
+                                            targetKey = fallbackTargetKey,
+                                            success = false,
+                                            completedAtUtc = nowUtc,
+                                            errorMessage = errText,
+                                        )
+                                        AlarmReconciliationResult(
+                                            success = false,
+                                            activeYear = null,
+                                            scheduledCount = 0,
+                                            updatedCount = 0,
+                                            cancelledCount = 0,
+                                            unchangedCount = 0,
+                                            failedEventIds = listOf("reconcile_exception"),
+                                            errorMessage = errText,
+                                            targetKey = fallbackTargetKey,
+                                            impactSummary = AlarmImpactSummary(failedEventIds = listOf("reconcile_exception")),
+                                        )
+                                    }
+
+                                    val impactNotice = alarmResult.impactSummary.buildUserNotice()
+                                    val alarmNotice = when {
+                                        !alarmResult.success -> alarmResult.errorMessage
+                                            ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                                        impactNotice != null -> impactNotice
+                                        else -> null
+                                    }
+                                    val baseStatusMsg = "Festivaldaten erfolgreich aktualisiert (Paket #${activation.index.packageSequence})."
+                                    val combinedStatusMsg = if (alarmNotice != null) {
+                                        "$baseStatusMsg $alarmNotice"
+                                    } else {
+                                        baseStatusMsg
+                                    }
+
                                     val status = readStatusInfo(
                                         context = context,
                                         selectedYear = selectedYear,
                                         currentManifest = reVerify.validatedPackage.manifest,
                                         store = store,
                                         isOffline = false,
-                                        lastStatusMessage = "Festivaldaten erfolgreich aktualisiert (Paket #${activation.index.packageSequence}).",
+                                        lastStatusMessage = combinedStatusMsg,
                                     )
                                     OnlineUpdateApplyOutcome.Applied(
                                         newSequence = activation.index.packageSequence,
                                         activatedIndexSha256 = activation.indexSha256,
                                         status = status,
+                                        alarmReconciled = alarmResult.success,
+                                        alarmSyncMessage = alarmNotice,
+                                        alarmImpactSummary = alarmResult.impactSummary,
+                                        securityFloorWarning = activation.securityFloorWarning,
                                     )
                                 }
                             }
@@ -596,11 +689,11 @@ object OnlineUpdateManager {
                 }
             }
 
-            if (favoriteSaveCoordinator != null) {
-                favoriteSaveCoordinator.runExclusiveWithFavorites {
-                    executeActivation()
-                }
-            } else {
+            val effectiveCoordinator = favoriteSaveCoordinator ?: FavoriteSaveRuntime.getOrCreate(
+                context,
+                context.getSharedPreferences(FESTIVAL_PREFS_NAME, Context.MODE_PRIVATE),
+            )
+            effectiveCoordinator.runExclusiveWithFavorites {
                 executeActivation()
             }
         }
@@ -748,6 +841,13 @@ object OnlineUpdateManager {
         }
 
         val affectedFavoriteNames = linkedSetOf<String>()
+        val alarmNotes = linkedSetOf<String>()
+        val reminderMinutes = festPrefs.getInt("reminder_minutes", 5)
+        val activeAlarmYear = FestivalRepositoryManager.resolveActiveAlarmYear(
+            verified.validatedPackage.yearDataList.map { it.first }
+        )
+        val activeFestivalId = activeAlarmYear?.let { "rhz-$it" }
+
         for (ch in newChanges) {
             val directHit = ch.eventId != null && ch.eventId in allUserFavoriteEventIds
             val bandHit = ch.bandId != null && ch.bandId in allUserFavoriteBandIds
@@ -756,6 +856,17 @@ object OnlineUpdateManager {
                     ?: ch.eventId?.let { allEventsById[it]?.bandId }?.let { bandNamesById[it] }
                 if (!bName.isNullOrBlank()) {
                     affectedFavoriteNames.add(bName)
+                }
+                if (reminderMinutes != -1 && (activeFestivalId == null || ch.festivalId == activeFestivalId)) {
+                    when (ch.type) {
+                        ChangeType.TIME_SHIFT, ChangeType.DAY_SHIFT ->
+                            alarmNotes.add("Erinnerungen für geänderte Auftrittszeiten werden nach Übernahme automatisch angepasst.")
+                        ChangeType.STAGE_SHIFT ->
+                            alarmNotes.add("Bühnenänderungen werden im Erinnerungstext automatisch aktualisiert.")
+                        ChangeType.BAND_CANCELLED, ChangeType.CANCELLED_SIGNING ->
+                            alarmNotes.add("Erinnerungen abgesagter Favoriten werden deaktiviert; die Favoritenmarkierung bleibt erhalten.")
+                        else -> Unit
+                    }
                 }
             }
         }
@@ -781,6 +892,7 @@ object OnlineUpdateManager {
             bandNamesById = bandNamesById,
             isActivationAllowedByBuild = isActivationAllowed,
             isTestFeedData = isTestFeed,
+            affectedFavoriteAlarmNotes = alarmNotes.toList(),
         )
     }
 }

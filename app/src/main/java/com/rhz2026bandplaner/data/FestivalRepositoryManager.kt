@@ -154,7 +154,12 @@ object FestivalRepositoryManager {
                     )
                 }
 
-                val mergedBands = DebugTestHelper.getMergedBandsWithDebugEvents(context, festivalBands)
+                val mergedWithDebug = DebugTestHelper.getMergedBandsWithDebugEvents(context, festivalBands)
+                val mergedBands = com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.getMergedAlarmLabBands(
+                    context = context,
+                    year = chosenYear,
+                    baseBands = mergedWithDebug,
+                )
 
                 val migrationInfo = if (chosenYear == 2026) {
                     migrateOrGetFavorites(prefs, mergedBands)
@@ -180,8 +185,10 @@ object FestivalRepositoryManager {
                     }
                 }
 
+                val labFavoriteIds = com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.getLabFavoriteIds(context, chosenYear)
+                val effectiveFavorites = migrationInfo.favoriteIds + labFavoriteIds
                 val finalBandsWithFavorites = mergedBands.map { band ->
-                    band.copy(isFavorite = migrationInfo.favoriteIds.contains(band.id))
+                    band.copy(isFavorite = effectiveFavorites.contains(band.id))
                 }
 
                 LoadResult.Success(
@@ -262,6 +269,159 @@ object FestivalRepositoryManager {
         return yearDataList.maxOf { it.year }
     }
 
+    /**
+     * Ermittelt verbindlich das tatsächliche aktive (nicht-archivierte) Festivaljahr für die Alarmplanung,
+     * vollständig unabhängig vom aktuell in der UI betrachteten Archivjahr.
+     * Gibt `null` zurück, wenn sämtliche Jahre im Paket archiviert sind.
+     */
+    fun resolveActiveAlarmYear(
+        yearDataList: List<FestivalYearData>,
+        clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE),
+    ): Int? {
+        val nonArchived = yearDataList.filter { !isYearArchived(it, clock) }
+        if (nonArchived.isEmpty()) return null
+        return determineDefaultYear(nonArchived, clock)
+    }
+
+    /**
+     * Gemeinsamer, konsistenter Schnappschuss des aktuell gültigen Datenpakets für Alarmabgleich,
+     * BootReceiver und NotificationReceiver.
+     */
+    data class ActiveAlarmPackageSnapshot(
+        val activeYear: Int?,
+        val isActiveYearArchived: Boolean,
+        val bandsInActiveYear: List<FestivalBand>,
+        val favoriteIdsInActiveYear: Set<String>,
+        val allKnownEventIdsAcrossYears: Set<String>,
+        val packageSequence: Int,
+        val activeIndexSha256: String?,
+        val usedFallbackPackage: Boolean,
+        val alarmSyncPending: Boolean,
+        val alarmSyncTargetKey: String,
+    )
+
+    /**
+     * Lädt synchron das aktuell gültige Datenpaket (aktives validiertes Online-Paket -> Rückfallpaket ->
+     * gebündelte App-Assets) und liefert den vollständigen Event- und Favoritenstand des tatsächlichen
+     * aktiven Festivaljahres (unabhängig vom in der UI angezeigten Archivjahr).
+     */
+    fun loadActiveAlarmPackageSync(
+        context: Context,
+        clock: java.time.Clock = java.time.Clock.system(com.rhz2026bandplaner.logic.FESTIVAL_ZONE),
+        localStore: LocalPackageStore? = null,
+        repositoryProvider: ((Context) -> AssetFestivalRepository)? = null,
+        preloadedOnlinePackage: LoadedLocalOnlinePackage? = null,
+    ): ActiveAlarmPackageSnapshot? {
+        val localOnline = preloadedOnlinePackage ?: if (repositoryProvider == null) {
+            try {
+                (localStore ?: LocalPackageStore(context)).loadActiveOrFallbackPackage()
+            } catch (_: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+
+        val repoResult: RepositoryResult = localOnline?.repositoryResult
+            ?: (repositoryProvider?.invoke(context) ?: AssetFestivalRepository(context)).loadBundledPackage()
+
+        if (repoResult !is RepositoryResult.Success) return null
+
+        val allKnownEventIds = repoResult.yearDataList
+            .flatMap { (_, events) -> events.map { it.eventId } }
+            .toMutableSet()
+
+        val activeYear = resolveActiveAlarmYear(repoResult.yearDataList.map { it.first }, clock)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val bandsMap = repoResult.bands.associateBy { it.bandId }
+
+        val bandsInActiveYear: List<FestivalBand>
+        val favoriteIdsInActiveYear: Set<String>
+        val isActiveArchived: Boolean
+
+        if (activeYear == null) {
+            bandsInActiveYear = emptyList()
+            favoriteIdsInActiveYear = emptySet()
+            isActiveArchived = true
+        } else {
+            val pair = repoResult.yearDataList.firstOrNull { it.first.year == activeYear }
+            if (pair == null) {
+                bandsInActiveYear = emptyList()
+                favoriteIdsInActiveYear = emptySet()
+                isActiveArchived = true
+            } else {
+                val (yearData, events) = pair
+                isActiveArchived = isYearArchived(yearData, clock)
+                val baseBands = events.mapNotNull { evt ->
+                    val band = bandsMap[evt.bandId] ?: return@mapNotNull null
+                    val cleanBandName = band.name
+                    val displayName = if (evt.type == EventType.SIGNING) "$cleanBandName (Signing)" else cleanBandName
+                    val stage = evt.stage ?: if (evt.type == EventType.SIGNING) "Signing Area" else "Bühne"
+                    FestivalBand(
+                        id = evt.eventId,
+                        name = displayName,
+                        stage = stage,
+                        startTime = evt.startTime,
+                        endTime = evt.endTime,
+                        dayDate = evt.dayDate,
+                        type = evt.type,
+                        countryEmoji = isoCodeToEmoji(band.countryCode),
+                        countryName = band.country ?: "",
+                        genre = band.genre ?: "",
+                        foundedYear = band.foundedYear?.toString() ?: "",
+                        bandId = band.bandId,
+                        status = evt.status,
+                        replacedEventId = evt.replacedEventId,
+                    )
+                }
+
+                val withDebug = DebugTestHelper.getMergedBandsWithDebugEvents(context, baseBands)
+                bandsInActiveYear = com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.getMergedAlarmLabBands(
+                    context = context,
+                    year = activeYear,
+                    baseBands = withDebug,
+                )
+                allKnownEventIds.addAll(bandsInActiveYear.map { it.id })
+
+                val rawFavorites = if (activeYear == 2026) {
+                    if (prefs.getBoolean(KEY_FAVORITES_MIGRATED_2026, false)) {
+                        prefs.getStringSet(KEY_FAVORITE_BANDS_2026, emptySet()) ?: emptySet()
+                    } else {
+                        prefs.getStringSet(KEY_LEGACY_FAVORITE_BANDS, emptySet()) ?: emptySet()
+                    }
+                } else {
+                    prefs.getStringSet(getFavoriteKeyForYear(activeYear), emptySet()) ?: emptySet()
+                }
+                val migratedFavorites = rawFavorites.map { FavoritesMigrationHelper.migrateInterimId(it) }.toSet()
+                val labFavorites = com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.getLabFavoriteIds(context, activeYear)
+                favoriteIdsInActiveYear = migratedFavorites + labFavorites
+            }
+        }
+
+        val packageSeq = localOnline?.index?.packageSequence ?: 1
+        val indexSha = localOnline?.indexSha256
+        val usedFallback = localOnline?.usedFallbackPackage == true
+        val targetKey = localOnline?.alarmSyncTargetKey
+            ?: if (indexSha != null) {
+                LocalPackageStore.buildAlarmSyncTargetKey(packageSeq, indexSha, usedFallback)
+            } else {
+                "bundled:seq=1|year=${activeYear ?: 0}"
+            }
+
+        return ActiveAlarmPackageSnapshot(
+            activeYear = activeYear,
+            isActiveYearArchived = isActiveArchived,
+            bandsInActiveYear = bandsInActiveYear,
+            favoriteIdsInActiveYear = favoriteIdsInActiveYear,
+            allKnownEventIdsAcrossYears = allKnownEventIds,
+            packageSequence = packageSeq,
+            activeIndexSha256 = indexSha,
+            usedFallbackPackage = usedFallback,
+            alarmSyncPending = localOnline?.alarmSyncPending == true,
+            alarmSyncTargetKey = targetKey,
+        )
+    }
+
     private val migrationLock = Any()
     private val lockedStorageIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
@@ -312,17 +472,21 @@ object FestivalRepositoryManager {
             return false
         }
         val prefKey = getFavoriteKeyForYear(year)
-        val productiveFavs = favoriteIds.filterNot { it.startsWith("debug_") }.toSet()
+        val productiveFavs = favoriteIds
+            .filterNot { it.startsWith("debug_") || com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.isLabEventId(it) }
+            .toSet()
 
         return try {
             val preservedUnknowns = if (knownEventIds != null) {
                 val existingPersisted = prefs.getStringSet(prefKey, emptySet())?.toSet() ?: emptySet()
-                existingPersisted.filterNot { it in knownEventIds || it.startsWith("debug_") }.toSet()
+                existingPersisted.filterNot {
+                    it in knownEventIds || it.startsWith("debug_") || com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.isLabEventId(it)
+                }.toSet()
             } else {
                 emptySet()
             }
             val finalFavoritesToStore = (productiveFavs + preservedUnknowns)
-                .filterNot { it.startsWith("debug_") }
+                .filterNot { it.startsWith("debug_") || com.rhz2026bandplaner.logic.ArchiveTestAlarmLab.isLabEventId(it) }
                 .toSet()
 
             val success = prefs.edit().putStringSet(prefKey, finalFavoritesToStore).commit()

@@ -117,15 +117,50 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
-### Phase 09 – Dynamische Alarmplanung bei Datenänderungen
-- Automatische Anpassung von Alarmen bei Zeitverschiebungen (Stornierung alt, Einplanung neu).
-- Automatische Stornierung von Alarmen bei abgesagten Bands.
-- Schutz der Favoriten bei Bandaustausch (keine automatische Übertragung).
+### Phase 09 / 09A – Dynamische Alarmplanung, sichere Datenaktualisierung & Technischer Abschluss (1.4.0-alpha.10)
+- [x] Zentraler, idempotenter dynamischer Alarmabgleich (`DynamicAlarmReconciler`, `AlarmSyncStateStore`, `reconcileAlarmsFromActivePackage`) für Zeit-/Tagesverschiebung, Bühnenwechsel, bestätigte Absage (Favorit bleibt), getrennte Ersatzbands (ohne Favorit/Alarm), erstmalige Terminierung, Autogrammstunden, entfernte Favoriten, Vorlaufzeitänderung und Wecker-Aus (`-1`).
+- [x] Verbindliche `Europe/Berlin`- und `06:00`-Uhr-Festivaltagesgrenze, Schutz vor Archivjahren/Vergangenheit/verstrichener Vorlaufzeit, tatsächliches aktives Festivaljahr unabhängig von der UI-Ansicht.
+- [x] Sichere Kopplung an `OnlineUpdateManager.applyPendingUpdate` und `FavoriteSaveCoordinator.runExclusiveWithFavorites`, dauerhafte `alarmSyncPending`-Markierung für Neustart-Fortsetzung sowie Phase-08A-Konsistenzfix zwischen `active_state.json` und `security_floor.json` im `LocalPackageStore`.
+- [x] `BootReceiver` (Boot, App-Update, Zeit-/Zeitzonenwechsel, Exakt-Alarm-Berechtigung) und Live-Prüfung in `NotificationReceiver` (`NotificationDeliveryValidator`) an gemeinsame gültige Datenquelle gekoppelt.
+- [x] Verständliche Alarm-Hinweise in Update-Dialog, Änderungshistorie und Wecker-Menü; isoliertes Alarm-Testlabor exklusiv in `RHZ Archiv-Test` (`ArchiveTestAlarmLab`). Produktive Online-Aktivierung bleibt bis zur separaten Beta-/Produktivfreigabe gesperrt (`isOnlineActivationAllowed = false`, `trustedKeys = emptyList()`).
+- [x] **Phase 09A – Technischer Abschluss & Regressionstests:**
+  - Absicherung gegen veraltete Alarmzustellungen im `NotificationReceiver` (`alarmGeneration` + `TRIGGER_TIME_EPOCH` + Serialisierung über `FavoriteSaveRuntime.runExclusiveWithFavorites`), sodass verspätete Broadcasts älterer Alarme zuverlässig unterdrückt werden und niemals neuere gültige Alarme desselben Events stornieren.
+  - Neues signiertes Testpaket `#4` (`v4_alarm_update`, `packageSequence = 4`, monoton `rhz-2027 = 4`, Testschlüssel `rhz-archivetest-ed25519-v3`) exklusiv in `RHZ Archiv-Test`; gekoppeltes Update `#3 → #4` mit realem Android-`AlarmManager`, Änderungshistorie, Ablehnung manipulierter Folgepakete und Prozessabbruch-Wiederherstellung nachgewiesen.
+  - Vollständiger Emulator-Neustart auf `emulator-5554`: `BOOT_COMPLETED`-Wiederherstellung **ohne vorheriges Öffnen der App**, tatsächliche Benachrichtigungszustellung, **0 doppelte Alarme** sowie vollständiger Erhalt von Favoriten, Einstellungen und übernommenen Paketen nachgewiesen.
+- [x] **Abnahme & Verifikation:** Alle **9/9 manuellen Abnahmetests** durch den Nutzer erfolgreich bestanden; **573 passed Kotlin-Unit-Tests** (575 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed in 43 JUnit-XML-Suites mit `--rerun-tasks`), **32/32 Python-Tests** (Python 3.15.2 + Python-3.12-AST-Audit), **24/24 Android-Instrumentierungstests** (API 37 Emulator), alle **4 APK-Builds** erfolgreich, **0 Asset-Abweichungen** über alle 15 Assets, **100 % unveränderte Band-/Event-IDs**, **0 Debug/Release-Leaks**. *(Verbindliche offene Beta-Prüfpunkte: reale Ausführung unter Python 3.12 und Android API 26.)*
+
+---
+
+## Vorgemerkte Aufgaben vor Beta- & Produktivfreigabe (noch nicht umgesetzt)
+
+### Spätere UI-Überarbeitung (nur vorgemerkt – noch nicht umsetzen)
+- [ ] Gesamte Benutzeroberfläche hinsichtlich Übersichtlichkeit, Bedienkomfort, Navigation, Platzbedarf und einheitlicher Gestaltung überprüfen.
+- [ ] Bandübersicht, Favoriten, Autogrammstunden, Änderungshistorie, Bandprofile, Einstellungen und Theme-Editor berücksichtigen.
+- [ ] Tag-/Nachtmodus, Jahresdesigns und individuelle Farbauswahl erhalten.
+- [ ] Kontrastwarnungen einschließlich bewusst erlaubter Speicherung kontrastarmer Designs erhalten.
+- [ ] Vor der Umsetzung Designvorschläge mit dem Nutzer abstimmen.
+
+### Datenschutzerklärung (nur vorgemerkt – noch nicht umsetzen)
+- [ ] Bestehende Datenschutzerklärung anhand der tatsächlichen neuen App-Funktionen überprüfen.
+- [ ] Online-Datenupdates, GitHub Pages, externe Links, Spotify, mögliche Bildabrufe, lokale Speicherung und Android-Backups berücksichtigen.
+- [ ] Falls erforderlich eine aktualisierte Datenschutzerklärung entwerfen und dem Nutzer zur Freigabe vorlegen.
+- [ ] Keine unbelegten Aussagen über Datenschutz oder Datenübertragungen.
+
+### Weitere offene Punkte
+- [ ] Vollständige Bandrecherche aller Festivaljahre.
+- [ ] Verifizierung der Spotify-Links.
+- [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte.
+- [ ] Produktive Veröffentlichungspipeline und Signaturschlüssel.
+- [ ] GitHub Actions und GitHub Pages.
+- [ ] Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit.
+- [ ] Repository-Bereinigung (u. a. historische Paritätsberichte).
+- [ ] Kompatibilitätsprüfungen unter Python 3.12 und Android API 26.
+- [ ] Physische Gerätetests und Beta-Freigabe.
 
 ---
 
 ### Phase 10 – Gesamttests & Beta-Release
-- Vollständige Regressionstests aller Features auf physischen Geräten.
+- Vollständige Regressionstests aller Features auf physischen Geräten sowie Abschluss der offenen Beta-Prüfpunkte (inkl. Python 3.12, Android API 26, Sicherheits-/Lizenz-Audit, abgestimmter UI-/Datenschutz-Freigabe und produktiver Online-Feed-Freischaltung).
 - Veröffentlichung einer öffentlichen Beta-Version (`1.4.0-beta.1`).
 
 ---

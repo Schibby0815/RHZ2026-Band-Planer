@@ -22,6 +22,7 @@ object OnlineUpdateEnvironment {
 
     const val SCENARIO_UPDATE_V2 = "v2_update_available"
     const val SCENARIO_KEY_ROTATION_V3 = "v3_key_rotation"
+    const val SCENARIO_ALARM_UPDATE_V4 = "v4_alarm_update"
     const val SCENARIO_NO_UPDATE_V1 = "v1_no_update"
     const val SCENARIO_TAMPERED_FILE = "v2_tampered_file"
     const val SCENARIO_INVALID_SIGNATURE = "v2_invalid_signature"
@@ -45,11 +46,18 @@ object OnlineUpdateEnvironment {
             channel = "archive_test",
             status = KeyStatus.ACTIVE,
         ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v3",
+            publicKeyBase64 = "FnFp9/KuyxW70aozKM45vNIsnxm9WzWhQcPcq6Qe3QE=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
     )
 
     fun getAvailableTestScenarios(): List<Pair<String, String>> = listOf(
         SCENARIO_UPDATE_V2 to "Simuliertes Update v2 (Neue Band, Absage, Ersatzband, Zeit-/Bühnenwechsel, Signings)",
         SCENARIO_KEY_ROTATION_V3 to "Folge-Update v3 mit Schlüsselwechsel (Key v2, Sodom-Spielzeit bestätigt)",
+        SCENARIO_ALARM_UPDATE_V4 to "Folge-Update v4 (Alarm-Nachführung: Blind Guardian verschoben/Dark Stage, Signing abgesagt)",
         SCENARIO_NO_UPDATE_V1 to "Kein Update verfügbar (v1 entspricht Basisstand / Downgrade nach v2)",
         SCENARIO_TAMPERED_FILE to "Manipuliertes Paket (bands.json verändert -> muss abgelehnt werden)",
         SCENARIO_INVALID_SIGNATURE to "Ungültige Ed25519-Signatur (muss abgelehnt werden)",

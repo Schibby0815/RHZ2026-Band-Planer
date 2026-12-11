@@ -57,10 +57,12 @@ class Phase08OnlineUpdateAndroidTest {
         )
 
         val festPrefs = context.getSharedPreferences("rockharz_prefs", Context.MODE_PRIVATE)
-        savedFavorites2027Backup = festPrefs.getStringSet(FestivalRepositoryManager.getFavoriteKeyForYear(2027), null)?.toSet()
+        val key2027 = FestivalRepositoryManager.getFavoriteKeyForYear(2027)
+        savedFavorites2027Backup = festPrefs.getStringSet(key2027, null)?.toSet()
         savedSelectedYearBackup = if (festPrefs.contains(FestivalRepositoryManager.KEY_SELECTED_YEAR)) {
             festPrefs.getInt(FestivalRepositoryManager.KEY_SELECTED_YEAR, 2027)
         } else null
+        festPrefs.edit().remove(key2027).commit()
 
         OnlineUpdateManager.clearOnlineUpdateStateForTesting(context)
     }

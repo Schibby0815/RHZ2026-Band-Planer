@@ -4,6 +4,41 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.10] - 11.12.2026 (Phase 09 / 09A: Dynamische Alarmplanung, sichere Datenaktualisierung & Technischer Abschluss)
+
+### ⏱️ Phase 09 / 09A – Dynamische Alarmplanung und sichere Datenaktualisierung (`versionCode = 24`)
+
+1. **Zentraler, idempotenter dynamischer Alarmabgleich (`AlarmSyncStateStore.kt`, `DynamicAlarmReconciler.kt`, `FestivalLogic.kt`):**
+   - Berechnet Soll-Alarme strikt aus dem aktuell gültigen, nicht-archivierten Datenpaket, den gespeicherten Favoriten und der gewählten Vorlaufzeit in der verbindlichen Festival-Zeitzone `Europe/Berlin` (inkl. einheitlicher `06:00`-Uhr-Festivaltagesgrenze und Auftritten nach Mitternacht).
+   - Unterstützt verbindlich alle Änderungsfälle: geänderte Auftrittszeit (alt stornieren, neu planen), geänderter Auftrittstag, geänderte Bühne (aktualisiert auch Benachrichtigungstext/PendingIntent), bestätigte Absage (`EventStatus.CANCELLED`: Alarm stornieren, Favoritenmarkierung erhalten), Ersatzband (streng getrennt, keine automatische Favoriten- oder Erinnerungsübernahme), erstmals terminierte favorisierte Auftritte, neue/geänderte/abgesagte Autogrammstunden, entfernte Favoriten, Änderung der Vorlaufzeit sowie ausgeschaltete Erinnerungen (`-1`: gezielte Stornierung aller App-Alarme).
+   - Stabile Event-IDs und `AlarmIdRegistry` unverändert weiterverwendet; wiederholte Abgleiche mit identischem Zustand sind idempotent (keine doppelten Alarme); historische Konflikt-IDs werden niemals berührt; keine Alarme für archivierte, abgesagte, vergangene oder unvollständig terminierte Events und keine verspätete Erinnerungsflut bei bereits verstrichener Vorlaufzeit.
+   - Wechsel des angezeigten Festivaljahres, Themes oder Filters löst keine unberechtigten Alarmänderungen aus; Anpassungen der Vorlaufzeit und Berechtigungswechsel wirken stets auf das tatsächliche aktive Festivaljahr.
+
+2. **Sichere Kopplung von Online-Datenupdate, Favoritenspeicherung und Alarmabgleich (`LocalPackageStore.kt`, `OnlineUpdateManager.kt`, `FestivalRepositoryManager.kt`, `MainActivity.kt`):**
+   - Gemeinsame Datenquelle (`FestivalRepositoryManager.loadActiveAlarmPackageSync`: aktives lokales Online-Paket → Rückfallpaket → gebündelte App-Assets) für App, `DynamicAlarmReconciler`, `BootReceiver` und `NotificationReceiver`.
+   - Alarmabgleich erfolgt ausschließlich nach erfolgreicher Aktivierung eines vollständig validierten Pakets innerhalb der gemeinsamen seriellen Sperre (`OnlineUpdateManager.activationMutex` → `FavoriteSaveCoordinator.runExclusiveWithFavorites`); fehlgeschlagene Paketprüfungen verändern weder Daten noch Alarme.
+   - Dauerhafte Markierung ausstehender Alarmabgleiche (`alarmSyncPending` / `alarmSyncTargetKey` in `active_state.json` und `AlarmSyncStateStore`) ermöglicht sichere Fortsetzung nach Prozessabbruch, Neustart oder Teilfehler, ohne bereits gespeicherte Favoriten oder aktivierte Pakete zurückzusetzen.
+   - **Phase-08A-Nachbesserung im `LocalPackageStore`:** Fehler oder Abbrüche zwischen dem atomaren Schreiben von `active_state.json` und `security_floor.json` werden konsistent behandelt – bereits aktivierte Pakete werden nicht gelöscht oder irrtümlich als fehlgeschlagen gemeldet, und `security_floor.json` wird beim nächsten Start automatisch rekonstruiert.
+
+3. **Neustart, Systemereignisse, Berechtigungen & Phase-09A-Schutz gegen veraltete Alarmzustellungen (`BootReceiver.kt`, `NotificationReceiver.kt`, `AlarmSyncStateStore.kt`, `DynamicAlarmReconciler.kt`, `AndroidManifest.xml`):**
+   - `BootReceiver` reagiert auf `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` und `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED`, lädt das aktuell gültige Datenpaket und stellt Alarme serialisiert über `FavoriteSaveRuntime` wieder her.
+   - `NotificationReceiver` validiert zum tatsächlichen Auslösezeitpunkt live gegen das gültige Datenpaket (`NotificationDeliveryValidator`) **einschließlich streng monotoner `alarmGeneration` und `TRIGGER_TIME_EPOCH`** innerhalb der gemeinsamen seriellen Sperre (`FavoriteSaveRuntime.runExclusiveWithFavorites`): Verspätete Broadcasts früherer Alarme werden zuverlässig unterdrückt und stornieren niemals einen inzwischen neu eingeplanten gültigen Alarm desselben Events (`shouldCancelStaleIntent = false`).
+
+4. **Verständliche Alarm-Hinweise, isoliertes Alarm-Testlabor & signiertes Testpaket `#4` (`OnlineUpdateDialog.kt`, `ChangeHistoryHelper.kt`, `ChangeHistoryScreen.kt`, `MainActivity.kt`, `ArchiveTestAlarmLab.kt`, `v4_alarm_update`):**
+   - Update-Dialog, Änderungshistorie und Wecker-Menü zeigen knappe, verständliche Hinweise (z. B. *„Erinnerung wurde an die neue Auftrittszeit angepasst.“*, *„Erinnerung wegen Bandabsage deaktiviert.“*, *„Erinnerungen konnten noch nicht vollständig aktualisiert werden.“* mit direkter Nachgleich-Aktion).
+   - **Exklusiv in `RHZ Archiv-Test` (`app/src/archiveTest/`):** Isoliertes Alarm-Testlabor (6 Szenarien in `rhz_archivetest_alarm_lab`) sowie neues signiertes Testpaket `#4` (`v4_alarm_update`, `packageSequence = 4`, monoton `rhz-2027 = 4`, Testschlüssel `rhz-archivetest-ed25519-v3`) zum realen Nachweis gekoppelter Online-Updates – bestehende Testpakete, produktive Festivaldaten und echte Nutzerfavoriten bleiben 100 % unberührt.
+   - **Produktive Online-Aktivierung bleibt gesperrt:** `isOnlineActivationAllowed = false` und `trustedKeys = emptyList()` in `debug`/`release`; verbleibende Voraussetzungen sowie vorgemerkte Folgeaufgaben (UI-Überarbeitung, Datenschutzerklärung) sind in `ENTWICKLUNGSFAHRPLAN.md` und `ENTWICKLUNGSSTATUS.md` dokumentiert.
+
+5. **Abnahme, realer Emulator-Neustart, Tests & APK-Audit (Phase 09 / 09A abgeschlossen):**
+   - **Manuelle Abnahme:** Alle **9/9 manuellen Abnahmetests** der Phase 09 durch den Nutzer erfolgreich bestanden.
+   - **Realer Emulator-Neustart (`emulator-5554`):** Testalarm vor Neustart per `dumpsys alarm` nachgewiesen; nach `adb reboot` automatische Wiederherstellung via `BOOT_COMPLETED` **ohne Öffnen der App** (`NO_ACTIVITY_OPENED`), reale Benachrichtigungszustellung (`id=234783031`), **0 doppelte Alarme**, vollständiger Erhalt von Favoriten, Einstellungen und übernommenen Paketen.
+   - **573 passed Kotlin-Unit-Tests** (575 gesamt, 2 bekannte Windows-Symlink-Skips, 0 failed in 43 JUnit-XML-Suites mit `--rerun-tasks`) inkl. `Phase09DynamicAlarmPlanningTest.kt` (19 Tests).
+   - **32/32 Python-Tests** (`scripts/tests/test_rockharz_checker.py`, lokales Python 3.15.2 + Python-3.12-AST-Audit; reale Python-3.12-Prüfung als offener Beta-Prüfpunkt dokumentiert).
+   - **24/24 Android-Instrumentierungstests** auf `emulator-5554` (API 37; API-26-Nachweis als offener Beta-Prüfpunkt dokumentiert) inkl. `Phase09DynamicAlarmAndroidTest.kt` (6 Tests: realer `AlarmManager`, gekoppeltes Update `#3 → #4`, veralteter Broadcast ohne Fehl-Stornierung, manipuliertes `#5`, Nebenläufigkeit & Crash-Recovery).
+   - Alle **4 APK-Builds** erfolgreich; **0 Abweichungen** an allen 15 gebündelten Assets und **100 % unveränderte Band-/Event-IDs**; **0 Test-Leaks** (Byte-Audit) in `app-debug.apk` und `app-release-unsigned.apk`; beide Apps per `install -r` auf `emulator-5554` aktualisiert (Datenbestand erhalten).
+
+---
+
 ## [1.4.0-alpha.9] - 11.12.2026 (Phase 08 / 08A: Dynamische Online-Datenupdates, Änderungshistorie & Technischer Abschluss)
 
 ### 🔐 Phase 08 / 08A – Dynamische Online-Datenupdates und Änderungshistorie (`versionCode = 23`)

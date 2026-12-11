@@ -27,6 +27,7 @@ data class DisplayChangeHistoryItem(
     val targetEvent: FestivalBand?,
     val sourceLabel: String,
     val isPendingPreview: Boolean = false,
+    val alarmStatusNote: String? = null,
 )
 
 /**
@@ -90,6 +91,8 @@ object ChangeHistoryHelper {
         bandsInYear: List<FestivalBand>,
         allBandNamesById: Map<String, String> = emptyMap(),
         favoriteEventIdsInYear: Set<String>,
+        isArchivedYear: Boolean = false,
+        reminderMinutes: Int = 5,
     ): List<DisplayChangeHistoryItem> {
         val festivalId = "rhz-$selectedYear"
         val eventsById = bandsInYear.associateBy { it.id }
@@ -142,6 +145,14 @@ object ChangeHistoryHelper {
             val sourceLabel = entry.source?.sourceName?.takeIf { it.isNotBlank() }
                 ?: "Offizielle ROCKHARZ-Datenquelle"
 
+            val alarmNote = computeAlarmStatusNote(
+                entry = entry,
+                isFavoriteAffected = isFavAffected,
+                isPending = isPending,
+                isArchivedYear = isArchivedYear,
+                reminderMinutes = reminderMinutes,
+            )
+
             DisplayChangeHistoryItem(
                 entry = entry,
                 bandName = resolvedBandName,
@@ -153,7 +164,40 @@ object ChangeHistoryHelper {
                 targetEvent = targetEvent,
                 sourceLabel = sourceLabel,
                 isPendingPreview = isPending,
+                alarmStatusNote = alarmNote,
             )
+        }
+    }
+
+    private fun computeAlarmStatusNote(
+        entry: ChangeLogEntry,
+        isFavoriteAffected: Boolean,
+        isPending: Boolean,
+        isArchivedYear: Boolean,
+        reminderMinutes: Int,
+    ): String? {
+        if (entry.type == ChangeType.REPLACEMENT_BAND) {
+            return "Ersatzband getrennt geführt – keine automatische Favoriten- oder Erinnerungsübernahme."
+        }
+        if (isArchivedYear || !isFavoriteAffected || reminderMinutes == -1) return null
+
+        return when (entry.type) {
+            ChangeType.TIME_SHIFT, ChangeType.DAY_SHIFT -> if (isPending) {
+                "Erinnerung wird nach Übernahme an die neue Auftrittszeit angepasst."
+            } else {
+                "Erinnerung wurde an die neue Auftrittszeit angepasst."
+            }
+            ChangeType.STAGE_SHIFT -> if (isPending) {
+                "Erinnerung wird nach Übernahme an die neue Bühne angepasst."
+            } else {
+                "Erinnerung wurde an die neue Bühne angepasst."
+            }
+            ChangeType.BAND_CANCELLED, ChangeType.CANCELLED_SIGNING -> if (isPending) {
+                "Erinnerung wird nach Übernahme wegen Bandabsage deaktiviert."
+            } else {
+                "Erinnerung wegen Bandabsage deaktiviert."
+            }
+            else -> null
         }
     }
 

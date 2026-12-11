@@ -1,4 +1,4 @@
-# Datenarchitektur: Datenmodelle, Stabile IDs, Theme-, Medien-, Datenchecker- & Online-Update-Architektur (Stand Phase 08 / 1.4.0-alpha.9)
+# Datenarchitektur: Datenmodelle, Stabile IDs, Theme-, Medien-, Datenchecker-, Online-Update- & Dynamische Alarm-Architektur (Stand Phase 09 / 1.4.0-alpha.10)
 
 Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Medienisolierung sowie das Migrationskonzept für Favoriten.
 
@@ -172,12 +172,28 @@ data class FestivalYearData(
   - Jahresbezogene Ansicht „Änderungen“ (neueste zuerst, nach Kategorien filterbar, Gegenüberstellung Bisher/Neu, Quellenangabe, Favoriten-Kennzeichnung, Antippen öffnet Bandprofil, duplikatfrei bei wiederholter Prüfung).
   - Saubere Unterscheidung der 4 Zeit-/Versionsangaben: *Letzte erfolgreiche Online-Prüfung*, *Letzte veröffentlichte Datenänderung*, *Zeitpunkt der letzten lokalen Datenübernahme* und *Aktuell verwendete Datenversion* sowie verständliche Offline- und Rückfall-Statusanzeige.
 
-Folgende offene Punkte und Beta-Freigabeprüfungen bleiben für die nachfolgenden Phasen dokumentiert:
-1. **Dynamische Alarm-Nachführung (Phase 09):** Automatische Anpassung/Stornierung von Alarmen bei Zeitverschiebungen, Absagen und Band-Austausch.
-2. **Produktive Signierschlüssel und Veröffentlichungspipeline (Phase 09):** Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, Einbindung der öffentlichen Produktivschlüssel und Freischaltung von `isOnlineActivationAllowed`.
-3. **GitHub-Actions-Aktivierung und GitHub Pages:** Merge auf `master`, Aktivierung der Workflows (`.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml`) und Aktivierung von GitHub Pages.
-4. **Offene Kompatibilitätsprüfungen für Beta-Freigabe:** Tatsächlicher Lauf der Python-Testsuite unter einem installierten **Python-3.12**-Interpreter (lokal nur Python `3.15.2` vorhanden; AST-Audit bestanden, GitHub Actions nutzt Python `3.12`) sowie Ed25519-Verifikation und lokale Paketaktivierung auf einem **Android-API-26-Emulator/-Gerät** (lokal nur API-37-AVD vorhanden).
-5. **Vollständige Bandrecherche und Spotify-Verifizierung:** Ergänzung noch ausstehender Banddetails, laufende Pflege der 2027er Running Order sowie Verifizierung offener Spotify-Künstler-IDs (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
-6. **Echte Bandbilder und Medienrechte:** Einbindung rechtlich freigegebener Bandbilder (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
-7. **Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit:** Formales Audit von `com.networknt:json-schema-validator`, Jackson und `org.bouncycastle:bcprov-jdk18on`.
-8. **Physische Gerätetests und Beta (Phase 10):** Abschließende Laufzeit- und Regressionstests auf echten physischen Geräten, spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`) sowie Beta-Release `1.4.0-beta.1`.
+## 9. Dynamische Alarmplanung und sichere Datenaktualisierung (Stand Phase 09 / 1.4.0-alpha.10)
+
+- **Gemeinsame gültige Datenquelle für alle Alarmpfade (`FestivalRepositoryManager.loadActiveAlarmPackageSync`):**
+  - App-Start, Vorlaufzeitwechsel, Online-Paketaktivierung, `BootReceiver` und `NotificationReceiver` greifen einheitlich auf dieselbe Datenquelle zu (aktives validiertes lokales Online-Paket → gültiges Rückfallpaket → gebündelte App-Assets) und ermitteln über `resolveActiveAlarmYear(...)` stets das tatsächliche aktive (nicht-archivierte) Festivaljahr – unabhängig davon, welches Archivjahr der Nutzer gerade betrachtet.
+- **Idempotenter, fehlertoleranter Abgleich (`DynamicAlarmReconciler` & `AlarmSyncStateStore`):**
+  - Speichert pro tatsächlich eingeplantem Alarm einen unveränderlichen Fingerabdruck (`ScheduledAlarmRecord`: Event-ID, Jahr, Bandname, Bühne, Signing-Flag, Start-/End-/Auslösezeit, Vorlaufzeit, Exaktheit, Paketsequenz) sowie den ausstehenden Abgleichschlüssel (`pendingSyncTargetKey`) synchron via `.commit()` in `rockharz_alarm_sync_state`.
+  - Behandelt Zeit-/Tagesverschiebung (alt stornieren, neu planen), Bühnenwechsel (PendingIntent-Text aktualisieren), bestätigte Absage (`EventStatus.CANCELLED`: Alarm stornieren, Favorit erhalten), Ersatzband (streng getrennt, keine automatische Favoriten-/Erinnerungsübernahme), erstmalige Terminierung, Autogrammstunden, entfernte Favoriten, Vorlaufzeitänderung sowie ausgeschalteten Wecker (`-1`) einheitlich in `Europe/Berlin` mit `06:00`-Uhr-Festivaltagesgrenze.
+  - Wiederholte Läufe mit unverändertem Stand erzeugen **0** redundante `AlarmManager`-Aufrufe; Stornierungen betreffen ausschließlich eigene bekannte/getrackte Event-IDs (niemals `FavoritesMigrationHelper.HISTORICAL_CONFLICT_IDS`).
+- **Azyklische Sperrreihenfolge & Konsistenz bei Abstürzen (`LocalPackageStore`, `OnlineUpdateManager`, `FavoriteSaveCoordinator`):**
+  - Strikte Sperrreihenfolge ohne Deadlock-Gefahr: `OnlineUpdateManager.activationMutex` → `FavoriteSaveCoordinator.executionMutex` → `LocalPackageStore.storeLock` → `FestivalRepositoryManager.migrationLock` → `AlarmIdRegistry.globalLock` → `SharedPrefsAlarmSyncStorage.globalLock`.
+  - Bei der atomaren Aktivierung eines Pakets wird `alarmSyncPending = true` direkt in `active_state.json` festgehalten und erst nach vollständigem Abgleich über `markAlarmSyncResult(...)` zurückgesetzt. Bei einem Fehler beim Schreiben von `security_floor.json` nach dem atomaren Commit von `active_state.json` wird das bereits aktivierte Paket nicht gelöscht und nicht irrtümlich als fehlgeschlagen gemeldet; beim nächsten Start rekonstruiert `loadActiveOrFallbackPackage()` `security_floor.json` automatisch.
+- **Systemereignisse & Live-Validierung (`BootReceiver`, `NotificationReceiver`):**
+  - `BootReceiver` stellt Alarme bei `BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` und `SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` serialisiert über `FavoriteSaveRuntime` wieder her.
+  - `NotificationReceiver` prüft über `NotificationDeliveryValidator` zum Auslösezeitpunkt live gegen das aktive Paket (Event-ID, Favoritenstatus, Zeitabweichung ≤ 60 s, nicht abgesagt/archiviert/beendet, Wecker aktiv, Berechtigung), unterdrückt veraltete PendingIntents und nutzt aktuelle Bühnen-/Banddaten.
+- **Produktive Online-Aktivierung & offene Punkte für die Produktivfreigabe:**
+  - `OnlineUpdateEnvironment.isOnlineActivationAllowed` bleibt in `debug` und `release` bis zum Abschluss der manuellen Abnahme, der Kompatibilitätsprüfungen (Python `3.12` und Android API `26`), der Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, des Merges auf `master` mit GitHub-Pages-Aktivierung sowie der physischen Gerätetests (Phase 10) auf `false` gesperrt.
+
+Folgende offene Punkte und Beta-Freigabeprüfungen bleiben für Phase 10 und die spätere Produktivfreigabe dokumentiert:
+1. **Manuelle Abnahme Phase 09** in `RHZ Archiv-Test` (inkl. isoliertem Alarm-Testlabor `ArchiveTestAlarmLab`).
+2. **Offene Kompatibilitätsprüfungen für Beta-Freigabe:** Reale Ausführung der Python-Testsuite unter **Python 3.12** (lokal nur Python `3.15.2` vorhanden; 32/32 Tests + AST-Audit bestanden) sowie Ed25519-Verifikation, lokale Paketaktivierung und Alarmplanung auf einem **Android-API-26-Emulator/-Gerät** (lokal nur API-37-AVD vorhanden; 21/21 Tests bestanden).
+3. **Produktive Signierschlüssel und Veröffentlichungspipeline:** Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, Einbindung der öffentlichen Produktivschlüssel, Merge auf `master`, Aktivierung der GitHub-Actions-Workflows und von GitHub Pages sowie anschließende Freischaltung von `isOnlineActivationAllowed`.
+4. **Vollständige Bandrecherche und Spotify-Verifizierung:** Ergänzung noch ausstehender Banddetails, laufende Pflege der 2027er Running Order sowie Verifizierung offener Spotify-Künstler-IDs (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
+5. **Echte Bandbilder und Medienrechte:** Einbindung rechtlich freigegebener Bandbilder (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
+6. **Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit:** Formales Audit von `com.networknt:json-schema-validator`, Jackson und `org.bouncycastle:bcprov-jdk18on`.
+7. **Physische Gerätetests und Beta (Phase 10):** Abschließende Laufzeit-, Boot-, Doze- und Regressionstests auf echten physischen Geräten, spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`) sowie Beta-Release `1.4.0-beta.1`.
