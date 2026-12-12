@@ -95,6 +95,18 @@ object JsonDataParserValidator {
                     parseStrictDataSourceRef(srcNode)?.let { sourcesList.add(it) }
                 }
 
+                val verificationNode = bNode.get("spotifyVerification")?.takeIf { !it.isNull && it.isObject }
+                val spotifyVerification = verificationNode?.let { vNode ->
+                    SpotifyVerification(
+                        status = vNode.get("status").asText(),
+                        verifiedBandId = vNode.get("verifiedBandId").asText(),
+                        verifiedSpotifyId = vNode.get("verifiedSpotifyId").asText(),
+                        verifiedAt = vNode.get("verifiedAt").asText(),
+                        approvalSha256 = vNode.get("approvalSha256").asText(),
+                        sourceUrl = vNode.get("sourceUrl")?.takeIf { !it.isNull }?.asText(),
+                    )
+                }
+
                 bands.add(
                     Band(
                         bandId = bNode.get("bandId").asText(),
@@ -109,6 +121,7 @@ object JsonDataParserValidator {
                         trivia = bNode.get("trivia")?.takeIf { !it.isNull }?.asText(),
                         spotifyUrl = bNode.get("spotifyUrl")?.takeIf { !it.isNull }?.asText(),
                         spotifyId = bNode.get("spotifyId")?.takeIf { !it.isNull }?.asText(),
+                        spotifyVerification = spotifyVerification,
                         musicBrainzId = bNode.get("musicBrainzId")?.takeIf { !it.isNull }?.asText(),
                         wikidataId = bNode.get("wikidataId")?.takeIf { !it.isNull }?.asText(),
                         logoUrl = bNode.get("logoUrl")?.takeIf { !it.isNull }?.asText(),
@@ -373,6 +386,24 @@ object JsonDataParserValidator {
                 }
             }
 
+            val spotifyVerification = if (obj.has("spotifyVerification") && !obj.isNull("spotifyVerification")) {
+                val vObj = obj.optJSONObject("spotifyVerification")
+                if (vObj != null) {
+                    SpotifyVerification(
+                        status = vObj.optString("status", ""),
+                        verifiedBandId = vObj.optString("verifiedBandId", ""),
+                        verifiedSpotifyId = vObj.optString("verifiedSpotifyId", ""),
+                        verifiedAt = vObj.optString("verifiedAt", ""),
+                        approvalSha256 = vObj.optString("approvalSha256", ""),
+                        sourceUrl = if (vObj.has("sourceUrl") && !vObj.isNull("sourceUrl")) vObj.optString("sourceUrl", null) else null,
+                    )
+                } else {
+                    null
+                }
+            } else {
+                null
+            }
+
             bands.add(
                 Band(
                     bandId = obj.getString("bandId"),
@@ -387,6 +418,7 @@ object JsonDataParserValidator {
                     trivia = obj.optString("trivia", null),
                     spotifyUrl = obj.optString("spotifyUrl", null),
                     spotifyId = obj.optString("spotifyId", null),
+                    spotifyVerification = spotifyVerification,
                     musicBrainzId = obj.optString("musicBrainzId", null),
                     wikidataId = obj.optString("wikidataId", null),
                     logoUrl = obj.optString("logoUrl", null),

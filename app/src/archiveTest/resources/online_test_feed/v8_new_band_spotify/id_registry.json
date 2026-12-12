@@ -1,0 +1,3286 @@
+{
+  "bands": [
+    {
+      "bandId": "band_heavysaurus",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Heavysaurus"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_heavysaurus",
+      "canonicalName": "Heavysaurus"
+    },
+    {
+      "bandId": "band_soulbound",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Soulbound"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_soulbound",
+      "canonicalName": "Soulbound"
+    },
+    {
+      "bandId": "band_harakiri_for_the_sky",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Harakiri For The Sky"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_harakiri_for_the_sky",
+      "canonicalName": "Harakiri For The Sky"
+    },
+    {
+      "bandId": "band_the_haunted",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "The Haunted"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_the_haunted",
+      "canonicalName": "The Haunted"
+    },
+    {
+      "bandId": "band_ensiferum",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Ensiferum"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_ensiferum",
+      "canonicalName": "Ensiferum"
+    },
+    {
+      "bandId": "band_paradise_lost",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Paradise Lost"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_paradise_lost",
+      "canonicalName": "Paradise Lost"
+    },
+    {
+      "bandId": "band_black_label_society",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Black Label Society"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_black_label_society",
+      "canonicalName": "Black Label Society"
+    },
+    {
+      "bandId": "band_helloween",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Helloween"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_helloween",
+      "canonicalName": "Helloween"
+    },
+    {
+      "bandId": "band_steve_n_seagulls",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Steve 'N' Seagulls"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_steve_n_seagulls",
+      "canonicalName": "Steve 'N' Seagulls"
+    },
+    {
+      "bandId": "band_final_cry",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Final Cry"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_final_cry",
+      "canonicalName": "Final Cry"
+    },
+    {
+      "bandId": "band_die_habenichtse",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Die Habenichtse"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_die_habenichtse",
+      "canonicalName": "Die Habenichtse"
+    },
+    {
+      "bandId": "band_mittel_alta",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Mittel Alta"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_mittel_alta",
+      "canonicalName": "Mittel Alta"
+    },
+    {
+      "bandId": "band_hagane",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Hagane"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_hagane",
+      "canonicalName": "Hagane"
+    },
+    {
+      "bandId": "band_stahlmann",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Stahlmann"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_stahlmann",
+      "canonicalName": "Stahlmann"
+    },
+    {
+      "bandId": "band_sagenbringer",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Sagenbringer"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_sagenbringer",
+      "canonicalName": "Sagenbringer"
+    },
+    {
+      "bandId": "band_dogma",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dogma"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_dogma",
+      "canonicalName": "Dogma"
+    },
+    {
+      "bandId": "band_warmen",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Warmen"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_warmen",
+      "canonicalName": "Warmen"
+    },
+    {
+      "bandId": "band_decapitated",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Decapitated"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_decapitated",
+      "canonicalName": "Decapitated"
+    },
+    {
+      "bandId": "band_betontod",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Betontod"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_betontod",
+      "canonicalName": "Betontod"
+    },
+    {
+      "bandId": "band_agnostic_front",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Agnostic Front"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_agnostic_front",
+      "canonicalName": "Agnostic Front"
+    },
+    {
+      "bandId": "band_dominum",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dominum"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_dominum",
+      "canonicalName": "Dominum"
+    },
+    {
+      "bandId": "band_avatar",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Avatar"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_avatar",
+      "canonicalName": "Avatar"
+    },
+    {
+      "bandId": "band_alice_cooper",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Alice Cooper"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_alice_cooper",
+      "canonicalName": "Alice Cooper"
+    },
+    {
+      "bandId": "band_haematom",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Hämatom"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_haematom",
+      "canonicalName": "Hämatom"
+    },
+    {
+      "bandId": "band_rodeo_5000",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Rodeo 5000"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_rodeo_5000",
+      "canonicalName": "Rodeo 5000"
+    },
+    {
+      "bandId": "band_haggefugg",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Haggefugg"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_haggefugg",
+      "canonicalName": "Haggefugg"
+    },
+    {
+      "bandId": "band_motorjesus",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Motorjesus"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_motorjesus",
+      "canonicalName": "Motorjesus"
+    },
+    {
+      "bandId": "band_cypecore",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Cypecore"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_cypecore",
+      "canonicalName": "Cypecore"
+    },
+    {
+      "bandId": "band_hiraes",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Hiraes"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_hiraes",
+      "canonicalName": "Hiraes"
+    },
+    {
+      "bandId": "band_gothminister",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Gothminister"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_gothminister",
+      "canonicalName": "Gothminister"
+    },
+    {
+      "bandId": "band_rauhbein",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Rauhbein"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_rauhbein",
+      "canonicalName": "Rauhbein"
+    },
+    {
+      "bandId": "band_walls_of_jericho",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Walls Of Jericho"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_walls_of_jericho",
+      "canonicalName": "Walls Of Jericho"
+    },
+    {
+      "bandId": "band_fiddler_s_green",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Fiddler's Green"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_fiddler_s_green",
+      "canonicalName": "Fiddler's Green"
+    },
+    {
+      "bandId": "band_die_apokalyptischen_reiter",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Die Apokalyptischen Reiter"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_die_apokalyptischen_reiter",
+      "canonicalName": "Die Apokalyptischen Reiter"
+    },
+    {
+      "bandId": "band_biohazard",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Biohazard"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_biohazard",
+      "canonicalName": "Biohazard"
+    },
+    {
+      "bandId": "band_p_o_d",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "P.O.D."
+      ],
+      "internalSourceKey": "src_rhz_2026_band_p_o_d",
+      "canonicalName": "P.O.D."
+    },
+    {
+      "bandId": "band_subway_to_sally",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Subway To Sally"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_subway_to_sally",
+      "canonicalName": "Subway To Sally"
+    },
+    {
+      "bandId": "band_airbourne",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Airbourne"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_airbourne",
+      "canonicalName": "Airbourne"
+    },
+    {
+      "bandId": "band_kreator",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Kreator"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_kreator",
+      "canonicalName": "Kreator"
+    },
+    {
+      "bandId": "band_pinhead",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Pinhead"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_pinhead",
+      "canonicalName": "Pinhead"
+    },
+    {
+      "bandId": "band_drone",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Drone"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_drone",
+      "canonicalName": "Drone"
+    },
+    {
+      "bandId": "band_tailgunner",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Tailgunner"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_tailgunner",
+      "canonicalName": "Tailgunner"
+    },
+    {
+      "bandId": "band_necrotted",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Necrotted"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_necrotted",
+      "canonicalName": "Necrotted"
+    },
+    {
+      "bandId": "band_tungsten",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Tungsten"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_tungsten",
+      "canonicalName": "Tungsten"
+    },
+    {
+      "bandId": "band_crypta",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Crypta"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_crypta",
+      "canonicalName": "Crypta"
+    },
+    {
+      "bandId": "band_artillery",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Artillery"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_artillery",
+      "canonicalName": "Artillery"
+    },
+    {
+      "bandId": "band_majestica",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Majestica"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_majestica",
+      "canonicalName": "Majestica"
+    },
+    {
+      "bandId": "band_annisokay",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Annisokay"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_annisokay",
+      "canonicalName": "Annisokay"
+    },
+    {
+      "bandId": "band_finntroll",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Finntroll"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_finntroll",
+      "canonicalName": "Finntroll"
+    },
+    {
+      "bandId": "band_danko_jones",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Danko Jones"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_danko_jones",
+      "canonicalName": "Danko Jones"
+    },
+    {
+      "bandId": "band_doro",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Doro"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_doro",
+      "canonicalName": "Doro"
+    },
+    {
+      "bandId": "band_knorkator",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Knorkator"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_knorkator",
+      "canonicalName": "Knorkator"
+    },
+    {
+      "bandId": "band_emperor",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Emperor"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_emperor",
+      "canonicalName": "Emperor"
+    },
+    {
+      "bandId": "band_feuerschwanz",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Feuerschwanz"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_feuerschwanz",
+      "canonicalName": "Feuerschwanz"
+    },
+    {
+      "bandId": "band_soen",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Soen"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_soen",
+      "canonicalName": "Soen"
+    },
+    {
+      "bandId": "band_saint_city_orchestra",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Saint City Orchestra"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_saint_city_orchestra",
+      "canonicalName": "Saint City Orchestra"
+    },
+    {
+      "bandId": "band_grabenschlampen",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Grabenschlampen"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_grabenschlampen",
+      "canonicalName": "Grabenschlampen"
+    },
+    {
+      "bandId": "band_ernie_fleetenkieker",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Ernie Fleetenkieker"
+      ],
+      "internalSourceKey": "src_rhz_2026_band_ernie_fleetenkieker",
+      "canonicalName": "Ernie Fleetenkieker"
+    },
+    {
+      "bandId": "band_angelus_apatrida",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Angelus Apatrida"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_angelus_apatrida",
+      "canonicalName": "Angelus Apatrida"
+    },
+    {
+      "bandId": "band_arch_enemy",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Arch Enemy"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_arch_enemy",
+      "canonicalName": "Arch Enemy"
+    },
+    {
+      "bandId": "band_dropkick_murphys",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dropkick Murphys"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_dropkick_murphys",
+      "canonicalName": "Dropkick Murphys"
+    },
+    {
+      "bandId": "band_dust_bolt",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dust Bolt"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_dust_bolt",
+      "canonicalName": "Dust Bolt"
+    },
+    {
+      "bandId": "band_gutalax",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Gutalax"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_gutalax",
+      "canonicalName": "Gutalax"
+    },
+    {
+      "bandId": "band_motoerizer",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Motörizer"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_motoerizer",
+      "canonicalName": "Motörizer"
+    },
+    {
+      "bandId": "band_orbit_culture",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Orbit Culture"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_orbit_culture",
+      "canonicalName": "Orbit Culture"
+    },
+    {
+      "bandId": "band_orden_ogan",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Orden Ogan"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_orden_ogan",
+      "canonicalName": "Orden Ogan"
+    },
+    {
+      "bandId": "band_our_promise",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Our Promise"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_our_promise",
+      "canonicalName": "Our Promise"
+    },
+    {
+      "bandId": "band_beast_in_black",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Beast In Black"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_beast_in_black",
+      "canonicalName": "Beast In Black"
+    },
+    {
+      "bandId": "band_bruce_dickinson",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Bruce Dickinson"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_bruce_dickinson",
+      "canonicalName": "Bruce Dickinson"
+    },
+    {
+      "bandId": "band_burning_witches",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Burning Witches"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_burning_witches",
+      "canonicalName": "Burning Witches"
+    },
+    {
+      "bandId": "band_eisbrecher",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Eisbrecher"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_eisbrecher",
+      "canonicalName": "Eisbrecher"
+    },
+    {
+      "bandId": "band_equilibrium",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Equilibrium"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_equilibrium",
+      "canonicalName": "Equilibrium"
+    },
+    {
+      "bandId": "band_h_blockx",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "H-Blockx"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_h_blockx",
+      "canonicalName": "H-Blockx"
+    },
+    {
+      "bandId": "band_h_ndgemeng",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Håndgemeng"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_h_ndgemeng",
+      "canonicalName": "Håndgemeng"
+    },
+    {
+      "bandId": "band_metal_church",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Metal Church"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_metal_church",
+      "canonicalName": "Metal Church"
+    },
+    {
+      "bandId": "band_schattenmann",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Schattenmann"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_schattenmann",
+      "canonicalName": "Schattenmann"
+    },
+    {
+      "bandId": "band_sk_ld",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Skáld"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_sk_ld",
+      "canonicalName": "Skáld"
+    },
+    {
+      "bandId": "band_third_class_party",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Third Class Party"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_third_class_party",
+      "canonicalName": "Third Class Party"
+    },
+    {
+      "bandId": "band_turbobier",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Turbobier"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_turbobier",
+      "canonicalName": "Turbobier"
+    },
+    {
+      "bandId": "band_accept",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Accept"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_accept",
+      "canonicalName": "Accept"
+    },
+    {
+      "bandId": "band_alestorm",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Alestorm"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_alestorm",
+      "canonicalName": "Alestorm"
+    },
+    {
+      "bandId": "band_all_for_metal",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "All For Metal"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_all_for_metal",
+      "canonicalName": "All For Metal"
+    },
+    {
+      "bandId": "band_elvenking",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Elvenking"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_elvenking",
+      "canonicalName": "Elvenking"
+    },
+    {
+      "bandId": "band_emil_bulls",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Emil Bulls"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_emil_bulls",
+      "canonicalName": "Emil Bulls"
+    },
+    {
+      "bandId": "band_grave_digger",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Grave Digger"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_grave_digger",
+      "canonicalName": "Grave Digger"
+    },
+    {
+      "bandId": "band_jayler",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Jayler"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_jayler",
+      "canonicalName": "Jayler"
+    },
+    {
+      "bandId": "band_katerfahrt",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Katerfahrt"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_katerfahrt",
+      "canonicalName": "Katerfahrt"
+    },
+    {
+      "bandId": "band_korpiklaani",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Korpiklaani"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_korpiklaani",
+      "canonicalName": "Korpiklaani"
+    },
+    {
+      "bandId": "band_lord_of_the_lost",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Lord Of The Lost"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_lord_of_the_lost",
+      "canonicalName": "Lord Of The Lost"
+    },
+    {
+      "bandId": "band_mixed_up_everything",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Mixed Up Everything"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_mixed_up_everything",
+      "canonicalName": "Mixed Up Everything"
+    },
+    {
+      "bandId": "band_nestor",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Nestor"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_nestor",
+      "canonicalName": "Nestor"
+    },
+    {
+      "bandId": "band_storm_seeker",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Storm Seeker"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_storm_seeker",
+      "canonicalName": "Storm Seeker"
+    },
+    {
+      "bandId": "band_the_sisters_of_mercy",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "The Sisters Of Mercy"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_the_sisters_of_mercy",
+      "canonicalName": "The Sisters Of Mercy"
+    },
+    {
+      "bandId": "band_amon_amarth",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Amon Amarth"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_amon_amarth",
+      "canonicalName": "Amon Amarth"
+    },
+    {
+      "bandId": "band_coppelius",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Coppelius"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_coppelius",
+      "canonicalName": "Coppelius"
+    },
+    {
+      "bandId": "band_dartagnan",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dartagnan"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_dartagnan",
+      "canonicalName": "Dartagnan"
+    },
+    {
+      "bandId": "band_eluveitie",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Eluveitie"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_eluveitie",
+      "canonicalName": "Eluveitie"
+    },
+    {
+      "bandId": "band_fear_factory",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Fear Factory"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_fear_factory",
+      "canonicalName": "Fear Factory"
+    },
+    {
+      "bandId": "band_gwar",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Gwar"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_gwar",
+      "canonicalName": "Gwar"
+    },
+    {
+      "bandId": "band_igel_vs_shark",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Igel vs. Shark"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_igel_vs_shark",
+      "canonicalName": "Igel vs. Shark"
+    },
+    {
+      "bandId": "band_jinjer",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Jinjer"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_jinjer",
+      "canonicalName": "Jinjer"
+    },
+    {
+      "bandId": "band_marduk",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Marduk"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_marduk",
+      "canonicalName": "Marduk"
+    },
+    {
+      "bandId": "band_myrath",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Myrath"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_myrath",
+      "canonicalName": "Myrath"
+    },
+    {
+      "bandId": "band_neaera",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Neaera"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_neaera",
+      "canonicalName": "Neaera"
+    },
+    {
+      "bandId": "band_sety_ursails",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Setyøursails"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_sety_ursails",
+      "canonicalName": "Setyøursails"
+    },
+    {
+      "bandId": "band_tankard",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Tankard"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_tankard",
+      "canonicalName": "Tankard"
+    },
+    {
+      "bandId": "band_vanaheim",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Vanaheim"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_vanaheim",
+      "canonicalName": "Vanaheim"
+    },
+    {
+      "bandId": "band_vulvarine",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Vulvarine"
+      ],
+      "internalSourceKey": "src_rhz_2027_band_vulvarine",
+      "canonicalName": "Vulvarine"
+    },
+    {
+      "bandId": "band_excrementory_grindfuckers",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Excrementory Grindfuckers"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_excrementory_grindfuckers",
+      "canonicalName": "Excrementory Grindfuckers"
+    },
+    {
+      "bandId": "band_tyr",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Týr",
+        "Tyr",
+        "band_t_r"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_tyr",
+      "canonicalName": "Týr"
+    },
+    {
+      "bandId": "band_april_art",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "April Art"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_april_art",
+      "canonicalName": "April Art"
+    },
+    {
+      "bandId": "band_primal_fear",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Primal Fear"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_primal_fear",
+      "canonicalName": "Primal Fear"
+    },
+    {
+      "bandId": "band_rhapsody_of_fire",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Rhapsody of Fire"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_rhapsody_of_fire",
+      "canonicalName": "Rhapsody of Fire"
+    },
+    {
+      "bandId": "band_insomnium",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Insomnium"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_insomnium",
+      "canonicalName": "Insomnium"
+    },
+    {
+      "bandId": "band_dark_tranquillity",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dark Tranquillity"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_dark_tranquillity",
+      "canonicalName": "Dark Tranquillity"
+    },
+    {
+      "bandId": "band_clawfinger",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Clawfinger"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_clawfinger",
+      "canonicalName": "Clawfinger"
+    },
+    {
+      "bandId": "band_apocalyptica",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Apocalyptica"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_apocalyptica",
+      "canonicalName": "Apocalyptica"
+    },
+    {
+      "bandId": "band_saxon",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Saxon"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_saxon",
+      "canonicalName": "Saxon"
+    },
+    {
+      "bandId": "band_soulfly",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Soulfly"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_soulfly",
+      "canonicalName": "Soulfly"
+    },
+    {
+      "bandId": "band_deliver_the_galaxy",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Deliver the Galaxy"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_deliver_the_galaxy",
+      "canonicalName": "Deliver the Galaxy"
+    },
+    {
+      "bandId": "band_asenblut",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Asenblut"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_asenblut",
+      "canonicalName": "Asenblut"
+    },
+    {
+      "bandId": "band_kupfergold",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Kupfergold"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_kupfergold",
+      "canonicalName": "Kupfergold"
+    },
+    {
+      "bandId": "band_mister_misery",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Mister Misery"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_mister_misery",
+      "canonicalName": "Mister Misery"
+    },
+    {
+      "bandId": "band_the_gems",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "The Gems"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_the_gems",
+      "canonicalName": "The Gems"
+    },
+    {
+      "bandId": "band_the_new_roses",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "The New Roses"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_the_new_roses",
+      "canonicalName": "The New Roses"
+    },
+    {
+      "bandId": "band_green_lung",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Green Lung"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_green_lung",
+      "canonicalName": "Green Lung"
+    },
+    {
+      "bandId": "band_memoriam",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Memoriam"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_memoriam",
+      "canonicalName": "Memoriam"
+    },
+    {
+      "bandId": "band_j_b_o",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "J.B.O."
+      ],
+      "internalSourceKey": "src_rhz_2025_band_j_b_o",
+      "canonicalName": "J.B.O."
+    },
+    {
+      "bandId": "band_warkings",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Warkings"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_warkings",
+      "canonicalName": "Warkings"
+    },
+    {
+      "bandId": "band_sodom",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Sodom"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_sodom",
+      "canonicalName": "Sodom"
+    },
+    {
+      "bandId": "band_versengold",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Versengold"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_versengold",
+      "canonicalName": "Versengold"
+    },
+    {
+      "bandId": "band_king_diamond",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "King Diamond"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_king_diamond",
+      "canonicalName": "King Diamond"
+    },
+    {
+      "bandId": "band_heaven_shall_burn",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Heaven Shall Burn"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_heaven_shall_burn",
+      "canonicalName": "Heaven Shall Burn"
+    },
+    {
+      "bandId": "band_nachtblut",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Nachtblut"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_nachtblut",
+      "canonicalName": "Nachtblut"
+    },
+    {
+      "bandId": "band_non_est_deus",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Non Est Deus"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_non_est_deus",
+      "canonicalName": "Non Est Deus"
+    },
+    {
+      "bandId": "band_seasons_in_black",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Seasons in Black"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_seasons_in_black",
+      "canonicalName": "Seasons in Black"
+    },
+    {
+      "bandId": "band_arctis",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Arctis"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_arctis",
+      "canonicalName": "Arctis"
+    },
+    {
+      "bandId": "band_defects",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Defects"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_defects",
+      "canonicalName": "Defects"
+    },
+    {
+      "bandId": "band_harpyie",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Harpyie"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_harpyie",
+      "canonicalName": "Harpyie"
+    },
+    {
+      "bandId": "band_aephanemer",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Aephanemer"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_aephanemer",
+      "canonicalName": "Aephanemer"
+    },
+    {
+      "bandId": "band_deserted_fear",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Deserted Fear"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_deserted_fear",
+      "canonicalName": "Deserted Fear"
+    },
+    {
+      "bandId": "band_vader",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Vader"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_vader",
+      "canonicalName": "Vader"
+    },
+    {
+      "bandId": "band_draconian",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Draconian"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_draconian",
+      "canonicalName": "Draconian"
+    },
+    {
+      "bandId": "band_any_given_day",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Any Given Day"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_any_given_day",
+      "canonicalName": "Any Given Day"
+    },
+    {
+      "bandId": "band_die_kassierer",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Die Kassierer"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_die_kassierer",
+      "canonicalName": "Die Kassierer"
+    },
+    {
+      "bandId": "band_overkill",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Overkill"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_overkill",
+      "canonicalName": "Overkill"
+    },
+    {
+      "bandId": "band_gloryhammer",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Gloryhammer"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_gloryhammer",
+      "canonicalName": "Gloryhammer"
+    },
+    {
+      "bandId": "band_cradle_of_filth",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Cradle of Filth"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_cradle_of_filth",
+      "canonicalName": "Cradle of Filth"
+    },
+    {
+      "bandId": "band_mono_inc",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Mono Inc."
+      ],
+      "internalSourceKey": "src_rhz_2025_band_mono_inc",
+      "canonicalName": "Mono Inc."
+    },
+    {
+      "bandId": "band_powerwolf",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Powerwolf"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_powerwolf",
+      "canonicalName": "Powerwolf"
+    },
+    {
+      "bandId": "band_solstafir",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Solstafir"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_solstafir",
+      "canonicalName": "Solstafir"
+    },
+    {
+      "bandId": "band_velvet_rush",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Velvet Rush"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_velvet_rush",
+      "canonicalName": "Velvet Rush"
+    },
+    {
+      "bandId": "band_frozen_crown",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Frozen Crown"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_frozen_crown",
+      "canonicalName": "Frozen Crown"
+    },
+    {
+      "bandId": "band_robse",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Robse"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_robse",
+      "canonicalName": "Robse"
+    },
+    {
+      "bandId": "band_bokassa",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Bokassa"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_bokassa",
+      "canonicalName": "Bokassa"
+    },
+    {
+      "bandId": "band_pro_pain",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Pro-Pain"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_pro_pain",
+      "canonicalName": "Pro-Pain"
+    },
+    {
+      "bandId": "band_grand_magus",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Grand Magus"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_grand_magus",
+      "canonicalName": "Grand Magus"
+    },
+    {
+      "bandId": "band_visions_of_atlantis",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Visions of Atlantis"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_visions_of_atlantis",
+      "canonicalName": "Visions of Atlantis"
+    },
+    {
+      "bandId": "band_avatarium",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Avatarium"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_avatarium",
+      "canonicalName": "Avatarium"
+    },
+    {
+      "bandId": "band_combichrist",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Combichrist"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_combichrist",
+      "canonicalName": "Combichrist"
+    },
+    {
+      "bandId": "band_frog_leap",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Frog Leap"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_frog_leap",
+      "canonicalName": "Frog Leap"
+    },
+    {
+      "bandId": "band_mr_hurley_die_pulveraffen",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Mr. Hurley & die Pulveraffen"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_mr_hurley_die_pulveraffen",
+      "canonicalName": "Mr. Hurley & die Pulveraffen"
+    },
+    {
+      "bandId": "band_dragonforce",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Dragonforce"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_dragonforce",
+      "canonicalName": "Dragonforce"
+    },
+    {
+      "bandId": "band_abbath_performs_immortal",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Abbath performs Immortal"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_abbath_performs_immortal",
+      "canonicalName": "Abbath performs Immortal"
+    },
+    {
+      "bandId": "band_asp",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "ASP"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_asp",
+      "canonicalName": "ASP"
+    },
+    {
+      "bandId": "band_in_extremo",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "In Extremo"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_in_extremo",
+      "canonicalName": "In Extremo"
+    },
+    {
+      "bandId": "band_tragedy",
+      "requiresManualReview": false,
+      "knownAliases": [
+        "Tragedy"
+      ],
+      "internalSourceKey": "src_rhz_2025_band_tragedy",
+      "canonicalName": "Tragedy"
+    },
+    {
+      "bandId": "band_blind_guardian",
+      "canonicalName": "Blind Guardian",
+      "countryCode": "DE",
+      "internalSourceKey": "archive_test:blind_guardian",
+      "musicBrainzId": null,
+      "spotifyId": null,
+      "wikidataId": null,
+      "knownAliases": [],
+      "requiresManualReview": false,
+      "reviewReason": null
+    },
+    {
+      "bandId": "band_sabaton",
+      "canonicalName": "Sabaton",
+      "knownAliases": [
+        "Sabaton"
+      ],
+      "internalSourceKey": "src_phase09c_band_sabaton",
+      "requiresManualReview": false,
+      "musicBrainzId": "39a31de6-763d-48b6-a45c-f7cfad58ffd8",
+      "wikidataId": "Q740159",
+      "spotifyId": "3o2dn2O0FCVsWDFSh8qxgG"
+    }
+  ],
+  "version": 1,
+  "events": [
+    {
+      "eventId": "evt_rhz_2026_band_heavysaurus_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_heavysaurus",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_soulbound_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_soulbound",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_harakiri_for_the_sky_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_harakiri_for_the_sky",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_the_haunted_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_the_haunted",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_ensiferum_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_ensiferum",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_paradise_lost_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_paradise_lost",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_black_label_society_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_black_label_society",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_helloween_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_helloween",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_steve_n_seagulls_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_steve_n_seagulls",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_final_cry_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_final_cry",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_die_habenichtse_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_die_habenichtse",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_mittel_alta_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_mittel_alta",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_hagane_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_hagane",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_stahlmann_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_stahlmann",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_sagenbringer_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_sagenbringer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_dogma_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_dogma",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_warmen_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_warmen",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_decapitated_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_decapitated",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_betontod_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_betontod",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_agnostic_front_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_agnostic_front",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_dominum_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_dominum",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_avatar_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_avatar",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_alice_cooper_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_alice_cooper",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_haematom_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_haematom",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_rodeo_5000_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_rodeo_5000",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_haggefugg_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_haggefugg",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_motorjesus_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_motorjesus",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_cypecore_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_cypecore",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_hiraes_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_hiraes",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_gothminister_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_gothminister",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_rauhbein_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_rauhbein",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_walls_of_jericho_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_walls_of_jericho",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_fiddler_s_green_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_fiddler_s_green",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_die_apokalyptischen_reiter_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_die_apokalyptischen_reiter",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_biohazard_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_biohazard",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_p_o_d_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_p_o_d",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_subway_to_sally_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_subway_to_sally",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_airbourne_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_airbourne",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_kreator_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_kreator",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_pinhead_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_pinhead",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_drone_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_drone",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_tailgunner_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_tailgunner",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_necrotted_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_necrotted",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_tungsten_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_tungsten",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_crypta_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_crypta",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_artillery_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_artillery",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_majestica_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_majestica",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_annisokay_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_annisokay",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_finntroll_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_finntroll",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_danko_jones_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_danko_jones",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_doro_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_doro",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_knorkator_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_knorkator",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_emperor_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_emperor",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_feuerschwanz_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_feuerschwanz",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_soen_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_soen",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_saint_city_orchestra_live_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_saint_city_orchestra",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_grabenschlampen_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_grabenschlampen",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_heavysaurus_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_heavysaurus",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_soulbound_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_soulbound",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_the_haunted_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_the_haunted",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_steve_n_seagulls_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_steve_n_seagulls",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_final_cry_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_final_cry",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_ernie_fleetenkieker_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_ernie_fleetenkieker",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_die_habenichtse_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_die_habenichtse",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_betontod_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_betontod",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_warmen_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_warmen",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_agnostic_front_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_agnostic_front",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_hagane_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_hagane",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_sagenbringer_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_sagenbringer",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_mittel_alta_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_mittel_alta",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_stahlmann_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_stahlmann",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_haematom_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_haematom",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_dominum_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_dominum",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_cypecore_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_cypecore",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_gothminister_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_gothminister",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_rodeo_5000_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_rodeo_5000",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_motorjesus_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_motorjesus",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_fiddler_s_green_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_fiddler_s_green",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_hiraes_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_hiraes",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_haggefugg_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_haggefugg",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_p_o_d_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_p_o_d",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_rauhbein_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_rauhbein",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_subway_to_sally_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_subway_to_sally",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_walls_of_jericho_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_walls_of_jericho",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_die_apokalyptischen_reiter_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_die_apokalyptischen_reiter",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_tungsten_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_tungsten",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_pinhead_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_pinhead",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_annisokay_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_annisokay",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_artillery_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_artillery",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_necrotted_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_necrotted",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_crypta_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_crypta",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_knorkator_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_knorkator",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_feuerschwanz_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_feuerschwanz",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_drone_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_drone",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_finntroll_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_finntroll",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2026_band_danko_jones_sig_1",
+      "festivalId": "rhz-2026",
+      "bandId": "band_danko_jones",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_angelus_apatrida_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_angelus_apatrida",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_arch_enemy_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_arch_enemy",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dropkick_murphys_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_dropkick_murphys",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dust_bolt_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_dust_bolt",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_gutalax_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_gutalax",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_motoerizer_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_motoerizer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_orbit_culture_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_orbit_culture",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_orden_ogan_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_orden_ogan",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_our_promise_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_our_promise",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_beast_in_black_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_beast_in_black",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_bruce_dickinson_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_bruce_dickinson",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_burning_witches_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_burning_witches",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_eisbrecher_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_eisbrecher",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_equilibrium_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_equilibrium",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_h_blockx_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_h_blockx",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_h_ndgemeng_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_h_ndgemeng",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_metal_church_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_metal_church",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_schattenmann_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_schattenmann",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sk_ld_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sk_ld",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_third_class_party_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_third_class_party",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_turbobier_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_turbobier",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_accept_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_accept",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_alestorm_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_alestorm",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_all_for_metal_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_all_for_metal",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_elvenking_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_elvenking",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_emil_bulls_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_emil_bulls",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_grave_digger_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_grave_digger",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_jayler_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_jayler",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_katerfahrt_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_katerfahrt",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_korpiklaani_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_korpiklaani",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_lord_of_the_lost_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_lord_of_the_lost",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_mixed_up_everything_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_mixed_up_everything",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_nestor_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_nestor",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_storm_seeker_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_storm_seeker",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_the_sisters_of_mercy_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_the_sisters_of_mercy",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_amon_amarth_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_amon_amarth",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_coppelius_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_coppelius",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_dartagnan_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_dartagnan",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_eluveitie_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_eluveitie",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_fear_factory_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_fear_factory",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_gwar_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_gwar",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_igel_vs_shark_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_igel_vs_shark",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_jinjer_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_jinjer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_marduk_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_marduk",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_myrath_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_myrath",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_neaera_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_neaera",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sety_ursails_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sety_ursails",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_tankard_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_tankard",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_vanaheim_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_vanaheim",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_vulvarine_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_vulvarine",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_excrementory_grindfuckers_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_excrementory_grindfuckers",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_tyr_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_tyr",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_april_art_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_april_art",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_primal_fear_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_primal_fear",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_rhapsody_of_fire_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_rhapsody_of_fire",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_insomnium_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_insomnium",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_dark_tranquillity_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_dark_tranquillity",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_clawfinger_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_clawfinger",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_apocalyptica_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_apocalyptica",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_saxon_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_saxon",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_soulfly_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_soulfly",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_deliver_the_galaxy_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_deliver_the_galaxy",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_asenblut_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_asenblut",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_kupfergold_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_kupfergold",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_mister_misery_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_mister_misery",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_the_gems_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_the_gems",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_the_new_roses_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_the_new_roses",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_green_lung_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_green_lung",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_memoriam_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_memoriam",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_j_b_o_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_j_b_o",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_warkings_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_warkings",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_sodom_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_sodom",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_versengold_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_versengold",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_king_diamond_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_king_diamond",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_heaven_shall_burn_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_heaven_shall_burn",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_nachtblut_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_nachtblut",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_non_est_deus_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_non_est_deus",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_seasons_in_black_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_seasons_in_black",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_arctis_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_arctis",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_defects_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_defects",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_harpyie_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_harpyie",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_aephanemer_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_aephanemer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_deserted_fear_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_deserted_fear",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_vader_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_vader",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_draconian_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_draconian",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_any_given_day_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_any_given_day",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_die_kassierer_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_die_kassierer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_overkill_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_overkill",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_gloryhammer_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_gloryhammer",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_cradle_of_filth_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_cradle_of_filth",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_mono_inc_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_mono_inc",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_powerwolf_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_powerwolf",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_solstafir_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_solstafir",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_velvet_rush_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_velvet_rush",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_frozen_crown_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_frozen_crown",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_robse_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_robse",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_bokassa_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_bokassa",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_pro_pain_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_pro_pain",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_grand_magus_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_grand_magus",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_visions_of_atlantis_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_visions_of_atlantis",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_avatarium_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_avatarium",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_combichrist_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_combichrist",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_frog_leap_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_frog_leap",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_mr_hurley_die_pulveraffen_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_mr_hurley_die_pulveraffen",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_dragonforce_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_dragonforce",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_abbath_performs_immortal_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_abbath_performs_immortal",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_asp_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_asp",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_in_extremo_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_in_extremo",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_tragedy_live_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_tragedy",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_rhapsody_of_fire_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_rhapsody_of_fire",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_excrementory_grindfuckers_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_excrementory_grindfuckers",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_dark_tranquillity_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_dark_tranquillity",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_april_art_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_april_art",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_apocalyptica_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_apocalyptica",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_the_gems_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_the_gems",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_deliver_the_galaxy_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_deliver_the_galaxy",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_asenblut_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_asenblut",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_mister_misery_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_mister_misery",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_kupfergold_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_kupfergold",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_heaven_shall_burn_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_heaven_shall_burn",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_the_new_roses_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_the_new_roses",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_versengold_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_versengold",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_green_lung_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_green_lung",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_j_b_o_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_j_b_o",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_warkings_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_warkings",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_sodom_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_sodom",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_nachtblut_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_nachtblut",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_deserted_fear_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_deserted_fear",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_vader_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_vader",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_cradle_of_filth_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_cradle_of_filth",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_seasons_in_black_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_seasons_in_black",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_aephanemer_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_aephanemer",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_gloryhammer_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_gloryhammer",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_harpyie_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_harpyie",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_draconian_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_draconian",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_defects_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_defects",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_solstafir_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_solstafir",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_combichrist_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_combichrist",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_frozen_crown_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_frozen_crown",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_robse_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_robse",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_mr_hurley_die_pulveraffen_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_mr_hurley_die_pulveraffen",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_bokassa_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_bokassa",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_frog_leap_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_frog_leap",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_grand_magus_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_grand_magus",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_pro_pain_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_pro_pain",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_avatarium_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_avatarium",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_visions_of_atlantis_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_visions_of_atlantis",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_in_extremo_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_in_extremo",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2025_band_tragedy_sig_1",
+      "festivalId": "rhz-2025",
+      "bandId": "band_tragedy",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_blind_guardian_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_blind_guardian",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sodom_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sodom",
+      "type": "BAND",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_arch_enemy_sig_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_arch_enemy",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_blind_guardian_sig_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_blind_guardian",
+      "type": "SIGNING",
+      "slotIndex": 1
+    },
+    {
+      "eventId": "evt_rhz_2027_band_sabaton_live_1",
+      "festivalId": "rhz-2027",
+      "bandId": "band_sabaton",
+      "type": "BAND",
+      "slotIndex": 1
+    }
+  ]
+}

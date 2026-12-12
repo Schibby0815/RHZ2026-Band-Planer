@@ -21,6 +21,8 @@ from .config import (
 
 HEX64_RE = re.compile(r"^[a-fA-F0-9]{64}$")
 ID_SAFE_RE = re.compile(r"^[a-zA-Z0-9_\-]+$")
+SPOTIFY_ARTIST_ID_RE = re.compile(r"^[A-Za-z0-9]{22}$")
+ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
 SIGNED_INDEX_OPTIONAL_FILES = frozenset({"package_index.json", "package_index.json.sig"})
 
 
@@ -344,6 +346,46 @@ def validate_package_directory(
                 if b.get(ext_key) and rb.get(ext_key) and b[ext_key] != rb[ext_key]:
                     errors.append(f"Band '{bid}': Abweichende {ext_key} zwischen bands.json und id_registry.json.")
 
+            # Vertrauenskette für dynamisch verifizierte Spotify-Links (Phase 09C)
+            sp_url = (b.get("spotifyUrl") or "").strip() or None
+            sp_id = (b.get("spotifyId") or "").strip() or None
+            if sp_url and not is_secure_https_url(sp_url):
+                errors.append(f"Unsichere spotifyUrl für Band '{bid}': '{sp_url}'.")
+            if sp_id and sp_url and sp_url.startswith("https://open.spotify.com/artist/"):
+                expected_sp_url = f"https://open.spotify.com/artist/{sp_id}"
+                if sp_url != expected_sp_url:
+                    errors.append(f"Band '{bid}': spotifyUrl '{sp_url}' widerspricht spotifyId '{sp_id}'.")
+
+            sp_ver = b.get("spotifyVerification")
+            if sp_ver is not None:
+                if not isinstance(sp_ver, dict):
+                    errors.append(f"Band '{bid}': spotifyVerification muss ein Objekt sein.")
+                elif not sp_id or not sp_url:
+                    errors.append(f"Band '{bid}': spotifyVerification ohne vollständige spotifyId und spotifyUrl.")
+                else:
+                    expected_sp_url = f"https://open.spotify.com/artist/{sp_id}"
+                    if sp_ver.get("status") != "VERIFIED":
+                        errors.append(f"Band '{bid}': spotifyVerification.status muss 'VERIFIED' sein.")
+                    if sp_ver.get("verifiedBandId") != bid:
+                        errors.append(f"Band '{bid}': spotifyVerification.verifiedBandId weicht von bandId ab.")
+                    if sp_ver.get("verifiedSpotifyId") != sp_id or not SPOTIFY_ARTIST_ID_RE.match(sp_id):
+                        errors.append(f"Band '{bid}': spotifyVerification.verifiedSpotifyId ungültig oder abweichend.")
+                    if sp_url != expected_sp_url:
+                        errors.append(f"Band '{bid}': Verifizierte spotifyUrl muss '{expected_sp_url}' entsprechen.")
+                    if rb.get("spotifyId") != sp_id:
+                        errors.append(
+                            f"Band '{bid}': Verifizierte Spotify-ID '{sp_id}' muss identisch in id_registry.json stehen."
+                        )
+                    approval_sha = str(sp_ver.get("approvalSha256") or "")
+                    if not HEX64_RE.match(approval_sha):
+                        errors.append(f"Band '{bid}': Ungültige approvalSha256 in spotifyVerification.")
+                    verified_at = str(sp_ver.get("verifiedAt") or "")
+                    if not ISO_UTC_RE.match(verified_at):
+                        errors.append(f"Band '{bid}': Ungültiger Zeitstempel verifiedAt in spotifyVerification.")
+                    src_url = sp_ver.get("sourceUrl")
+                    if src_url and not is_secure_https_url(src_url):
+                        errors.append(f"Band '{bid}': Unsichere sourceUrl in spotifyVerification: '{src_url}'.")
+
     # Theme checks
     theme_by_id: Dict[str, Dict[str, Any]] = {}
     for t in themes:
@@ -643,6 +685,7 @@ def validate_candidate_against_baseline(
         "trivia",
         "spotifyUrl",
         "spotifyId",
+        "spotifyVerification",
         "musicBrainzId",
         "wikidataId",
     )

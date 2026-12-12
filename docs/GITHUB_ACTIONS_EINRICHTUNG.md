@@ -1,6 +1,6 @@
-# GitHub Actions, Hosting-Analyse & Sicherheitskonzept (Stand Phase 09 / 1.4.0-alpha.10)
+# GitHub Actions, Hosting-Analyse & Sicherheitskonzept (Stand Phase 09C / 1.4.0-alpha.12)
 
-Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für den ROCKHARZ-Datenchecker und die vorbereitete Veröffentlichungs-/Signierpipeline, die tatsächlich geprüften Repository-Parameter und Kontingente, kostenfreie Bereitstellungsoptionen sowie das in Phase 08 implementierte Ed25519-Vertrauensmodell.
+Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für den ROCKHARZ-Datenchecker, die automatische Bandrecherche (Phase 09C) und die vorbereitete Veröffentlichungs-/Signierpipeline, die tatsächlich geprüften Repository-Parameter und Kontingente, kostenfreie Bereitstellungsoptionen sowie das in Phase 08 implementierte Ed25519-Vertrauensmodell.
 
 ---
 
@@ -41,7 +41,11 @@ Abruf über die öffentliche GitHub-API (`https://api.github.com/repos/Schibby08
 **Wichtige Kontingent- und Betriebsregeln von GitHub (Stand 2026):**
 - **Öffentliche Repositories:** Standard-GitHub-hosted Runner (`ubuntu-latest`) sind kostenfrei nutzbar.
 - **Private Repositories (falls Sichtbarkeit je geändert würde):** Kostenfreies Kontingent im GitHub Free Plan beträgt 2.000 Minuten/Monat. Ein stündlicher Lauf (~730 Läufe/Monat × ca. 1 Minute abgerechnete Laufzeit pro Job) würde bereits ~730 Minuten/Monat verbrauchen. Bei einem öffentlichen Repository entfällt dieses Minutenlimit für Standard-Runner.
-- **60-Tage-Inaktivitätsgrenze:** GitHub deaktiviert `schedule`-Workflows automatisch nach 60 Tagen ohne Repository-Aktivität auf dem Standardbranch (manuelles Re-Aktivieren im Actions-Tab jederzeit möglich).
+- **60-Tage-Inaktivitätsgrenze & bereits aktiver Keepalive auf `master`:** GitHub deaktiviert `schedule`-Workflows automatisch nach 60 Tagen ohne Repository-Aktivität auf dem Standardbranch. Unabhängig von Phase 09C wurde auf `master` bereits ein aktiver Keepalive-Workflow eingerichtet und erfolgreich auf GitHub getestet:
+  - Datei auf `master`: `.github/workflows/keepalive.yml`
+  - Relevante Commits auf `master`: `76ae3bf` (*Einrichtung des Keepalive-Workflows*) und `db9f600` (*Erfolgreicher manueller Keepalive-Test*).
+  - Beide Commits und der Workflow bleiben im Rahmen von Phase 09C vollständig unverändert (keine automatische Synchronisierung mit `master`, kein Merge).
+  - **Wichtig für die übrigen Workflows:** Die auf `feature/festival-years-dynamic-data` vorbereiteten Workflows (`.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml`, `.github/workflows/rockharz-band-research.yml`) werden erst nach Übernahme auf den Standardbranch `master` automatisch zeitgesteuert bzw. produktiv über GitHub Actions ausgeführt.
 - **Cron-Genauigkeit:** GitHub Actions `schedule`-Trigger sind Best-Effort und können bei hoher Plattformlast um einige Minuten verzögert starten.
 
 ---
@@ -95,7 +99,7 @@ Für die sichere Online-Auslieferung in **Phase 08** ist daher ein **vollständi
 
 ### Schritt 1: Lokaler Test vor dem Push
 ```bash
-# 1. Alle Python-Unit- und Regressionstests ausführen (erwartet: 32/32 OK)
+# 1. Alle Python-Unit- und Regressionstests ausführen (erwartet: 44/44 OK)
 python -m unittest discover -s scripts/tests -p "test_*.py" -v
 
 # 2. Lokalen Dry-Run gegen offizielle ROCKHARZ-Quellen testen
@@ -110,36 +114,38 @@ python scripts/check_rockharz_data.py \
 ```
 
 ### Schritt 2: Voraussetzung für manuellen Start (`workflow_dispatch`) und Zeitplan (`schedule`)
-1. **Wichtig:** Bei GitHub benötigen **sowohl** `workflow_dispatch` **als auch** `schedule` (`cron: "17 * * * *"`), dass `.github/workflows/rockharz-data-check.yml` und `.github/workflows/rockharz-data-publish.yml` (zusammen mit `scripts/`) auf dem **Standardbranch (`master`)** vorhanden sind.
+1. **Wichtig:** Bei GitHub benötigen **sowohl** `workflow_dispatch` **als auch** `schedule` (`cron: "17 * * * *"`), dass `.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml` und `.github/workflows/rockharz-band-research.yml` (zusammen mit `scripts/`) auf dem **Standardbranch (`master`)** vorhanden sind. *(Hinweis: `.github/workflows/keepalive.yml` liegt bereits unabhängig auf `master` und ist aktiv; beim späteren Merge darf dieser Workflow nicht überschrieben werden.)*
 2. Erst nach dem späteren Merge in `master` im Repository `Schibby0815/RHZ2026-Band-Planer` den Reiter **Actions** öffnen.
-3. Links den Workflow **„ROCKHARZ Data Checker (Dry-Run)“** auswählen und prüfen, ob er aktiviert ist (*Enable workflow*, falls pausiert).
+3. Links den Workflow **„ROCKHARZ Data Checker (Dry-Run)“** (bzw. **„ROCKHARZ Band Research (Manual)“** für die manuelle Bandrecherche aus Phase 09C) auswählen und prüfen, ob er aktiviert ist (*Enable workflow*, falls pausiert).
 4. Für einen manuellen Testlauf auf **Run workflow** klicken, optional den Branch und das Zieljahr (z. B. `2027`, oder leer für automatische Erkennung) wählen und starten.
-5. Ergebnis im **Job Summary** prüfen und bei Bedarf das Artefakt `rockharz-checker-report-<run_id>` (Aufbewahrung 7 Tage) herunterladen.
+5. Ergebnis im **Job Summary** prüfen und bei Bedarf das Artefakt `rockharz-checker-report-<run_id>` (bzw. `rockharz-band-research-<run_id>`, Aufbewahrung 7 Tage) herunterladen.
 
-### Schritt 3: Vorbereitete Veröffentlichungs- & Signierpipeline (`.github/workflows/rockharz-data-publish.yml` & `scripts/publish_rockharz_package.py`)
-*(Technisch vorbereitet in Phase 08; **bewusst noch nicht aktiviert**, keine Produktionsschlüssel erzeugt, kein GitHub Pages eingeschaltet, keine Veröffentlichung erfolgt.)*
+### Schritt 3: Vorbereitete Bandrecherche & Veröffentlichungs-/Signierpipeline
+*(Technisch vorbereitet in Phase 08 & Phase 09C; **bewusst noch nicht aktiviert**, keine Produktionsschlüssel erzeugt, kein GitHub Pages eingeschaltet, keine Veröffentlichung erfolgt.)*
 
-1. **Veröffentlichungsskript (`scripts/publish_rockharz_package.py`):**
+1. **Manueller Bandrecherche-Workflow (`.github/workflows/rockharz-band-research.yml`, Phase 09C):**
+   - Ausschließlich manuell auslösbar (`workflow_dispatch`, kein zusätzlicher Cron-Zeitplan), `permissions: { contents: read }`, SHA-gepinnte Actions (`persist-credentials: false`), reine Python-3.12-Standardbibliothek.
+   - Führt `scripts/tests/test_band_research.py` aus, recherchiert neue bzw. angegebene Bands über `scripts/research_new_bands.py`, gibt `band_research_report.md` im Job Summary aus und stellt `band_research_proposals.json` sowie `band_research_report.md` als zeitlich begrenztes Artefakt bereit (keine automatische Freigabe oder Veröffentlichung).
+2. **Veröffentlichungsskript (`scripts/publish_rockharz_package.py`):**
    - Lädt ausschließlich einen vollständig validierten Kandidaten, prüft ihn gegen die zuletzt veröffentlichte Baseline (`published/` + `publish_state.json`), setzt erst bei Freigabe `publishedAt`, erstellt den kanonischen `package_index.json` über **alle** Paketdateien und signiert ihn per Standard-Ed25519 (`package_index.json.sig`).
    - Trennt strikt zwischen unveröffentlichten Kandidaten/Prüfberichten (`candidate_package/`, `change_report.*`) und veröffentlichten, signierten Datenpaketen (`published/`).
    - Unterstützt Schlüsselrotation über `keyId` (`ACTIVE` → `VERIFY_ONLY` → `REVOKED`).
-2. **Vorbereiteter GitHub-Actions-Workflow (`.github/workflows/rockharz-data-publish.yml`):**
+3. **Vorbereiteter GitHub-Actions-Workflow (`.github/workflows/rockharz-data-publish.yml`):**
    - Ausschließlich manuell auslösbar (`workflow_dispatch`), abgesichert über `environment: data-publish` (manuelle Freigabe/Reviewer erforderlich) und SHA-gepinnte Actions (`persist-credentials: false`).
    - Liest den privaten Ed25519-Signierschlüssel ausschließlich zur Laufzeit aus dem geschützten Environment-Secret `RHZ_DATA_SIGNING_PRIVATE_KEY_PEM` (falls nicht gesetzt: sicherer Abbruch im Dry-Run-Vorbereitungsmodus).
-   - Übergibt das signierte Paket erst nach späterer Aktivierung von **Settings → Pages (Source: GitHub Actions)** und Freischaltung nach Phase 09 (Alarm-Nachführung) produktiv an die App.
+   - Übergibt das signierte Paket erst nach späterer Aktivierung von **Settings → Pages (Source: GitHub Actions)** und Freischaltung produktiv an die App.
 
 ---
 
 ## 6. Verbleibende Voraussetzungen vor produktiver Feed-Freigabe & offene Beta-Freigabeprüfungen
 
-- **Produktive Online-Aktivierung bleibt bis zur separaten Beta-/Produktivfreigabe gesperrt:** Mit Phase 09 sind sowohl der Verifikations-/Staging-/Security-Floor-Stack als auch die sichere dynamische Alarm-Nachführung vollständig implementiert und automatisiert geprüft. `OnlineUpdateEnvironment.isOnlineActivationAllowed` bleibt in `debug` und `release` dennoch bewusst auf `false` (`trustedKeys = emptyList()`), bis folgende verbleibende Voraussetzungen abgeschlossen sind:
-  1. Manuelle Abnahme der Phase 09 durch den Nutzer in `RHZ Archiv-Test`.
-  2. **Offene Beta-Freigabeprüfung – Python 3.12 (reale Laufzeit):** Lokal ist ausschließlich Python `3.15.2` installiert (32/32 Tests + Python-3.12-AST-Audit bestanden). Die reale Ausführung unter Python `3.12` (z. B. über GitHub Actions) bleibt für die Beta-Freigabe offen.
-  3. **Offene Beta-Freigabeprüfung – Android API 26:** Lokal ist ausschließlich das AVD `Pixel_10` (API 37) installiert (21/21 Android-Instrumentierungstests inkl. BouncyCastle Ed25519, Paketaktivierung und realem `AlarmManager` bestanden). Ein dedizierter Lauf auf einem Android-API-26-Emulator/-Gerät bleibt für die Beta-Freigabe offen.
-  4. **Produktive Ed25519-Schlüssel & Environment `data-publish`:** Erzeugung des privaten Produktionsschlüssels außerhalb des Repositories, Hinterlegung als geschütztes GitHub-Environment-Secret (`RHZ_DATA_SIGNING_PRIVATE_KEY_PEM`) und Einbindung des zugehörigen öffentlichen Schlüssels in `OnlineUpdateEnvironment.trustedKeys`.
-  5. **Merge auf `master` & Aktivierung von GitHub Pages:** Bereitstellung von `.github/workflows/rockharz-data-check.yml` und `.github/workflows/rockharz-data-publish.yml` auf `master`, Aktivierung von GitHub Pages (`has_pages: true`) und erfolgreicher End-to-End-Abruf eines signierten Testpakets über den Ziel-Endpunkt.
-  6. **Physische Gerätetests & Sicherheits-/Lizenz-Audit (Phase 10):** Verifikation auf echten physischen Geräten inkl. Boot/Doze/Alarmen sowie Audit der Drittbibliotheken.
-- **Noch keine GitHub-Pages-Aktivierung & keine Produktionsschlüssel:** GitHub Pages bleibt deaktiviert (`has_pages: false`), es existieren keine privaten Produktionsschlüssel im Repository oder in der App, und `master` sowie historische Tags bleiben unberührt.
-- **Workflows erst nach Merge in `master` aktiv:** Solange `.github/workflows/rockharz-data-check.yml` und `.github/workflows/rockharz-data-publish.yml` nur auf `feature/festival-years-dynamic-data` liegen, stehen `schedule` und `workflow_dispatch` auf GitHub noch nicht zur Verfügung.
+- **Produktive Online-Aktivierung bleibt bis zur separaten Beta-/Produktivfreigabe gesperrt:** Mit Abschluss der Phasen 08, 09, 09B und 09C sind Verifikations-/Staging-/Security-Floor-Stack, dynamische Alarm-Nachführung, kuratierte Bandprofile sowie automatische Bandrecherche & dynamische Spotify-Verlinkung vollständig implementiert und manuell abgenommen. `OnlineUpdateEnvironment.isOnlineActivationAllowed` bleibt in `debug` und `release` dennoch bewusst auf `false` (`trustedKeys = emptyList()`), bis folgende verbleibende Voraussetzungen abgeschlossen sind:
+  1. **Offene Beta-Freigabeprüfung – Python 3.12 (reale Laufzeit):** Lokal ist ausschließlich Python `3.15.2` installiert (**44/44 Tests** + Python-3.12-AST-Audit bestanden). Die reale Ausführung unter Python `3.12` (z. B. über GitHub Actions) bleibt für die Beta-Freigabe offen.
+  2. **Offene Beta-Freigabeprüfung – Android API 26:** Lokal ist ausschließlich das AVD `Pixel_10` (API 37) installiert (**25/25 Android-Instrumentierungstests** inkl. BouncyCastle Ed25519, Paketaktivierung, realem `AlarmManager` und dynamischer Spotify-Auflösung bestanden). Ein dedizierter Lauf auf einem separaten Android-API-26-Testemulator/-Gerät bleibt für die Beta-Freigabe offen.
+  3. **Produktive Ed25519-Schlüssel & Environment `data-publish`:** Erzeugung des privaten Produktionsschlüssels außerhalb des Repositories, Hinterlegung als geschütztes GitHub-Environment-Secret (`RHZ_DATA_SIGNING_PRIVATE_KEY_PEM`) und Einbindung des zugehörigen öffentlichen Schlüssels in `OnlineUpdateEnvironment.trustedKeys`.
+  4. **Merge auf `master` & Aktivierung von GitHub Pages:** Übernahme von `.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml` und `.github/workflows/rockharz-band-research.yml` auf `master` (unter unverändertem Erhalt von `.github/workflows/keepalive.yml`), Aktivierung von GitHub Pages (`has_pages: true`) und erfolgreicher End-to-End-Abruf eines signierten Testpakets über den Ziel-Endpunkt.
+  5. **Physische Gerätetests & Sicherheits-/Lizenz-Audit (Phase 10):** Verifikation auf echten physischen Geräten inkl. Boot/Doze/Alarmen und installierter nativer Spotify-App sowie Audit der Drittbibliotheken.
+- **Noch keine GitHub-Pages-Aktivierung & keine Produktionsschlüssel:** GitHub Pages bleibt deaktiviert (`has_pages: false`), es existieren keine privaten Produktionsschlüssel im Repository oder in der App, und `master` (inkl. `.github/workflows/keepalive.yml`, Commits `76ae3bf` & `db9f600`) sowie historische Tags bleiben unberührt.
+- **Übrige Workflows erst nach Merge in `master` aktiv:** Während `.github/workflows/keepalive.yml` auf `master` bereits aktiv ist, stehen die übrigen geplanten Workflows (`rockharz-data-check.yml`, `rockharz-data-publish.yml`, `rockharz-band-research.yml`) erst nach Übernahme auf den Standardbranch `master` zeitgesteuert bzw. auf GitHub Actions zur Verfügung.
 - **Abhängigkeit von der HTML-Struktur in `content.rendered`:** Obwohl die offizielle WP REST API v2 genutzt wird, stecken Bandliste, Tagesaufteilung, Autogrammstunden und Absagen als HTML/Prosa im Feld `content.rendered`. Bei grundlegenden Redesigns der Webseite greifen die Sicherheitsprüfungen (Abbruch ohne Überschreiben der Baseline, Entfernen alter Kandidaten), und die Parser müssen nachgezogen werden.
-- **GitHub-60-Tage-Inaktivität:** Ohne Commits auf `master` innerhalb von 60 Tagen pausiert GitHub geplante Cron-Workflows automatisch.
+- **GitHub-60-Tage-Inaktivität:** Durch den bereits aktiven `.github/workflows/keepalive.yml` auf `master` wird eine automatische Pausierung geplanter Cron-Workflows nach 60 Tagen Inaktivität adressiert.

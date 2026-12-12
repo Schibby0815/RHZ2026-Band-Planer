@@ -23,6 +23,8 @@ data class FestivalBand(
     val trivia: String = "",
     val spotifyUrl: String = "",
     val spotifyId: String = "",
+    val spotifyVerification: SpotifyVerification? = null,
+    val isFromTrustedPackage: Boolean = false,
     val logoUrl: String = "",
     val images: List<BandImage> = emptyList(),
     val bandId: String = "",

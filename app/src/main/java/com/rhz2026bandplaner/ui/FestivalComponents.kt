@@ -1,5 +1,9 @@
 package com.rhz2026bandplaner.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import androidx.core.net.toUri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -25,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -38,11 +43,34 @@ import com.rhz2026bandplaner.data.EventType
 import com.rhz2026bandplaner.data.FestivalBand
 import com.rhz2026bandplaner.data.ImageCacheManager
 import com.rhz2026bandplaner.data.SpotifyHelper
+import com.rhz2026bandplaner.data.SpotifyLinkResult
 import com.rhz2026bandplaner.ui.theme.LocalExtendedFestivalColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+private fun openSpotifyLink(
+    context: Context,
+    uriHandler: UriHandler,
+    result: SpotifyLinkResult,
+) {
+    val appUri = result.appFallbackUri
+    if (!result.isVerified && !appUri.isNullOrBlank()) {
+        try {
+            val appIntent = Intent(Intent.ACTION_VIEW, appUri.toUri()).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(appIntent)
+            return
+        } catch (_: ActivityNotFoundException) {
+            // Spotify-App nicht installiert -> weiter mit mobilem Web-Suchfallback
+        } catch (_: Exception) {
+            // Sicherer Fallback auf HTTPS-Web-Suchlink
+        }
+    }
+    uriHandler.openUri(result.url)
+}
 
 @Composable
 fun InfoDialog(
@@ -478,9 +506,11 @@ fun BandDetailDialog(
                         bandId = band.bandId.ifBlank { band.id },
                         bandName = band.name,
                         spotifyId = band.spotifyId,
+                        spotifyUrl = band.spotifyUrl,
+                        packageVerification = band.spotifyVerification,
+                        isFromTrustedPackage = band.isFromTrustedPackage,
                     )
                     val isVerified = spotifyResult.isVerified
-                    val spotifyTargetUrl = spotifyResult.url
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -488,7 +518,7 @@ fun BandDetailDialog(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Button(
-                            onClick = { uriHandler.openUri(spotifyTargetUrl) },
+                            onClick = { openSpotifyLink(context, uriHandler, spotifyResult) },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ext.spotifyBrand,
@@ -662,6 +692,7 @@ fun BandRow(
 ) {
     val ext = LocalExtendedFestivalColors.current
     val stageTextColor = MaterialTheme.colorScheme.primary
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
     val isSigning = band.type == EventType.SIGNING
@@ -780,12 +811,15 @@ fun BandRow(
                     fontSize = 22.sp,
                     modifier = Modifier
                         .clickable {
-                            val spotifyTargetUrl = SpotifyHelper.resolveSpotifyLink(
+                            val spotifyResult = SpotifyHelper.resolveSpotifyLink(
                                 bandId = band.bandId.ifBlank { band.id },
                                 bandName = band.name,
                                 spotifyId = band.spotifyId,
-                            ).url
-                            uriHandler.openUri(spotifyTargetUrl)
+                                spotifyUrl = band.spotifyUrl,
+                                packageVerification = band.spotifyVerification,
+                                isFromTrustedPackage = band.isFromTrustedPackage,
+                            )
+                            openSpotifyLink(context, uriHandler, spotifyResult)
                         }
                         .padding(horizontal = 12.dp)
                 )
@@ -821,6 +855,7 @@ fun CompactBandCard(
 ) {
     val ext = LocalExtendedFestivalColors.current
     val stageTextColor = MaterialTheme.colorScheme.primary
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val isSigning = band.type == EventType.SIGNING
     val isScheduled = band.startTime != null
@@ -935,12 +970,15 @@ fun CompactBandCard(
                         .fillMaxHeight()
                         .width(if (isConflict) 40.dp else 50.dp)
                         .clickable {
-                            val spotifyTargetUrl = SpotifyHelper.resolveSpotifyLink(
+                            val spotifyResult = SpotifyHelper.resolveSpotifyLink(
                                 bandId = band.bandId.ifBlank { band.id },
                                 bandName = band.name,
                                 spotifyId = band.spotifyId,
-                            ).url
-                            uriHandler.openUri(spotifyTargetUrl)
+                                spotifyUrl = band.spotifyUrl,
+                                packageVerification = band.spotifyVerification,
+                                isFromTrustedPackage = band.isFromTrustedPackage,
+                            )
+                            openSpotifyLink(context, uriHandler, spotifyResult)
                         },
                     contentAlignment = Alignment.Center
                 ) {

@@ -142,6 +142,17 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
+### Phase 09C – Automatische Recherche neuer Bands & Dynamische Spotify-Ergänzungen per Datenupdate (1.4.0-alpha.12)
+- [x] Dauerhafte, wiederverwendbare automatische Bandrecherche im Repository (`scripts/rockharz_checker/band_research.py`, `scripts/research_new_bands.py`, optionaler fehlerisolierter `--research-new-bands`-Hook in `check_rockharz_data.py`/`runner.py`, manueller Workflow `.github/workflows/rockharz-band-research.yml`) auf Basis der reinen Python-3.12-Standardbibliothek ohne kostenpflichtige KI-APIs (MusicBrainz, Wikidata, offizielle Website, Spotify-oEmbed, HTTPS-/Host-/Cache-/Retry-Schutz).
+- [x] Sichere Identitäts- und Qualitätsregeln: Homonym-Disambiguierung (`MANUAL_REVIEW_REQUIRED`), Solokünstler-Geburtsjahrschutz (`SOLO_ARTIST_NO_BIRTH_YEAR`), Gründungsjahr-Konflikterkennung (`YEAR_CONFLICT`), Bestandsschutz für kuratierte Phase-09B-Profile (`CuratedProfileGuard`) und stabile `bandId`s, keine erfundenen Fakten/Trivia.
+- [x] Menschenlesbarer Prüfbericht (`band_research_report.md`) + maschinenlesbarer Vorschlags- & Freigabespeicher (`band_research_proposals.json`) mit kryptografischer Inhalts- und Identitätsbindung (`approvedContentSha256` + `approvedBandId`), automatischer Entwertung (`APPROVAL_INVALIDATED` / `IDENTITY_MISMATCH`), idempotenter Mehrfachanwendung (`APPLIED`-Erhalt), Ausgabepfad-/Verknüpfungs-/Bestandsschutz und transaktionalem Rollback bei Ersetzungsfehlern.
+- [x] Dynamische verifizierte Spotify-Links per signiertem Datenupdate (`bands.schema.json`, `SpotifyVerification`, `FestivalDataPackageValidator.kt`, `validator.py`, `FestivalRepositoryManager.kt`, `SpotifyHelper.kt`, `FestivalComponents.kt`): ab App-Version `1.4.0-alpha.12` (`versionCode = 26`) benötigen neue Bands mit geprüftem Spotify-Profil weder App-Build noch festen Eintrag in `VERIFIED_ARTIST_MAP`; 100 % Abwärtskompatibilität für bestehende 164 Links, 3 Fallbacks und Pakete `#1`–`#7`; korrigierter Suchfallback (`spotify:search:<query>` + Mobile-Web `https://open.spotify.com/search/results/<query>` ohne `/search/recent`-Redirect).
+- [x] Neues Ed25519-signiertes Archiv-Test-Paket **`#8` (`v8_new_band_spotify`, `packageSequence = 8`, `rhz-2027 dataVersion = 8`, Testschlüssel `rhz-archivetest-ed25519-v7`)** exklusiv in `RHZ Archiv-Test` mit über die Phase-09C-Pipeline recherchierter & freigegebener Band `Sabaton` (ohne Änderung an `#1`–`#7` und ohne Leak in `main`/`debug`/`release`).
+- [x] Umfassende Tests, Dokumentation & dauerhafter Benutzerdaten-Testablauf (`docs/BAND_RECHERCHE_AUTOMATIK.md`, `docs/TESTPLAN.md`, 44 Python-Tests, 585 passed Kotlin-Unit-Tests mit 2 Windows-Symlink-Skips, 25 Android-Instrumentierungstests, alle 4 APK-Builds mit 0 Leaks; forensische Klärung des Favoritenverlusts nach Instrumentierungstests + verbindliche Trennung zwischen manuellem Abnahmegerät `emulator-5554` und separatem Testemulator).
+- [x] Gemeinsame manuelle Abnahme auf Pixel 10 (API 37; Spotify-Prüfungen über Chrome ohne installierte Spotify-App) & GitHub-Sicherung für Phase 09C abgeschlossen. **Phase 09C endgültig abgeschlossen.**
+
+---
+
 ## Vorgemerkte Aufgaben vor Beta- & Produktivfreigabe (noch nicht umgesetzt)
 
 ### Spätere UI-Überarbeitung (nur vorgemerkt – noch nicht umsetzen)
@@ -168,13 +179,13 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 - [x] Vollständige Bandrecherche aller Festivaljahre *(in Phase 09B abgeschlossen; offene Einzelfelder & 2027er Running-Order-Zeiten dokumentiert)*.
 - [x] Verifizierung der Spotify-Links *(in Phase 09B abgeschlossen: 164 verifizierte Artist-Links, 3 dokumentierte Suchlink-Fallbacks)*.
 - [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte *(Vorbereitung in `docs/BILDRECHERCHE_VORBEREITUNG.md` abgeschlossen; separate Bildintegration folgt)*.
-- [ ] Automatische Recherche und Ergänzung künftig neuer Bands einschließlich neuer Spotify-Zuordnungen per Datenupdate *(separate spätere Erweiterung)*.
+- [x] Automatische Recherche und Ergänzung künftig neuer Bands einschließlich neuer Spotify-Zuordnungen per Datenupdate *(in Phase 09C abgeschlossen & manuell abgenommen; ergänzende Geräteprüfung mit nativer Spotify-App vorgemerkt)*.
 - [ ] Produktive Veröffentlichungspipeline und Signaturschlüssel.
-- [ ] GitHub Actions und GitHub Pages.
+- [ ] GitHub Actions und GitHub Pages *(unabhängig von Phase 09C ist `.github/workflows/keepalive.yml` bereits auf `master` eingerichtet und aktiv – Commits `76ae3bf` & `db9f600`; die übrigen geplanten Workflows werden erst nach Übernahme auf `master` automatisch zeitgesteuert ausgeführt)*.
 - [ ] Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit.
 - [ ] Repository-Bereinigung (u. a. historische Paritätsberichte).
 - [ ] Kompatibilitätsprüfungen unter Python 3.12 und Android API 26.
-- [ ] Physische Gerätetests und Beta-Freigabe.
+- [ ] Physische Gerätetests (inkl. Prüfung mit installierter nativer Spotify-App) und Beta-Freigabe.
 
 ---
 

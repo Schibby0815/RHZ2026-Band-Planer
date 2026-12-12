@@ -542,6 +542,35 @@ object FestivalDataPackageValidator {
                 if (band.wikidataId != null && regBand.wikidataId != null && band.wikidataId != regBand.wikidataId) {
                     errors.add("Künstleridentität für Band '${band.bandId}' in bands.json weicht vom CentralIdRegistry ab (Wikidata-ID: '${band.wikidataId}' vs '${regBand.wikidataId}').")
                 }
+
+                // Vertrauenskette für dynamisch verifizierte Spotify-Links (Phase 09C)
+                val spUrl = band.spotifyUrl?.trim()?.takeIf { it.isNotEmpty() }
+                val spId = band.spotifyId?.trim()?.takeIf { it.isNotEmpty() }
+                if (spUrl != null && !MediaValidator.isSecureUrl(spUrl)) {
+                    errors.add("Unsichere spotifyUrl für Band '${band.bandId}': '$spUrl'.")
+                }
+                if (spId != null && spUrl != null && spUrl.startsWith("https://open.spotify.com/artist/")) {
+                    val expectedUrl = "https://open.spotify.com/artist/$spId"
+                    if (spUrl != expectedUrl) {
+                        errors.add("spotifyUrl '$spUrl' widerspricht spotifyId '$spId' für Band '${band.bandId}'.")
+                    }
+                }
+                val verification = band.spotifyVerification
+                if (verification != null) {
+                    if (spId == null || spUrl == null) {
+                        errors.add("Band '${band.bandId}' besitzt spotifyVerification ohne vollständige spotifyId und spotifyUrl.")
+                    } else if (!verification.isValidFor(band.bandId, spId, spUrl)) {
+                        errors.add("Ungültige oder widersprüchliche spotifyVerification für Band '${band.bandId}'.")
+                    } else {
+                        val expectedCanonicalUrl = "https://open.spotify.com/artist/$spId"
+                        if (spUrl != expectedCanonicalUrl) {
+                            errors.add("Verifizierte spotifyUrl für Band '${band.bandId}' muss '$expectedCanonicalUrl' entsprechen.")
+                        }
+                        if (regBand.spotifyId != spId) {
+                            errors.add("Verifizierte Spotify-ID '$spId' für Band '${band.bandId}' muss im CentralIdRegistry identisch hinterlegt sein (gefunden: '${regBand.spotifyId}').")
+                        }
+                    }
+                }
             }
         }
 

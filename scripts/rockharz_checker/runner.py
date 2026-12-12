@@ -39,6 +39,9 @@ class RunResult:
     report_md_path: Optional[Path]
     status_path: Optional[Path]
     candidate_dir: Optional[Path] = None
+    research_report_path: Optional[Path] = None
+    research_store_path: Optional[Path] = None
+    research_warning: Optional[str] = None
 
 
 def utc_now_iso(override: Optional[str] = None) -> str:
@@ -225,6 +228,10 @@ def execute_check(
     config: CheckerConfig = CheckerConfig(),
     now_iso: Optional[str] = None,
     published_baseline_dir: Optional[Path] = None,
+    research_new_bands: bool = False,
+    research_dir: Optional[Path] = None,
+    curated_research_dir: Optional[Path] = None,
+    research_fetcher: Optional[Any] = None,
 ) -> RunResult:
     """
     Runs a complete ROCKHARZ data check.
@@ -417,6 +424,42 @@ def execute_check(
             baseline_guard_report=guard_report,
             candidate_dir=final_candidate_dir,
         )
+
+        # Optional, strikt fehlerisolierte automatische Bandrecherche für neu erkannte Bands (Phase 09C).
+        # Netzwerk- oder Recherchefehler dürfen den Festival-Datenchecker niemals abbrechen oder korrumpieren!
+        research_report_path: Optional[Path] = None
+        research_store_path: Optional[Path] = None
+        research_warning: Optional[str] = None
+        if research_new_bands and final_candidate_dir is not None:
+            target_research_dir = Path(research_dir) if research_dir is not None else (output_dir / "band_research")
+            try:
+                from .band_research import run_band_research_batch
+
+                batch_res = run_band_research_batch(
+                    output_dir=target_research_dir,
+                    candidate_dir=final_candidate_dir,
+                    baseline_dir=baseline_dir,
+                    curated_research_dir=curated_research_dir or (_REPO_ROOT / "docs" / "band_research"),
+                    fetcher=research_fetcher,
+                    now_iso=check_time,
+                )
+                research_report_path = batch_res.report_path
+                research_store_path = batch_res.store_path
+                payload["bandResearch"] = {
+                    "enabled": True,
+                    "researchedBandIds": batch_res.researched_band_ids,
+                    "skippedExistingBandIds": batch_res.skipped_existing_band_ids,
+                    "skippedProtectedBandIds": batch_res.skipped_protected_band_ids,
+                    "proposalsPath": str(batch_res.store_path),
+                    "reportPath": str(batch_res.report_path),
+                }
+            except Exception as exc:
+                research_warning = f"Automatische Bandrecherche fehlgeschlagen (Datenchecker bleibt unberührt): {exc}"
+                payload["bandResearch"] = {
+                    "enabled": True,
+                    "warning": research_warning,
+                }
+
         json_p, md_p, st_p = write_reports(output_dir, payload, status, state_file=state_file)
         return RunResult(
             exit_code=0,
@@ -426,6 +469,9 @@ def execute_check(
             report_md_path=md_p,
             status_path=st_p,
             candidate_dir=final_candidate_dir,
+            research_report_path=research_report_path,
+            research_store_path=research_store_path,
+            research_warning=research_warning,
         )
 
     except (FetchError, StructureParseError, PlausibilityError, PathSafetyError, ValueError, FileNotFoundError) as exc:

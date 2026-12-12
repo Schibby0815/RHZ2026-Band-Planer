@@ -71,25 +71,110 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 
 - [x] **Manuelle Abnahme (Phase 09B, erfolgreich abgeschlossen durch Nutzer):** Alle manuellen Abschlussprüfungen in `RHZ Planer 2026` und `RHZ Archiv-Test` bestanden: `Rauhbein` zeigt Gründungsjahr `2021` inkl. Erklärung zu Projektideen 2019, Bandstart Ende 2021 und Live-Start Frühjahr 2022 sowie verifiziertem Spotify-Profil; `Coppelius` zeigt Gründungsjahr `1997`; das Jahr `2025` bleibt in der normalen App ausgeblendet; `RHZ Archiv-Test` hat Paket `#7` (`v7_band_profiles_rauhbein`) erfolgreich ohne Reset übernommen; Favoriten und Einstellungen sind vollständig erhalten geblieben.
 
+### H. Automatische Bandrecherche, inhaltsgebundene Freigabe & dynamische Spotify-Links (Phase 09C / 1.4.0-alpha.12)
+- [x] **Python-Testsuite (`scripts/tests/test_band_research.py`, 12 neue Tests + 32 bestehende = 44 Tests gesamt):**
+  1. Eindeutige neue Band (`Sabaton`) -> vollständiger Vorschlag, Freigabe, Anwendung inkl. `spotifyVerification` & `id_registry.json`-Sync + Paketvalidierung.
+  2. Namensgleiche/mehrdeutige Band (`Eclipse`) -> `AMBIGUOUS` / `MANUAL_REVIEW_REQUIRED`, kein automatischer Spotify-Link.
+  3. Fehlende Angaben (offen statt erfunden), Gründungsjahr-Konflikt (`YEAR_CONFLICT`) sowie Solokünstler-Geburtsjahrschutz (`SOLO_ARTIST_NO_BIRTH_YEAR`, Phase-09B-Regressionsregel).
+  4. Netzwerkfehler & unsichere URLs (HTTP, localhost, private IP, Zugangsdaten) brechen den Datenchecker (`execute_check(..., research_new_bands=True)`) niemals ab und korrumpieren keine Bestandsdaten.
+  5. Bestandsschutz für kuratierte Phase-09B-Profile (`band_coppelius`, `band_rauhbein`) & Konfliktentscheidungen.
+  6. Idempotenz wiederholter Läufe & HTTP-Cache (`research_cache.json`, 0 redundante Abrufe).
+  7. Freigabe, Ablehnung und automatische Entwertung (`APPROVAL_INVALIDATED`) nach `edit_proposal` sowie nach direkter Manipulation der Vorschlagsdatei.
+  8. Python-Validator (`validator.py`) lehnt gefälschte/widersprüchliche `spotifyVerification` ab.
+  9. Ed25519-Verifikation des signierten Testpakets **`#8` (`v8_new_band_spotify`, `packageSequence = 8`, `rhz-archivetest-ed25519-v7`)** monoton über `#7`, sowie Python-3.12-AST-Kompatibilitätsaudit über alle neuen Skripte.
+  10. **Korrekturlauf – Idempotentes wiederholtes `apply`:** Zweimaliges Anwenden derselben Freigabe auf dieselbe Ausgabe erhält Bandprofil, `spotifyVerification` und `id_registry.json` byte-identisch.
+  11. **Korrekturlauf – Zielband-Bindung (`IDENTITY_MISMATCH`):** Gemeinsames Umbiegen von Store-Schlüssel und äußerer `bandId` bei unverändertem `proposedProfile` und Freigabehash wird vor jeder Ausgabeänderung strikt abgelehnt.
+  12. **Korrekturlauf – Ausgabepfad-Schutz & Rollback:** Identische/überlappende Pfade (inkl. Ausgabeordner enthält Eingabeordner), Verknüpfungen (NTFS-Junction/Symlink), Forschungsdaten, nicht-leere fremde Verzeichnisse und geschützte Projektbestände werden abgelehnt; ein simulierter Fehler beim Ersetzen stellt den bisherigen gültigen Stand wieder her (ausschließlich in isolierten Temp-Verzeichnissen getestet).
+- [x] **Kotlin-Unit-Tests (`Phase09CAutoResearchAndDynamicSpotifyTest.kt`, 5 Tests):**
+  1. Beweis, dass `band_sabaton` NICHT in `SpotifyHelper.VERIFIED_ARTIST_MAP` steht und dennoch über das signierte Paket `#8` den Direktlink `https://open.spotify.com/artist/3o2dn2O0FCVsWDFSh8qxgG` auflöst (während `band_blind_guardian` ohne `spotifyId` den mobilen Suchfallback `https://open.spotify.com/search/results/Blind%20Guardian` inkl. `spotify:search:Blind%20Guardian` nutzt).
+  2. Unvertrauenswürdige Aufrufe, fehlende/gefälschte `spotifyVerification`, falsche `bandId`/`spotifyUrl`/`approvalSha256` und Kollisionen mit bekannten Bands fallen jederzeit sicher auf die Spotify-Suche zurück.
+  3. `FestivalDataPackageValidator` lehnt manipulierte `spotifyVerification` oder fehlende `id_registry.json`-Synchronisierung ab.
+  4. Streng monotone Ed25519-Verifikation `#7 → #8` und `#3 → #8`, Neustart-Persistenz im `LocalPackageStore`, Downgrade- (`#8 → #7`) und Manipulationsablehnung.
+  5. Kein Leak von `band_sabaton` in `main/assets` oder `archiveTest/assets`; alle historischen Pakete `#1`–`#7` bleiben unverändert valide.
+- [x] **Android-Instrumentierungstests (`Phase09CDynamicSpotifyAndroidTest.kt` auf `emulator-5554`, API 37):** End-to-End On-Device-Aktivierung eines Ed25519-signierten Updates mit neuer Band (`band_sabaton`, nicht fest verdrahtet), Neustart-Persistenz, dynamisch verifizierter Spotify-Direktlink sowie Downgrade- und Manipulationsablehnung.
+- [x] **Manuelle Abnahme (Phase 09C, erfolgreich abgeschlossen auf Pixel 10 / Android API 37):**
+  - Übernahme des signierten Datenpakets `#7` auf `#8` in `RHZ Archiv-Test`.
+  - Automatisch recherchiertes und freigegebenes `Sabaton`-Bandprofil vollständig sichtbar.
+  - Dynamisch ergänzter und verifizierter Spotify-Direktlink für `Sabaton` öffnet die richtige Spotify-Künstlerseite über **Running Order**, **Bandprofil** und **Favoriten**.
+  - Bestehender Spotify-Direktlink für `Rauhbein` funktioniert weiterhin.
+  - Korrigierter Spotify-Such-Fallback für `Blind Guardian` funktioniert über alle drei Einstiegspunkte (Running Order, Bandprofil, Favoriten).
+  - Spotify-Such-Fallback für `Third Class Party` funktioniert auch in der normalen App mit korrekt vorbelegtem Suchfeld; kein ungewollter Redirect auf eine leere Spotify-Suchseite (`/search/recent`).
+  - Paket `#8` bleibt nach App- und Emulator-Neustart erhalten; ältere Datenpakete werden weiterhin abgelehnt.
+  - Archiv-Favoriten, Jahresdesign und 15-Minuten-Erinnerung bleiben vollständig erhalten.
+  - Die normale App enthält ausschließlich `2026` und `2027` sowie keinen `Sabaton`-Testauftritt.
+  - Alle **12 Python-Tests** der automatischen Bandrecherche wurden zusätzlich unabhängig erfolgreich ausgeführt.
+  - **Dokumentierte Einschränkung:** Sämtliche Spotify-Prüfungen der Phase-09C-Abnahme erfolgten über **Chrome ohne installierte native Spotify-App**. Der native App-Deep-Link (`spotify:search:<query>`) bzw. das Verhalten mit installierter Spotify-App bleibt als ergänzende Geräteprüfung auf einem Gerät mit Spotify-App vorgemerkt.
+
 ---
 
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Python-Script-Tests:** `python -m unittest discover -s scripts/tests -p "test_*.py" -v`
 - **Automatisierte Kotlin-Unit-Tests:** `./gradlew :app:testDebugUnitTest --rerun-tasks` (mit vollständiger JUnit-XML-Auswertung und SHA-256-Asset-Prüfsummenvergleich).
-- **Aktueller Teststand (Phase 09B inkl. Korrekturlauf, Rauhbein-Nachlauf & manueller Abnahme / `1.4.0-alpha.11` / `versionCode = 25` – Abgeschlossen):**
-  - **Manuelle Abnahme:** Erfolgreich durch den Nutzer abgeschlossen (beide Apps auf `emulator-5554`, inkl. Paket `#7`, Rauhbein, Coppelius, 2025-Ausblendung sowie Favoriten-/Einstellungserhalt).
-  - **Python-Script-Tests (`scripts/tests/`):** **32 passed, 0 failed** + Python-3.12-AST-Prüfung + Schema-Validierung von `main/assets` und `archiveTest/assets` (0 Fehler) + `--verify-only`-Prüfung von `v7_band_profiles_rauhbein`.
-  - **Kotlin-Unit-Tests (`testDebugUnitTest --rerun-tasks`):** **580 passed, 2 skipped, 0 failed** (582 gesamt; inkl. `Phase09BBandResearchAndSpotifyTest.kt`, 7 Tests).
+- **Aktueller Abnahmestand (Phase 09C inkl. Korrekturlauf & manueller Abnahme / `1.4.0-alpha.12` / `versionCode = 26` – Abgeschlossen):**
+  - **Python-Script-Tests (`scripts/tests/`):** **44 passed, 0 failed** (inkl. 12 Phase-09C-Tests + Korrekturlauf-Regressionen, Python-3.12-AST-Audit & Ed25519-Verifikation von `v8_new_band_spotify`).
+  - **Live-Test der Phase-09C-Pipeline:** Realer Live-Abruf für `Sabaton` gegen MusicBrainz, Wikidata (`Q740159`), `https://www.sabaton.net/` und Spotify-oEmbed (`3o2dn2O0FCVsWDFSh8qxgG`) inkl. Cache-Nachweis (3 Cache-Hits beim Zweitlauf), `edit` → `approve` → `apply` → Ed25519-Signierung von `#8`.
+  - **Kotlin-Unit-Tests (`testDebugUnitTest --rerun-tasks`):** **585 passed, 2 skipped, 0 failed** (587 gesamt; inkl. `Phase09CAutoResearchAndDynamicSpotifyTest.kt`, 5 Tests).
   - **Gründe für die 2 übersprungenen Tests:**
     1. `FestivalDataPackageValidatorTest#testDirectoryValidation_rejectsSymbolicDirectoryLinks` — `AssumptionViolatedException` (*OS verweigert die Erstellung symbolischer Links* unter Windows ohne Entwicklermodus/Admin-Recht).
     2. `FinalReleaseGateTest#testReleaseGate_symbolicLinksRejection` — `AssumptionViolatedException` (*OS verweigert symbolische Links* unter Windows ohne entsprechende Berechtigung).
-  - **Asset-Prüfsummen & ID-Parität:** Ausschließlich `bands.json` aktualisiert (`main`: `a40b799d...`, `archiveTest`: `1952bffb...`); alle übrigen gebündelten Asset-Dateien (`manifest.json`, `id_registry.json`, `themes.json`, `changelog.json`, `festival_2025/2026/2027.json`) sind byte-identisch zum Ausgangscommit `490fc5ec`; **100 % unveränderte Band-/Event-IDs** (Main: 108 Bands / 146 Events; ArchiveTest: 167 Bands / 245 Events) und **0 Änderungen** an `v1_no_update` bis `v6_band_profiles_editorial`.
-  - **Android-Instrumentierungstests (`connectedDebugAndroidTest` auf `emulator-5554`, API 37):** **24 passed, 0 failed** *(dedizierter API-26-Emulator-Nachweis als verbindlicher offener Beta-Prüfpunkt dokumentiert)*.
-  - **Build-Varianten-Tests:** `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleArchiveTest :app:assembleDebugAndroidTest` — alle 4 Builds erfolgreich; Byte-Audit von `app-debug.apk` und `app-release-unsigned.apk` bestätigt **0 Test-Leaks** (`festival_2025`, `online_test_feed`, `v5_band_profiles`, `v6_band_profiles_editorial`, `v7_band_profiles_rauhbein`, `archiveTest`, private Schlüssel).
-  - **Emulator-Aktualisierung:** Beide Apps (`debug` & `archiveTest`, `1.4.0-alpha.11` / `versionCode = 25`) ausschließlich auf `emulator-5554` per `adb -s emulator-5554 install -r` aktualisiert (keine Deinstallation, keine Datenlöschung).
+  - **Android-Instrumentierungstests (`connectedDebugAndroidTest` im vorherigen Korrekturlauf auf API 37):** **25 passed, 0 failed** (inkl. `Phase09CDynamicSpotifyAndroidTest.kt`; beim Abschluss bewusst **nicht** erneut auf dem manuellen Abnahmegerät `emulator-5554` ausgeführt).
+  - **Build-Varianten-Tests & APK-Audit:** `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleArchiveTest :app:assembleDebugAndroidTest` — alle 4 Builds erfolgreich; Byte-Audit bestätigt **0 Test-Leaks** (`v8_new_band_spotify`, `band_sabaton`, `online_test_feed`, `festival_2025`, private Schlüssel) in `app-debug.apk` und `app-release-unsigned.apk` sowie keine `band_sabaton`-Leaks in `archiveTest/assets/bands.json`.
+  - **Historische Pakete `#1`–`#8` & gebündelte Assets:** Alle 8 signierten Pakete sowie alle 15 gebündelten Assets (`main/assets` & `archiveTest/assets`) bleiben 100 % unverändert.
+  - **Manuelle Abnahme:** Erfolgreich abgeschlossen auf Pixel 10 (Android API 37, `emulator-5554`); Einschränkung: Spotify-Prüfungen über Chrome ohne installierte Spotify-App.
+- **Vorheriger Abnahmestand (Phase 09B / `1.4.0-alpha.11`):** 32 Python-Tests, 580 Unit-Tests passed (2 skipped), 24/24 Android-Tests, manuelle Abnahme bestanden, alle 4 Builds bestanden.
 - **Vorheriger Abnahmestand (Phase 09 / 09A / `1.4.0-alpha.10`):** 32 Python-Tests, 573 Unit-Tests passed (2 skipped), 24/24 Android-Tests, 9/9 manuelle Abnahmetests + realer Emulator-Neustarttest, alle 4 Builds bestanden.
 - **Vorheriger Abnahmestand (Phase 08 / 08A / `1.4.0-alpha.9`):** 32 Python-Tests, 554 Unit-Tests passed (2 skipped), 18/18 Android-Tests, 10/10 manuelle Abnahmetests, alle 4 Builds bestanden.
 - **Vorheriger Abnahmestand (Phase 07 / 07A / `1.4.0-alpha.8`):** 26 Python-Tests, 542 Unit-Tests passed (2 skipped), 16/16 Android-Tests, alle 4 Builds bestanden.
 - **Vorheriger Abnahmestand (Phase 06 / `1.4.0-alpha.7`):** 540 Unit-Tests passed (2 skipped), 16/16 Android-Tests, 29/29 manuelle Abnahmetests bestanden.
 - **Historischer Zwischenstand (Phase 01b.7 Teil C2):** 451 Unit-Tests passed, 0 failed (inkl. 25 geschützter Kerntestdateien).
-- **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten physischen Testgeräten (sowie API-26- und Python-3.12-Freigabeprüfungen) bis zur Beta-Freigabe (Phase 10).
+- **Gerätetests:** Manuelle und skriptgestützte Prüfungen auf echten physischen Testgeräten (sowie API-26-, Python-3.12- und Native-Spotify-App-Freigabeprüfungen) bis zur Beta-Freigabe (Phase 10).
+
+---
+
+## 3. Befund zum Erhalt der Favoriten (Phase 09C – Technische Ursachenanalyse)
+
+Bei der Nachprüfung von Phase 09C wurde festgestellt, dass die normale App (`com.rhz2026bandplaner`) nach dem vorherigen automatisierten Instrumentierungstestlauf keine Favoriten mehr enthielt, den Willkommensdialog erneut anzeigte und die Benachrichtigungsberechtigung zurückgesetzt war, während `RHZ Archiv-Test` (`com.rhz2026bandplaner.archiveTest`) vollständig unberührt blieb.
+
+### Verifizierte Projektkonfiguration & Ursache
+- **Paket-IDs (`app/build.gradle.kts`):** `defaultConfig.applicationId` ist `"com.rhz2026bandplaner"` (direkt genutzt von `debug` und `release`), während der Build-Typ `archiveTest` `applicationIdSuffix = ".archiveTest"` setzt (`com.rhz2026bandplaner.archiveTest`).
+- **Gradle / AGP-Verhalten (`gradle/libs.versions.toml`, `app/build.gradle.kts`, `gradle.properties`):** Das Projekt verwendet AGP `9.5.3` mit der Android Test Engine `1.0.8` / Unified Test Platform (UTP) ohne Überschreibung der Test-Deinstallation. Der Task `:app:connectedDebugAndroidTest` führt Instrumentierungstests standardmäßig gegen **alle** verbundenen Geräte aus (`emulator-5554`), zielt auf `com.rhz2026bandplaner` (plus `com.rhz2026bandplaner.test`) und **deinstalliert die getestete App nach Testabschluss standardmäßig**, wodurch sämtliche App-Daten (`SharedPreferences`, Favoriten, Willkommens-Status und Laufzeitberechtigungen) entfernt werden. `com.rhz2026bandplaner.archiveTest` ist wegen der separaten `applicationId` davon nicht betroffen.
+- **Zeitlicher Nachweis (`app/build/outputs/androidTest-results/connected/debug/TEST-Pixel_10(AVD) - 17.xml`):**
+  - `:app:connectedDebugAndroidTest` endete am `11.12.2026` um `16:14:57` UTC → Deinstallation von `com.rhz2026bandplaner` durch die Android Test Engine `1.0.8`.
+  - Das anschließende `adb install -r` der Debug-APK um `16:15:06` UTC erfolgte dadurch auf eine nicht mehr vorhandene Installation und wurde von Android als neue Erstinstallation gewertet.
+
+### Gegenprüfung & Wiederhergestellter Zustand
+- Die sieben ursprünglichen Favoriten der normalen App wurden manuell wiederhergestellt (**2026:** *Heavysaurus*, *Soulbound*, *Harakiri For The Sky*; **2027:** *Angelus Apatrida*, *Arch Enemy*, *Gutalax*, *Motörizer*).
+- Gegenprobe mit zusätzlich markiertem Testfavoriten (*Third Class Party*): Das Einspielen der prüfsummengleichen Debug-APK mittels `adb install -r` **ohne** vorherigen Instrumentierungstest erhielt sämtliche **8 Favoriten** vollständig. Nach Entfernen des Testfavoriten (*Third Class Party*) und App-Neustart blieben alle **7 ursprünglichen Favoriten** unverändert erhalten.
+- Die Benachrichtigungsberechtigung der normalen App bleibt im aktuellen Zustand (momentan gesperrt) unverändert.
+
+---
+
+## 4. Verbindlicher Testablauf zum Schutz der Benutzerdaten & Trennung der Testumgebungen
+
+Dieser Ablauf gilt dauerhaft und verbindlich für alle zukünftigen Entwicklungsphasen.
+
+### A. Vor jeder Installation, jedem Datenupdate und jedem Gerätetest
+- [ ] Vorhandene Favoriten getrennt nach App-Variante (`RHZ Planer 2026` vs. `RHZ Archiv-Test`) und Festivaljahr (`2025`, `2026`, `2027`, …) erfassen.
+- [ ] Aktuelle Einstellungen vollständig dokumentieren.
+- [ ] Aktives Jahresdesign bzw. Theme-Einstellung erfassen.
+- [ ] Erinnerungszeiten (Vorlaufzeit) und Benachrichtigungsstatus erfassen.
+- [ ] Einstellung der Autogrammstunden erfassen.
+- [ ] Aktiven Datenpaketstand (`packageSequence` / Datenversion) dokumentieren.
+- [ ] Gezielt zusätzliche, zuvor unmarkierte Testfavoriten setzen.
+- [ ] Namen sowie App-/Jahreszuordnung der gesetzten Testfavoriten dokumentieren.
+
+### B. Nach jeder Installation und jedem Datenupdate
+- [ ] Vorhandene und zusätzlich gesetzte Favoriten vollständig mit dem Ausgangsstand vergleichen.
+- [ ] Einstellungen und Design mit dem Ausgangsstand vergleichen.
+- [ ] Datenpaketstand kontrollieren.
+- [ ] App vollständig schließen und erneut starten.
+- [ ] Datenerhalt nach Neustart erneut überprüfen.
+- [ ] Ausschließlich die selbst hinzugefügten Testfavoriten wieder entfernen.
+- [ ] Abschließenden Zustand dokumentieren.
+
+### C. Verbindliche Trennung der Testumgebungen
+- **Dauerhaftes manuelles Abnahmegerät:** Der Pixel-10-Emulator `emulator-5554` ist ausschließlich das dauerhafte manuelle Abnahmegerät.
+- **Keine destruktiven Instrumentierungstests auf `emulator-5554`:** Automatisierte Instrumentierungstests (`connectedDebugAndroidTest` o. Ä.), die Apps deinstallieren oder deren Daten zurücksetzen können, dürfen auf `emulator-5554` künftig **nicht** mehr ausgeführt werden.
+- **Separater, isolierter Testemulator:** Für automatisierte Android-Instrumentierungstests ist künftig ein eigener, isolierter Testemulator zu verwenden.
+- **Schutz gegen versehentliche Mehrfach-Ausführung in Gradle:** Vor jedem Gradle-Gerätetest ist verbindlich sicherzustellen, dass Gradle nicht alle verbundenen Geräte anspricht (z. B. durch explizites Setzen von `ANDROID_SERIAL=<serial-des-testemulators>` und/oder Trennen bzw. Nicht-Verbinden des Abnahmegeräts `emulator-5554`).
+- **Eingriffsverbot auf dem Abnahmegerät:** Keine Deinstallation (`adb uninstall`), kein `pm clear`, kein Zurücksetzen des Emulators und keine eigenmächtigen Änderungen an Android-Berechtigungen auf dem Abnahmegerät.

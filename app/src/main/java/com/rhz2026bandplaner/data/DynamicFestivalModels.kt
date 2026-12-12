@@ -37,6 +37,45 @@ data class DataSourceRef(
     val license: LicenseInfo? = null,
 )
 
+data class SpotifyVerification(
+    val status: String,
+    val verifiedBandId: String,
+    val verifiedSpotifyId: String,
+    val verifiedAt: String,
+    val approvalSha256: String,
+    val sourceUrl: String? = null,
+) {
+    fun isValidFor(
+        bandId: String,
+        spotifyId: String?,
+        spotifyUrl: String? = null,
+    ): Boolean {
+        val cleanBandId = bandId.trim()
+        val cleanSpId = spotifyId?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        if (cleanBandId.isEmpty()) return false
+        if (status != STATUS_VERIFIED) return false
+        if (verifiedBandId != cleanBandId) return false
+        if (verifiedSpotifyId != cleanSpId) return false
+        if (!SPOTIFY_ARTIST_ID_REGEX.matches(cleanSpId)) return false
+        if (!SHA256_HEX_REGEX.matches(approvalSha256)) return false
+        if (!ISO_UTC_TIMESTAMP_REGEX.matches(verifiedAt)) return false
+        val expectedUrl = "https://open.spotify.com/artist/$cleanSpId"
+        val cleanSpUrl = spotifyUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanSpUrl != null && cleanSpUrl != expectedUrl) return false
+        val cleanSourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanSourceUrl != null && !MediaValidator.isSecureUrl(cleanSourceUrl)) return false
+        return true
+    }
+
+    companion object {
+        const val STATUS_VERIFIED: String = "VERIFIED"
+        val SPOTIFY_ARTIST_ID_REGEX: Regex = Regex("^[A-Za-z0-9]{22}$")
+        val SHA256_HEX_REGEX: Regex = Regex("^[a-fA-F0-9]{64}$")
+        val ISO_UTC_TIMESTAMP_REGEX: Regex =
+            Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$")
+    }
+}
+
 data class Band(
     val bandId: String,
     val name: String,
@@ -50,6 +89,7 @@ data class Band(
     val trivia: String? = null,
     val spotifyUrl: String? = null,
     val spotifyId: String? = null,
+    val spotifyVerification: SpotifyVerification? = null,
     val musicBrainzId: String? = null,
     val wikidataId: String? = null,
     val logoUrl: String? = null,

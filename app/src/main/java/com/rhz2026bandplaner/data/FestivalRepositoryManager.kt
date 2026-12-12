@@ -146,6 +146,8 @@ object FestivalRepositoryManager {
                         trivia = band.trivia ?: "",
                         spotifyUrl = band.spotifyUrl ?: "",
                         spotifyId = band.spotifyId ?: "",
+                        spotifyVerification = band.spotifyVerification,
+                        isFromTrustedPackage = true,
                         logoUrl = band.logoUrl ?: "",
                         images = band.images,
                         bandId = band.bandId,

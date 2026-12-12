@@ -1,0 +1,96 @@
+name: ROCKHARZ Band Research (Manueller Dry-Run)
+
+# Hinweis (Phase 09C):
+# - Ausschließlich manuell über 'workflow_dispatch' auslösbar (kein neuer Cron-Zeitplan).
+# - Verändert niemals gebündelte App-Assets, veröffentlicht niemals automatisch und
+#   erfordert keine kostenpflichtigen KI-APIs oder Secrets.
+# - Alle GitHub Actions sind auf verifizierte Commit-SHAs gepinnt; 'persist-credentials'
+#   ist explizit deaktiviert.
+
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Optionales Festivaljahr für den Datenchecker (leer = dynamisch)"
+        required: false
+        default: ""
+        type: string
+      band_names:
+        description: "Optionale explizite Bandnamen (kommagetrennt, sonst neu erkannte Bands aus Datenchecker)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rockharz-band-research
+  cancel-in-progress: false
+
+jobs:
+  research-new-bands:
+    name: Neue Bands recherchieren (Prüfbericht & Vorschläge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Repository auschecken (flach, ohne gespeicherte Zugangsdaten)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Python 3.12 bereitstellen (reine Standardbibliothek, kein pip install)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Automatisierte Python-Tests ausführen
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py" -v
+
+      - name: Datenchecker und automatische Bandrecherche ausführen (Dry-Run)
+        env:
+          INPUT_YEAR: ${{ inputs.year }}
+          INPUT_BAND_NAMES: ${{ inputs.band_names }}
+        run: |
+          if [ -n "$INPUT_BAND_NAMES" ]; then
+            python3 - <<'PY'
+          import os, subprocess, sys
+          raw = os.environ.get("INPUT_BAND_NAMES", "")
+          names = [n.strip() for n in raw.split(",") if n.strip()]
+          cmd = [
+              sys.executable,
+              "scripts/research_new_bands.py",
+              "--research-dir", "build/rockharz-checker/band_research",
+              "research",
+              "--baseline-dir", "app/src/main/assets",
+              "--curated-research-dir", "docs/band_research",
+          ]
+          for name in names:
+              cmd.extend(["--band-name", name])
+          raise SystemExit(subprocess.call(cmd))
+          PY
+          else
+            ARGS="--baseline-dir app/src/main/assets --schema-dir app/src/main/resources/schema --output-dir build/rockharz-checker --dry-run --research-new-bands"
+            if [ -n "$INPUT_YEAR" ]; then
+              case "$INPUT_YEAR" in
+                20[2-9][0-9]) ARGS="$ARGS --year $INPUT_YEAR" ;;
+                *) echo "Ungültiges Jahr: $INPUT_YEAR" >&2; exit 2 ;;
+              esac
+            fi
+            python3 scripts/check_rockharz_data.py $ARGS
+          fi
+
+      - name: Recherchebericht in GitHub Step Summary ausgeben
+        if: always() && hashFiles('build/rockharz-checker/band_research/band_research_report.md') != ''
+        run: cat build/rockharz-checker/band_research/band_research_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prüfbericht und Recherchevorschläge als Artefakt sichern
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rockharz-band-research-${{ github.run_id }}
+          path: build/rockharz-checker/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,6 +1,6 @@
-# Datenarchitektur: Datenmodelle, Stabile IDs, Theme-, Medien-, Datenchecker-, Online-Update- & Dynamische Alarm-Architektur (Stand Phase 09 / 1.4.0-alpha.10)
+# Datenarchitektur: Datenmodelle, Stabile IDs, Theme-, Medien-, Datenchecker-, Online-Update-, Dynamische Alarm- & Bandrecherche-Architektur (Stand Phase 09C / 1.4.0-alpha.12)
 
-Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Medienisolierung sowie das Migrationskonzept für Favoriten.
+Dieses Dokument beschreibt die implementierten Kotlin-Datenmodelle, die verbindliche ID-Strategie, die persistente Alarm-ID-Registratur, den gehärteten Datenvalidator, den festen Identitätsbestand (`Legacy2026IdentitySeed`), den Datenpaket-Validator (`FestivalDataPackageValidator`), die Medienisolierung, das Migrationskonzept für Favoriten sowie die automatische Bandrecherche und dynamische Spotify-Verlinkung.
 
 ---
 
@@ -23,6 +23,7 @@ data class Band(
     val trivia: String?,                   // Wissenswertes
     val spotifyUrl: String?,               // Link zum Profil
     val spotifyId: String?,                // Spotify Artist ID
+    val spotifyVerification: SpotifyVerification? = null, // Phase 09C: Signierte dynamische Spotify-Freigabe
     val musicBrainzId: String?,            // External ID
     val wikidataId: String?,               // External ID
     val logoUrl: String?,
@@ -189,11 +190,23 @@ data class FestivalYearData(
 - **Produktive Online-Aktivierung & offene Punkte für die Produktivfreigabe:**
   - `OnlineUpdateEnvironment.isOnlineActivationAllowed` bleibt in `debug` und `release` bis zum Abschluss der manuellen Abnahme, der Kompatibilitätsprüfungen (Python `3.12` und Android API `26`), der Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, des Merges auf `master` mit GitHub-Pages-Aktivierung sowie der physischen Gerätetests (Phase 10) auf `false` gesperrt.
 
+## 10. Automatische Bandrecherche, inhaltsgebundene Freigabe & dynamische Spotify-Verlinkung (Stand Phase 09C / 1.4.0-alpha.12)
+
+- **Dauerhafte Recherche- & Freigabe-Pipeline (`scripts/rockharz_checker/band_research.py`, `scripts/research_new_bands.py`, `scripts/check_rockharz_data.py`, `.github/workflows/rockharz-band-research.yml`):**
+  - Reine Python-3.12-Standardbibliothek ohne kostenpflichtige KI-APIs; recherchiert neu erkannte Bands gegen MusicBrainz, Wikidata, offizielle Band-Webseiten und Spotify-oEmbed mit HTTPS-/Host-/Größen-/Retry-/Rate-Limit-Schutz sowie persistentem Cache (`research_cache.json`).
+  - Schützt kuratierte Phase-09B-Profile (`CuratedProfileGuard`) und stabile `bandId`s, markiert Homonyme (`AMBIGUOUS`), fehlende Belege, Jahreskonflikte (`YEAR_CONFLICT`) und Solokünstler-Geburtsjahre (`SOLO_ARTIST_NO_BIRTH_YEAR`) transparent als `MANUAL_REVIEW_REQUIRED` ohne automatischen Spotify-Link und erfindet keine Fakten oder Trivia.
+  - Jede redaktionelle Freigabe (`approve`) ist über `approvedContentSha256` und `approvedBandId` kryptografisch an Store-Schlüssel, äußere `bandId`, `proposedProfile.bandId`, Bandnamen und Profilinhalt gebunden; spätere Änderungen oder Identitäts-Umbiegungen (`APPROVAL_INVALIDATED` / `IDENTITY_MISMATCH`) werden vor jeder Ausgabeänderung abgelehnt.
+  - `apply_approved_proposals` erhält bereits angewendete (`APPLIED`) Vorschläge bei wiederholten Läufen idempotent, blockiert überlappende Ein-/Ausgabeverzeichnisse, Verknüpfungen (Symlinks/Junctions), fremde nicht-leere Ordner sowie Projektbestände und ersetzt das Ausgabeverzeichnis transaktional mit automatischem Rollback bei Fehlern.
+- **Dynamische Spotify-Vertrauenskette (`bands.schema.json`, `SpotifyVerification`, `FestivalDataPackageValidator.kt`, `validator.py`, `FestivalRepositoryManager.kt`, `SpotifyHelper.kt`, `FestivalComponents.kt`):**
+  - Optionales `spotifyVerification`-Objekt (`status = "VERIFIED"`, `verifiedBandId`, `verifiedSpotifyId`, `verifiedAt`, `approvalSha256`, `sourceUrl`) wird in Python und Android streng gegen `bandId`, `spotifyId`, `spotifyUrl` (`https://open.spotify.com/artist/<22-Zeichen-ID>`) sowie die identische Zuordnung in `id_registry.json` validiert.
+  - Ab App-Version `1.4.0-alpha.12` (`versionCode = 26`) öffnen neue Bands aus aktivierten, Ed25519-signierten Datenpaketen (`isFromTrustedPackage = true`) direkt ihr verifiziertes Spotify-Profil ohne festen Eintrag in `SpotifyHelper.VERIFIED_ARTIST_MAP`. Bestehende 164 Links, 3 Fallbacks und Pakete `#1`–`#7` bleiben zu 100 % abwärtskompatibel; unverifizierte oder widersprüchliche Angaben fallen jederzeit sicher auf die Spotify-Suche zurück.
+  - **Robuster Spotify-Suchfallback:** Unverifizierte Bands versuchen auf Android zunächst den nativen Deep-Link `spotify:search:<query>` und fallen ohne installierte Spotify-App im mobilen Browser auf `https://open.spotify.com/search/results/<query>` zurück (verhindert Spotifys Mobile-Web-Redirect von `/search/<query>` auf `/search/recent`).
+  - Detaildokumentation siehe `docs/BAND_RECHERCHE_AUTOMATIK.md`.
+
 Folgende offene Punkte und Beta-Freigabeprüfungen bleiben für Phase 10 und die spätere Produktivfreigabe dokumentiert:
-1. **Manuelle Abnahme Phase 09** in `RHZ Archiv-Test` (inkl. isoliertem Alarm-Testlabor `ArchiveTestAlarmLab`).
-2. **Offene Kompatibilitätsprüfungen für Beta-Freigabe:** Reale Ausführung der Python-Testsuite unter **Python 3.12** (lokal nur Python `3.15.2` vorhanden; 32/32 Tests + AST-Audit bestanden) sowie Ed25519-Verifikation, lokale Paketaktivierung und Alarmplanung auf einem **Android-API-26-Emulator/-Gerät** (lokal nur API-37-AVD vorhanden; 21/21 Tests bestanden).
-3. **Produktive Signierschlüssel und Veröffentlichungspipeline:** Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, Einbindung der öffentlichen Produktivschlüssel, Merge auf `master`, Aktivierung der GitHub-Actions-Workflows und von GitHub Pages sowie anschließende Freischaltung von `isOnlineActivationAllowed`.
-4. **Vollständige Bandrecherche und Spotify-Verifizierung:** Ergänzung noch ausstehender Banddetails, laufende Pflege der 2027er Running Order sowie Verifizierung offener Spotify-Künstler-IDs (bis dahin sicherer Such-Fallback über `SpotifyHelper`).
-5. **Echte Bandbilder und Medienrechte:** Einbindung rechtlich freigegebener Bandbilder (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
-6. **Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit:** Formales Audit von `com.networknt:json-schema-validator`, Jackson und `org.bouncycastle:bcprov-jdk18on`.
-7. **Physische Gerätetests und Beta (Phase 10):** Abschließende Laufzeit-, Boot-, Doze- und Regressionstests auf echten physischen Geräten, spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`) sowie Beta-Release `1.4.0-beta.1`.
+1. **Offene Kompatibilitätsprüfungen für Beta-Freigabe:** Reale Ausführung der Python-Testsuite unter **Python 3.12** (lokal nur Python `3.15.2` vorhanden; **44/44 Tests** + AST-Audit bestanden) sowie Ed25519-Verifikation, lokale Paketaktivierung, Alarmplanung und dynamische Spotify-Auflösung auf einem separaten **Android-API-26-Testemulator/-Gerät** (lokal nur API-37-AVD vorhanden; **25/25 Tests** bestanden; Trennung vom manuellen Abnahmegerät `emulator-5554` gemäß `docs/TESTPLAN.md`).
+2. **Produktive Signierschlüssel und Veröffentlichungspipeline:** Erzeugung produktiver Ed25519-Schlüssel außerhalb des Repositories, Einbindung der öffentlichen Produktivschlüssel, Merge der vorbereiteten Workflows auf `master` (unter Erhalt des bereits auf `master` aktiven `.github/workflows/keepalive.yml`, Commits `76ae3bf` & `db9f600`), Aktivierung von GitHub Pages sowie anschließende Freischaltung von `isOnlineActivationAllowed`.
+3. **Echte Bandbilder und Medienrechte:** Separate Umsetzung auf Basis von `docs/BILDRECHERCHE_VORBEREITUNG.md` (`isApproved = true`) und End-to-End-Prüfung mit `MediaValidator` und `ImageCacheManager`.
+4. **Spätere UI-Überarbeitung, interaktives App-Tutorial & Datenschutzerklärung:** Vorgemerkte Folgeaufgaben gemäß `docs/ENTWICKLUNGSFAHRPLAN.md` nach Abstimmung mit dem Nutzer.
+5. **Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit:** Formales Audit von `com.networknt:json-schema-validator`, Jackson und `org.bouncycastle:bcprov-jdk18on`.
+6. **Physische Gerätetests und Beta (Phase 10):** Abschließende Laufzeit-, Boot-, Doze-, Native-Spotify-App- (in Phase 09C erfolgten die Spotify-Prüfungen über Chrome ohne installierte Spotify-App) und Regressionstests auf echten physischen Geräten, spätere Bereinigung alter Paritäts-Textberichte (`app/docs/*parity*report*.txt`) sowie Beta-Release `1.4.0-beta.1`.

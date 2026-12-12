@@ -99,6 +99,18 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=True,
         help="Dry-Run & Kandidatenerzeugung ohne Veröffentlichung (in Phase 07 immer aktiv).",
     )
+    parser.add_argument(
+        "--research-new-bands",
+        action="store_true",
+        default=False,
+        help="Startet bei neu erkannten Bands zusätzlich die automatische Bandrecherche (Phase 09C, fehlerisoliert).",
+    )
+    parser.add_argument(
+        "--research-dir",
+        type=Path,
+        default=None,
+        help="Optionaler Ausgabeordner für Bandrecherche-Vorschläge und Prüfbericht.",
+    )
     return parser
 
 
@@ -123,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         config=config,
         now_iso=args.now,
         published_baseline_dir=args.published_baseline_dir,
+        research_new_bands=args.research_new_bands,
+        research_dir=args.research_dir,
     )
 
     print("=== ROCKHARZ Datenchecker Ergebnis ===")
@@ -145,6 +159,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Statusdatei:  {result.status_path}")
     if result.candidate_dir:
         print(f"Kandidat:     {result.candidate_dir}")
+    if result.research_report_path:
+        print(f"Bandrecherche:{result.research_report_path}")
+    if result.research_warning:
+        print(f"Warnung:      {result.research_warning}", file=sys.stderr)
     if result.status.last_error:
         print(f"Fehler:       {result.status.last_error}", file=sys.stderr)
 

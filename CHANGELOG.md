@@ -4,6 +4,32 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.12] - 12.12.2026 (Phase 09C: Automatische Recherche neuer Bands & Dynamische Spotify-Links per Datenupdate – Abgeschlossen)
+
+### 🤖 Phase 09C – Automatische Bandrecherche und dynamische Spotify-Verlinkung (`versionCode = 26`)
+
+1. **Dauerhafter Recherche- & Freigabeablauf im Repository (`scripts/rockharz_checker/band_research.py`, `scripts/research_new_bands.py`, `scripts/check_rockharz_data.py`, `.github/workflows/rockharz-band-research.yml`, `docs/BAND_RECHERCHE_AUTOMATIK.md`):**
+   - Reine Python-3.12-Standardbibliothek ohne kostenpflichtige KI-APIs; ermittelt Bandmetadaten aus MusicBrainz, Wikidata, offiziellen Band-Webseiten und Spotify-oEmbed inkl. HTTPS-/Host-/Größen-/Retry-/Rate-Limit-Schutz sowie persistentem Cache (`research_cache.json`).
+   - Sichere Identitäts- und Qualitätsregeln: Homonym-Disambiguierung (`AMBIGUOUS` → `MANUAL_REVIEW_REQUIRED` ohne Spotify-Link), Solokünstler-Geburtsjahrschutz (`SOLO_ARTIST_NO_BIRTH_YEAR`), Gründungsjahr-Konflikterkennung (`YEAR_CONFLICT`), strikter Bestandsschutz für kuratierte Phase-09B-Profile (`CuratedProfileGuard`) und stabile `bandId`s, keine erfundenen Fakten/Trivia.
+   - Menschenlesbarer Prüfbericht (`band_research_report.md`) und maschinenlesbare Vorschlagsdatei (`band_research_proposals.json`) mit inhalts- und identitätsgebundener Freigabe (`approvedContentSha256` + `approvedBandId`), automatischer Entwertung (`APPROVAL_INVALIDATED` / `IDENTITY_MISMATCH`), idempotenter Mehrfachanwendung (`APPLIED`-Erhalt), Ausgabepfad-/Verknüpfungs-/Bestandsschutz und transaktionalem Rollback bei Ersetzungsfehlern.
+   - Fehlerisolierter optionaler `--research-new-bands`-Flag im Datenchecker sowie rein manueller GitHub-Workflow (`workflow_dispatch`, ohne neuen Cron-Zeitplan, ohne automatische Veröffentlichung).
+
+2. **Dynamische verifizierte Spotify-Links & robuster Suchfallback (`bands.schema.json`, `DynamicFestivalModels.kt`, `JsonDataParserValidator.kt`, `FestivalDataPackageValidator.kt`, `validator.py`, `FestivalModels.kt`, `FestivalRepositoryManager.kt`, `SpotifyHelper.kt`, `FestivalComponents.kt`):**
+   - Optionales `spotifyVerification`-Objekt mit strenger Validierung in Python & Android gegen `bandId`, `spotifyId`, `spotifyUrl`, `approvalSha256`, `verifiedAt` und `id_registry.json`.
+   - Ab Mindest-App-Version `1.4.0-alpha.12` (`versionCode = 26`) öffnen neue Bands aus aktivierten, signierten Datenpaketen direkt ihr verifiziertes Spotify-Profil ohne Eintrag in `SpotifyHelper.VERIFIED_ARTIST_MAP`.
+   - 100 % Abwärtskompatibilität für bestehende 164 verifizierte Links, 3 Such-Fallbacks und historische Pakete `#1`–`#7`; unverifizierte Bands nutzen auf Android bevorzugt den nativen Spotify-App-Deep-Link (`spotify:search:<query>`) und fallen im mobilen Browser auf `https://open.spotify.com/search/results/<query>` zurück (verhindert Spotifys clientseitige Weiterleitung von `/search/<query>` auf `/search/recent` mit leerem Suchfeld).
+
+3. **Neues signiertes Archiv-Test-Paket `#8` (`v8_new_band_spotify`, `OnlineUpdateEnvironment.kt`):**
+   - Monoton über `#7` (`packageSequence = 8`, `rhz-2027 dataVersion = 8`, Testschlüssel `rhz-archivetest-ed25519-v7`) mit über den realen Phase-09C-Ablauf recherchierter & freigegebener Band `Sabaton` (`band_sabaton`, nicht in `SpotifyHelper.VERIFIED_ARTIST_MAP`) und verifiziertem Direktlink (`https://open.spotify.com/artist/3o2dn2O0FCVsWDFSh8qxgG`).
+   - Pakete `#1`–`#7` und alle 15 gebündelten Assets unverändert; 0 Test-Leaks in `debug`/`release`.
+
+4. **Abnahme, Verifikation & Benutzerdatenschutz (`docs/TESTPLAN.md`):**
+   - **Manuelle Abnahme (Pixel 10 / Android API 37):** Vollständig bestanden (`#7 → #8`, `Sabaton`-Profil & dynamischer Spotify-Direktlink über Running Order/Bandprofil/Favoriten, `Rauhbein`-Direktlink, korrigierter Spotify-Such-Fallback für `Blind Guardian` über alle 3 Einstiegspunkte & `Third Class Party` auch in der normalen App ohne `/search/recent`-Redirect, Neustart-Persistenz nach App- und Emulator-Neustart, Downgrade-Ablehnung, Erhalt von Archiv-Favoriten/Jahresdesign/15-Min.-Erinnerung, strikte Isolation der normalen App, 12 unabhängige Python-Tests; *Einschränkung:* Spotify-Prüfungen erfolgten über Chrome ohne installierte Spotify-App).
+   - **Automatisierte Tests & Builds:** **44/44 Python-Tests** (inkl. 12 Phase-09C-Tests + Korrekturlauf-Regressionen & Python-3.12-AST-Audit), **585 passed Kotlin-Unit-Tests** (2 bekannte Windows-Symlink-Skips, 0 failed), **25/25 Android-Instrumentierungstests** (aus letztem Korrekturlauf auf API 37), alle **4 APK-Builds** mit **0 Leaks**.
+   - **Favoritenerhalt & Testumgebungstrennung:** Forensische Ursachenklärung (Android Test Engine `1.0.8` / AGP `9.5.3` deinstalliert `com.rhz2026bandplaner` standardmäßig nach `:app:connectedDebugAndroidTest`) sowie verbindlicher zukünftiger Benutzerdaten-Testablauf und strikte Trennung zwischen manuellem Abnahmegerät (`emulator-5554`) und separatem Testemulator dauerhaft in `docs/TESTPLAN.md` verankert.
+
+---
+
 ## [1.4.0-alpha.11] - 11.12.2026 (Phase 09B: Vollständige Bandrecherche, Spotify-Verifizierung & Bildrecherche-Vorbereitung)
 
 ### 🎸 Phase 09B – Vollständige Bandrecherche und Spotify-Verifizierung (`versionCode = 25`)

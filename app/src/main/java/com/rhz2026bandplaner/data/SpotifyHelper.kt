@@ -4,7 +4,8 @@ import java.net.URLEncoder
 
 data class SpotifyLinkResult(
     val url: String,
-    val isVerified: Boolean
+    val isVerified: Boolean,
+    val appFallbackUri: String? = null,
 )
 
 object SpotifyHelper {
@@ -510,18 +511,50 @@ object SpotifyHelper {
         "28pvPjZ2n9xUBEHnMgupmh" to setOf("band_warmen", "warmen"),
     )
 
-    fun resolveSpotifyLink(bandId: String, bandName: String, spotifyId: String? = null): SpotifyLinkResult {
+    fun resolveSpotifyLink(
+        bandId: String,
+        bandName: String,
+        spotifyId: String? = null,
+        spotifyUrl: String? = null,
+        packageVerification: SpotifyVerification? = null,
+        isFromTrustedPackage: Boolean = false,
+    ): SpotifyLinkResult {
         val cleanBandId = bandId.trim()
         val cleanName = bandName.removeSuffix(" (Signing)").trim()
         val cleanSpId = spotifyId?.trim()?.takeIf { it.isNotEmpty() }
+        val cleanSpUrl = spotifyUrl?.trim()?.takeIf { it.isNotEmpty() }
 
         if (cleanBandId.isNotEmpty()) {
             val expectedSpId = VERIFIED_ARTIST_MAP[cleanBandId]
-            if (expectedSpId != null && (cleanSpId == null || cleanSpId == expectedSpId)) {
-                return SpotifyLinkResult(
-                    url = "https://open.spotify.com/artist/$expectedSpId",
-                    isVerified = true
-                )
+            if (expectedSpId != null) {
+                // Bestandsschutz für die 164 verifizierten Basis-Künstler (inkl. Pakete #1–#7).
+                // Widersprüchliche spotifyId-Angaben fallen sicher auf die Suche zurück.
+                if (cleanSpId == null || cleanSpId == expectedSpId) {
+                    return SpotifyLinkResult(
+                        url = "https://open.spotify.com/artist/$expectedSpId",
+                        isVerified = true
+                    )
+                }
+            } else if (isFromTrustedPackage && packageVerification != null && cleanSpId != null) {
+                // Dynamische Vertrauenskette (Phase 09C):
+                // Nur verifizierte, eindeutig an bandId + spotifyId gebundene Zuordnungen aus einem
+                // aktivierten, geprüften und signierten/gebündelten Datenpaket werden direkt verlinkt.
+                val collidingIdentifiers = VERIFIED_IDENTIFIERS[cleanSpId]
+                val collidesWithOtherKnownBand = collidingIdentifiers != null &&
+                    !collidingIdentifiers.contains(cleanBandId.lowercase())
+
+                if (!collidesWithOtherKnownBand &&
+                    packageVerification.isValidFor(
+                        bandId = cleanBandId,
+                        spotifyId = cleanSpId,
+                        spotifyUrl = cleanSpUrl,
+                    )
+                ) {
+                    return SpotifyLinkResult(
+                        url = "https://open.spotify.com/artist/$cleanSpId",
+                        isVerified = true
+                    )
+                }
             }
         } else if (cleanSpId != null && isVerifiedArtistCombination(cleanName, cleanSpId)) {
             // Nur wenn keine stabile bandId vorliegt, darf eine exakt verifizierte Name+Spotify-ID-Kombination greifen.
@@ -537,9 +570,25 @@ object SpotifyHelper {
             cleanName.replace(" ", "%20")
         }
 
+        // Spotify Mobile Web leitet /search/<query> im Browser (ohne Spotify-App) clientseitig
+        // auf /search/recent mit leerem Suchfeld um. /search/results/<query> lädt Suchfeld und
+        // Treffer im mobilen Browser zuverlässig vor; bei installierter Spotify-App kann zudem
+        // spotify:search:<query> direkt genutzt werden.
+        val webSearchUrl = if (encodedQuery.isNotEmpty()) {
+            "https://open.spotify.com/search/results/$encodedQuery"
+        } else {
+            "https://open.spotify.com/search"
+        }
+        val appSearchUri = if (encodedQuery.isNotEmpty()) {
+            "spotify:search:$encodedQuery"
+        } else {
+            null
+        }
+
         return SpotifyLinkResult(
-            url = "https://open.spotify.com/search/$encodedQuery",
-            isVerified = false
+            url = webSearchUrl,
+            isVerified = false,
+            appFallbackUri = appSearchUri,
         )
     }
 
@@ -556,7 +605,21 @@ object SpotifyHelper {
         return validIdentifiers.contains(cleanIdentifier)
     }
 
-    fun buildSpotifyUrl(bandName: String, spotifyId: String? = null, spotifyUrl: String? = null, bandId: String = ""): String {
-        return resolveSpotifyLink(bandId, bandName, spotifyId).url
+    fun buildSpotifyUrl(
+        bandName: String,
+        spotifyId: String? = null,
+        spotifyUrl: String? = null,
+        bandId: String = "",
+        packageVerification: SpotifyVerification? = null,
+        isFromTrustedPackage: Boolean = false,
+    ): String {
+        return resolveSpotifyLink(
+            bandId = bandId,
+            bandName = bandName,
+            spotifyId = spotifyId,
+            spotifyUrl = spotifyUrl,
+            packageVerification = packageVerification,
+            isFromTrustedPackage = isFromTrustedPackage,
+        ).url
     }
 }
