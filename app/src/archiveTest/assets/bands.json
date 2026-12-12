@@ -6,7 +6,38 @@
       "Kinder-Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_heavysaurus_live_2026",
+      "focalBiasY": 0.3,
+      "author": "Steffen Prößdorf",
+      "localAssetPath": "band_images/img_heavysaurus_live_2026.jpg",
+      "caption": "Heavysaurus live in Erfurt (2026)",
+      "mimeType": "image/jpeg",
+      "title": "2026-04-26 Konzert Heavysaurus in Erfurt STP 2750.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/2026-04-26_Konzert_Heavysaurus_in_Erfurt_STP_2750.jpg/960px-2026-04-26_Konzert_Heavysaurus_in_Erfurt_STP_2750.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2026-04-26_Konzert_Heavysaurus_in_Erfurt_STP_2750.jpg",
+      "fileSizeBytes": 207853,
+      "license": {
+        "attributionText": "Steffen Prößdorf, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x640 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "1364631d4b476bce2969405059893591b0770ee03579fde9c5ca75a525ea931f",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:2026-04-26_Konzert_Heavysaurus_in_Erfurt_STP_2750.jpg",
+        "approvalSha256": "14e0be1206eb22abef47e0c19262406723ef7ff976876bc913e5c64c4013c7b9",
+        "verifiedBandId": "band_heavysaurus",
+        "verifiedImageId": "img_heavysaurus_live_2026",
+        "verifiedSha256": "1364631d4b476bce2969405059893591b0770ee03579fde9c5ca75a525ea931f",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_heavysaurus_official",
@@ -2210,7 +2241,38 @@
       "Teutonic Thrash Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_kreator_tuska_2013",
+      "focalBiasY": 0.3,
+      "author": "Cecil",
+      "localAssetPath": "band_images/img_kreator_tuska_2013.jpg",
+      "caption": "Kreator live beim Tuska Open Air 2013",
+      "mimeType": "image/jpeg",
+      "title": "Tuska 20130629 - Kreator - 06.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Tuska_20130629_-_Kreator_-_06.jpg/960px-Tuska_20130629_-_Kreator_-_06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuska_20130629_-_Kreator_-_06.jpg",
+      "fileSizeBytes": 132785,
+      "license": {
+        "attributionText": "Cecil, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x720 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "9d6d5b051f13ed0d9faffc43e3ccd28aff5afa733ba30ad3e0409f3677945c82",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tuska_20130629_-_Kreator_-_06.jpg",
+        "approvalSha256": "070614b65c75df5f1f0ba93e6ffcd3e95de0a1d242663aecec763a108dfb3c38",
+        "verifiedBandId": "band_kreator",
+        "verifiedImageId": "img_kreator_tuska_2013",
+        "verifiedSha256": "9d6d5b051f13ed0d9faffc43e3ccd28aff5afa733ba30ad3e0409f3677945c82",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_kreator_official",
@@ -2896,7 +2958,38 @@
       "Hard Rock"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_doro_norway_2009",
+      "focalBiasY": 0.28,
+      "author": "Dark Apostrophe",
+      "localAssetPath": "band_images/img_doro_norway_2009.jpg",
+      "caption": "Doro live beim Norway Rock Festival 2009",
+      "mimeType": "image/jpeg",
+      "title": "Doro-performing-live-at-Norway-Rock-Festival-2009.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Doro-performing-live-at-Norway-Rock-Festival-2009.jpg/960px-Doro-performing-live-at-Norway-Rock-Festival-2009.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Doro-performing-live-at-Norway-Rock-Festival-2009.jpg",
+      "fileSizeBytes": 209242,
+      "license": {
+        "attributionText": "Dark Apostrophe, CC BY 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-3.0",
+        "licenseName": "CC BY 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x720 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "checksum": "b9d88b6240da4c829a43413ea7b6e7c2c70be73f223e17f0c5f973a86948ec0c",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Doro-performing-live-at-Norway-Rock-Festival-2009.jpg",
+        "approvalSha256": "20c360bbaa2265fac7555b9998acb78349901ea01cb9ac2547db1699efdbad44",
+        "verifiedBandId": "band_doro",
+        "verifiedImageId": "img_doro_norway_2009",
+        "verifiedSha256": "b9d88b6240da4c829a43413ea7b6e7c2c70be73f223e17f0c5f973a86948ec0c",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_doro_official",
@@ -3073,7 +3166,38 @@
       "Power Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_feuerschwanz_wacken_2024",
+      "focalBiasY": 0.2,
+      "author": "Sven Mandel",
+      "localAssetPath": "band_images/img_feuerschwanz_wacken_2024.jpg",
+      "caption": "Feuerschwanz live beim Wacken Open Air 2024",
+      "mimeType": "image/jpeg",
+      "title": "Feuerschwanz - 2024215173523 2024-08-02 Wacken - Sven - 1D X MK II - 1725 - AK8I4435.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Feuerschwanz_-_2024215173523_2024-08-02_Wacken_-_Sven_-_1D_X_MK_II_-_1725_-_AK8I4435.jpg/960px-Feuerschwanz_-_2024215173523_2024-08-02_Wacken_-_Sven_-_1D_X_MK_II_-_1725_-_AK8I4435.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Feuerschwanz_-_2024215173523_2024-08-02_Wacken_-_Sven_-_1D_X_MK_II_-_1725_-_AK8I4435.jpg",
+      "fileSizeBytes": 255775,
+      "license": {
+        "attributionText": "Sven Mandel / CC-BY-SA-4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x1440 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "2a5b0f6c12fac9775575259bd19a5e851c8aeb17c13404c48b9b946f2945b932",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Feuerschwanz_-_2024215173523_2024-08-02_Wacken_-_Sven_-_1D_X_MK_II_-_1725_-_AK8I4435.jpg",
+        "approvalSha256": "e5088237c949370760b890781739a2058776875bdf717e46aa6dce1ece0b75fe",
+        "verifiedBandId": "band_feuerschwanz",
+        "verifiedImageId": "img_feuerschwanz_wacken_2024",
+        "verifiedSha256": "2a5b0f6c12fac9775575259bd19a5e851c8aeb17c13404c48b9b946f2945b932",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 1440
+    }],
     "sources": [
       {
         "sourceId": "src_band_feuerschwanz_official",
@@ -3358,7 +3482,38 @@
       "Heavy Metal"
     ],
     "country": "Schweden",
-    "images": [],
+    "images": [{
+      "imageId": "img_arch_enemy_reload_2026",
+      "focalBiasY": 0.25,
+      "author": "Josef Flottmeyer",
+      "localAssetPath": "band_images/img_arch_enemy_reload_2026.jpg",
+      "caption": "Arch Enemy live beim Reload Festival 2026",
+      "mimeType": "image/jpeg",
+      "title": "Arch Enemy - Reload Festival 2026 JF -12.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Arch_Enemy_-_Reload_Festival_2026_JF_-12.jpg/960px-Arch_Enemy_-_Reload_Festival_2026_JF_-12.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arch_Enemy_-_Reload_Festival_2026_JF_-12.jpg",
+      "fileSizeBytes": 289438,
+      "license": {
+        "attributionText": "Josef Flottmeyer, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x1439 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "93a2c1c46fa0b84d5fae13e52ae9971088b50d3c7fbb60e793facc048041a221",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Arch_Enemy_-_Reload_Festival_2026_JF_-12.jpg",
+        "approvalSha256": "52bc52183716f5831f02e57f7b261135a630626b9c0768f4c6796550a8c099b2",
+        "verifiedBandId": "band_arch_enemy",
+        "verifiedImageId": "img_arch_enemy_reload_2026",
+        "verifiedSha256": "93a2c1c46fa0b84d5fae13e52ae9971088b50d3c7fbb60e793facc048041a221",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 1439
+    }],
     "sources": [
       {
         "sourceId": "src_band_arch_enemy_official",
@@ -3523,7 +3678,38 @@
       "Grindcore"
     ],
     "country": "Tschechien",
-    "images": [],
+    "images": [{
+      "imageId": "img_gutalax_orto_2019",
+      "focalBiasY": 0.35,
+      "author": "56jhoG",
+      "localAssetPath": "band_images/img_gutalax_orto_2019.jpg",
+      "caption": "Gutalax live im Orto Bar Ljubljana (2019)",
+      "mimeType": "image/jpeg",
+      "title": "Gutalax v Orto baru, 18. 10. 2019.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Gutalax_v_Orto_baru%2C_18._10._2019.jpg/960px-Gutalax_v_Orto_baru%2C_18._10._2019.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gutalax_v_Orto_baru,_18._10._2019.jpg",
+      "fileSizeBytes": 80362,
+      "license": {
+        "attributionText": "56jhoG, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x665 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "95d527ee9556daa3eb5e2f9c67a465e754b3cf3808da41a5e9ccf885b56e427b",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gutalax_v_Orto_baru,_18._10._2019.jpg",
+        "approvalSha256": "e7bb2cfef28458c7a2e01ef20680fc7d79a32408defcde7c452a7841bed64f56",
+        "verifiedBandId": "band_gutalax",
+        "verifiedImageId": "img_gutalax_orto_2019",
+        "verifiedSha256": "95d527ee9556daa3eb5e2f9c67a465e754b3cf3808da41a5e9ccf885b56e427b",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 665
+    }],
     "sources": [
       {
         "sourceId": "src_band_gutalax_official",
@@ -4434,7 +4620,38 @@
       "Teutonic Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_accept_wacken_2024_v1",
+      "focalBiasY": 0.3,
+      "author": "Sven Mandel",
+      "localAssetPath": "band_images/img_accept_wacken_2024_v1.jpg",
+      "caption": "Accept live beim Wacken Open Air 2024",
+      "mimeType": "image/jpeg",
+      "title": "Accept - 2024214204135 2024-08-01 Wacken - Sven - 1D X MK II - 2722 - B70I6335.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Accept_-_2024214204135_2024-08-01_Wacken_-_Sven_-_1D_X_MK_II_-_2722_-_B70I6335.jpg/960px-Accept_-_2024214204135_2024-08-01_Wacken_-_Sven_-_1D_X_MK_II_-_2722_-_B70I6335.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Accept_-_2024214204135_2024-08-01_Wacken_-_Sven_-_1D_X_MK_II_-_2722_-_B70I6335.jpg",
+      "fileSizeBytes": 93886,
+      "license": {
+        "attributionText": "Sven Mandel / CC-BY-SA-4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x640 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "1622df9bbd1a3f6ef0b99b5fcaf9add12b2d8b32ea95e9afa4db213b38d39e6a",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Accept_-_2024214204135_2024-08-01_Wacken_-_Sven_-_1D_X_MK_II_-_2722_-_B70I6335.jpg",
+        "approvalSha256": "944c83bb2ec77e301da356f5ac20339d13b2232074dfa101cf5812ffd8f79e82",
+        "verifiedBandId": "band_accept",
+        "verifiedImageId": "img_accept_wacken_2024_v1",
+        "verifiedSha256": "1622df9bbd1a3f6ef0b99b5fcaf9add12b2d8b32ea95e9afa4db213b38d39e6a",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_accept_official",
@@ -5273,7 +5490,38 @@
       "Avantgarde"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_coppelius_wgt_2013",
+      "focalBiasY": 0.35,
+      "author": "Peter Samow",
+      "localAssetPath": "band_images/img_coppelius_wgt_2013.jpg",
+      "caption": "Coppelius live beim Wave-Gotik-Treffen 2013",
+      "mimeType": "image/jpeg",
+      "title": "Coppelius @ WGT 2013 - Flickr - Peter.Samow.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Coppelius_%40_WGT_2013_-_Flickr_-_Peter.Samow.jpg/960px-Coppelius_%40_WGT_2013_-_Flickr_-_Peter.Samow.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coppelius_@_WGT_2013_-_Flickr_-_Peter.Samow.jpg",
+      "fileSizeBytes": 91118,
+      "license": {
+        "attributionText": "Peter Samow, CC BY 2.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-2.0",
+        "licenseName": "CC BY 2.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x639 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "checksum": "8ec57a9502b8b0b4fdd143e3151b5c5a5582490e3c9ea2931bbd4ec9c3dd8379",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coppelius_@_WGT_2013_-_Flickr_-_Peter.Samow.jpg",
+        "approvalSha256": "e82788138f25103d26873ac22a6350abfcd1b27888eea45d5e81e2ed3cba2715",
+        "verifiedBandId": "band_coppelius",
+        "verifiedImageId": "img_coppelius_wgt_2013",
+        "verifiedSha256": "8ec57a9502b8b0b4fdd143e3151b5c5a5582490e3c9ea2931bbd4ec9c3dd8379",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 639
+    }],
     "sources": [
       {
         "sourceId": "src_band_coppelius_official",
@@ -6520,7 +6768,38 @@
       "Neoclassical Metal"
     ],
     "country": "Finnland",
-    "images": [],
+    "images": [{
+      "imageId": "img_apocalyptica_rockhal_2024",
+      "focalBiasY": 0.35,
+      "author": "WanderingTrad",
+      "localAssetPath": "band_images/img_apocalyptica_rockhal_2024.jpg",
+      "caption": "Apocalyptica live in der Rockhal (2024)",
+      "mimeType": "image/jpeg",
+      "title": "Apocalyptica at Rockhal 2024 (15).jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Apocalyptica_at_Rockhal_2024_%2815%29.jpg/960px-Apocalyptica_at_Rockhal_2024_%2815%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Apocalyptica_at_Rockhal_2024_(15).jpg",
+      "fileSizeBytes": 76201,
+      "license": {
+        "attributionText": "WanderingTrad, CC BY 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-4.0",
+        "licenseName": "CC BY 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x640 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "checksum": "31ccec6128d598f01918b9043218ef93955ce6905e446549e2f866a6eb429d79",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Apocalyptica_at_Rockhal_2024_(15).jpg",
+        "approvalSha256": "77dcdcb01cd5d8578598c90f87bfee927da92c1adcb21ce1f458165a63a815d4",
+        "verifiedBandId": "band_apocalyptica",
+        "verifiedImageId": "img_apocalyptica_rockhal_2024",
+        "verifiedSha256": "31ccec6128d598f01918b9043218ef93955ce6905e446549e2f866a6eb429d79",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_apocalyptica_official",
@@ -7842,7 +8121,38 @@
       "Symphonic Metal"
     ],
     "country": "Frankreich",
-    "images": [],
+    "images": [{
+      "imageId": "img_aephanemer_2023",
+      "focalBiasY": 0.25,
+      "author": "Stéphane Gallay",
+      "localAssetPath": "band_images/img_aephanemer_2023.jpg",
+      "caption": "Aephanemer live in Saint-Maurice (2023)",
+      "mimeType": "image/jpeg",
+      "title": "20230407 Aephanemer (52803746896).jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/20230407_Aephanemer_%2852803746896%29.jpg/960px-20230407_Aephanemer_%2852803746896%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:20230407_Aephanemer_(52803746896).jpg",
+      "fileSizeBytes": 338742,
+      "license": {
+        "attributionText": "Stéphane Gallay, CC BY 2.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-2.0",
+        "licenseName": "CC BY 2.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x1279 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "checksum": "e9830af2ee56651aa190bb43e0d84f31ac8fe692c63b4ee50f93505963f764b2",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:20230407_Aephanemer_(52803746896).jpg",
+        "approvalSha256": "68a250c87ffea2cc8005533e6c6e0120b8fb2ca4dd2f61868023616c346049f9",
+        "verifiedBandId": "band_aephanemer",
+        "verifiedImageId": "img_aephanemer_2023",
+        "verifiedSha256": "e9830af2ee56651aa190bb43e0d84f31ac8fe692c63b4ee50f93505963f764b2",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 1279
+    }],
     "sources": [
       {
         "sourceId": "src_band_aephanemer_official",
@@ -8431,7 +8741,38 @@
       "Symphonic Power Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_powerwolf_wacken_2026",
+      "focalBiasY": 0.3,
+      "author": "Josef Flottmeyer",
+      "localAssetPath": "band_images/img_powerwolf_wacken_2026.jpg",
+      "caption": "Powerwolf live beim Wacken Open Air 2026",
+      "mimeType": "image/jpeg",
+      "title": "Powerwolf - Wacken Open Air 2026 - by Josef Flottmeyer-07.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Powerwolf_-_Wacken_Open_Air_2026_-_by_Josef_Flottmeyer-07.jpg/960px-Powerwolf_-_Wacken_Open_Air_2026_-_by_Josef_Flottmeyer-07.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Powerwolf_-_Wacken_Open_Air_2026_-_by_Josef_Flottmeyer-07.jpg",
+      "fileSizeBytes": 128474,
+      "license": {
+        "attributionText": "Josef Flottmeyer, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (960x720 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "7696d39ab358580d00bc875737f4f1588558ffd7676a932eb13b4eccc0b2910d",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Powerwolf_-_Wacken_Open_Air_2026_-_by_Josef_Flottmeyer-07.jpg",
+        "approvalSha256": "a44fbd702dfa7b5dfc5cd3aa18c5517ddb6ff665397f00271413a8b9362505c3",
+        "verifiedBandId": "band_powerwolf",
+        "verifiedImageId": "img_powerwolf_wacken_2026",
+        "verifiedSha256": "7696d39ab358580d00bc875737f4f1588558ffd7676a932eb13b4eccc0b2910d",
+        "verifiedAt": "2026-12-12T12:11:20Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_powerwolf_official",

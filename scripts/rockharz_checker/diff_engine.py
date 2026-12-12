@@ -1419,6 +1419,17 @@ def run_diff_and_build_candidate(
     candidate_files["changelog.json"] = _canonical_json_bytes(cand_changelog)
     candidate_files["manifest.json"] = _canonical_json_bytes(cand_manifest)
 
+    # Preserve referenced binary band image files byte-for-byte from baseline_dir (Phase 09D)
+    for band in cand_bands:
+        for img in band.get("images") or []:
+            if not isinstance(img, dict):
+                continue
+            rel_media = img.get("localAssetPath")
+            if isinstance(rel_media, str) and rel_media.startswith("band_images/") and rel_media not in candidate_files:
+                src_media = baseline_dir / rel_media
+                if src_media.is_file() and not src_media.is_symlink():
+                    candidate_files[rel_media] = src_media.read_bytes()
+
     candidate_checksums = {rel: compute_sha256(raw) for rel, raw in sorted(candidate_files.items())}
 
     return DiffOutcome(

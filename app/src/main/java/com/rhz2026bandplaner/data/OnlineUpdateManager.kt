@@ -747,6 +747,10 @@ object OnlineUpdateManager {
             add("themes.json")
             add("changelog.json")
             manifest.years.forEach { add(it.dataUrl) }
+            BundledPackageChecksums.EXPECTED_CHECKSUMS.keys
+                .filter { MediaValidator.isAllowedBinaryMediaPath(it) }
+                .sorted()
+                .forEach { add(it) }
         }
         for (relPath in expectedAssetPaths) {
             val raw = try {

@@ -13,7 +13,23 @@ object JsonDataParserValidator {
             licenseName = node.get("licenseName").asText(),
             spdxId = node.get("spdxId")?.takeIf { !it.isNull }?.asText(),
             url = node.get("url")?.takeIf { !it.isNull }?.asText(),
-            attributionText = node.get("attributionText")?.takeIf { !it.isNull }?.asText()
+            attributionText = node.get("attributionText")?.takeIf { !it.isNull }?.asText(),
+            modificationNotice = node.get("modificationNotice")?.takeIf { !it.isNull }?.asText(),
+        )
+    }
+
+    private fun parseStrictMediaVerification(node: JsonNode?): MediaVerification? {
+        if (node == null || node.isNull || !node.isObject) return null
+        return MediaVerification(
+            status = node.get("status").asText(),
+            verifiedBandId = node.get("verifiedBandId").asText(),
+            verifiedImageId = node.get("verifiedImageId").asText(),
+            verifiedSha256 = node.get("verifiedSha256").asText(),
+            verifiedAt = node.get("verifiedAt").asText(),
+            approvalSha256 = node.get("approvalSha256").asText(),
+            sourceUrl = node.get("sourceUrl")?.takeIf { !it.isNull }?.asText(),
+            revokedAt = node.get("revokedAt")?.takeIf { !it.isNull }?.asText(),
+            revocationReason = node.get("revocationReason")?.takeIf { !it.isNull }?.asText(),
         )
     }
 
@@ -85,7 +101,15 @@ object JsonDataParserValidator {
                             sourceUrl = imgNode.get("sourceUrl")?.takeIf { !it.isNull }?.asText(),
                             checksum = imgNode.get("checksum")?.takeIf { !it.isNull }?.asText(),
                             license = parseStrictLicenseInfo(imgNode.get("license")),
-                            isApproved = false // MUST NOT be read from untrusted JSON
+                            isApproved = false, // MUST NOT be read from untrusted JSON
+                            title = imgNode.get("title")?.takeIf { !it.isNull }?.asText(),
+                            localAssetPath = imgNode.get("localAssetPath")?.takeIf { !it.isNull }?.asText(),
+                            mimeType = imgNode.get("mimeType")?.takeIf { !it.isNull }?.asText(),
+                            width = imgNode.get("width")?.takeIf { !it.isNull }?.asInt(),
+                            height = imgNode.get("height")?.takeIf { !it.isNull }?.asInt(),
+                            fileSizeBytes = imgNode.get("fileSizeBytes")?.takeIf { !it.isNull }?.asLong(),
+                            focalBiasY = imgNode.get("focalBiasY")?.takeIf { !it.isNull }?.asDouble()?.toFloat(),
+                            mediaVerification = parseStrictMediaVerification(imgNode.get("mediaVerification")),
                         )
                     )
                 }
@@ -311,7 +335,8 @@ object JsonDataParserValidator {
             licenseName = licenseName,
             spdxId = obj.optString("spdxId", null),
             url = obj.optString("url", null),
-            attributionText = obj.optString("attributionText", null)
+            attributionText = obj.optString("attributionText", null),
+            modificationNotice = if (obj.has("modificationNotice") && !obj.isNull("modificationNotice")) obj.optString("modificationNotice", null) else null,
         )
     }
 

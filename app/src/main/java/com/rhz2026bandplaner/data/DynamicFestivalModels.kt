@@ -15,7 +15,96 @@ data class LicenseInfo(
     val spdxId: String? = null,
     val url: String? = null,
     val attributionText: String? = null,
+    val modificationNotice: String? = null,
 )
+
+/**
+ * Inhaltsgebundener Freigabe- und Widerrufsnachweis für Bandmedien (Phase 09D).
+ *
+ * Sicherheitsprinzip:
+ * - Ein rohes `isApproved`-Feld in JSON bleibt verboten.
+ * - Die Freigabe (`isApproved = true`) entsteht ausschließlich nach erfolgreicher Verifikation
+ *   von Paketintegrität/-signatur, Band-/Bild-/SHA-256-Bindung, vollständigem Lizenzblock und
+ *   deterministischem `approvalSha256` im [FestivalDataPackageValidator].
+ * - Bei `status == STATUS_REVOKED` wird das Bild sofort gesperrt und aus allen Caches/Offline-Speichern entfernt.
+ */
+data class MediaVerification(
+    val status: String,
+    val verifiedBandId: String,
+    val verifiedImageId: String,
+    val verifiedSha256: String,
+    val verifiedAt: String,
+    val approvalSha256: String,
+    val sourceUrl: String? = null,
+    val revokedAt: String? = null,
+    val revocationReason: String? = null,
+) {
+    val isRevoked: Boolean
+        get() = status == STATUS_REVOKED
+
+    fun isValidVerifiedFor(bandId: String, image: BandImage): Boolean {
+        val cleanBandId = bandId.trim()
+        val cleanImageId = image.imageId.trim()
+        val cleanChecksum = image.checksum?.trim()?.lowercase() ?: return false
+        if (cleanBandId.isEmpty() || cleanImageId.isEmpty()) return false
+        if (status != STATUS_VERIFIED) return false
+        if (verifiedBandId != cleanBandId) return false
+        if (verifiedImageId != cleanImageId) return false
+        if (!SHA256_HEX_REGEX.matches(cleanChecksum)) return false
+        if (!verifiedSha256.equals(cleanChecksum, ignoreCase = true)) return false
+        if (!SHA256_HEX_REGEX.matches(approvalSha256)) return false
+        if (!ISO_UTC_TIMESTAMP_REGEX.matches(verifiedAt)) return false
+        val cleanSourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanSourceUrl != null && !MediaValidator.isSecureUrl(cleanSourceUrl)) return false
+        val expectedApprovalHash = computeApprovalSha256(cleanBandId, image)
+        return approvalSha256.equals(expectedApprovalHash, ignoreCase = true)
+    }
+
+    fun isValidRevocationFor(bandId: String, image: BandImage): Boolean {
+        val cleanBandId = bandId.trim()
+        val cleanImageId = image.imageId.trim()
+        if (cleanBandId.isEmpty() || cleanImageId.isEmpty()) return false
+        if (status != STATUS_REVOKED) return false
+        if (verifiedBandId != cleanBandId || verifiedImageId != cleanImageId) return false
+        if (!SHA256_HEX_REGEX.matches(verifiedSha256)) return false
+        if (!SHA256_HEX_REGEX.matches(approvalSha256)) return false
+        if (!ISO_UTC_TIMESTAMP_REGEX.matches(verifiedAt)) return false
+        val cleanRevokedAt = revokedAt?.trim()?.takeIf { it.isNotEmpty() }
+        if (cleanRevokedAt != null && !ISO_UTC_TIMESTAMP_REGEX.matches(cleanRevokedAt)) return false
+        return true
+    }
+
+    companion object {
+        const val STATUS_VERIFIED: String = "VERIFIED"
+        const val STATUS_REVOKED: String = "REVOKED"
+        const val APPROVAL_DOMAIN: String = "RHZ-MEDIA-APPROVAL-V1"
+        val SHA256_HEX_REGEX: Regex = Regex("^[a-fA-F0-9]{64}$")
+        val ISO_UTC_TIMESTAMP_REGEX: Regex =
+            Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$")
+
+        fun computeApprovalSha256(bandId: String, image: BandImage): String {
+            val lic = image.license
+            val fields = listOf(
+                APPROVAL_DOMAIN,
+                bandId.trim(),
+                image.imageId.trim(),
+                image.imageType.name,
+                image.url.trim(),
+                image.localAssetPath?.trim().orEmpty(),
+                image.checksum?.trim()?.lowercase().orEmpty(),
+                image.author?.trim().orEmpty(),
+                image.sourceUrl?.trim().orEmpty(),
+                lic?.licenseName?.trim().orEmpty(),
+                lic?.spdxId?.trim().orEmpty(),
+                lic?.url?.trim().orEmpty(),
+                lic?.attributionText?.trim().orEmpty(),
+                lic?.modificationNotice?.trim().orEmpty(),
+            )
+            val canonical = fields.joinToString("\n") { "${it.length}:$it" }
+            return FestivalDataPackageValidator.computeSha256(canonical.toByteArray(Charsets.UTF_8))
+        }
+    }
+}
 
 data class BandImage(
     val imageId: String,
@@ -27,6 +116,14 @@ data class BandImage(
     val license: LicenseInfo? = null,
     val checksum: String? = null,
     val isApproved: Boolean = false,
+    val title: String? = null,
+    val localAssetPath: String? = null,
+    val mimeType: String? = null,
+    val width: Int? = null,
+    val height: Int? = null,
+    val fileSizeBytes: Long? = null,
+    val focalBiasY: Float? = null,
+    val mediaVerification: MediaVerification? = null,
 )
 
 data class DataSourceRef(
@@ -94,6 +191,7 @@ data class Band(
     val wikidataId: String? = null,
     val logoUrl: String? = null,
     val images: List<BandImage> = emptyList(),
+    val revokedImages: List<BandImage> = emptyList(),
     val sources: List<DataSourceRef> = emptyList(),
 )
 

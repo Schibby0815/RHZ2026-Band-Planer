@@ -115,6 +115,13 @@ object FestivalRepositoryManager {
                 val (yearData, events) = yearDataPair
                 val isArchived = isYearArchived(yearData, clock)
 
+                // Widerrufene Bilder unverzüglich aus RAM, Temp-Cache und Offline-Speicher entfernen
+                try {
+                    ImageCacheManager.purgeRevokedImagesForBands(context, result.bands)
+                } catch (_: Exception) {
+                    // Best-effort Bereinigung
+                }
+
                 val bandsMap = result.bands.associateBy { it.bandId }
 
                 val festivalBands = events.map { evt ->
@@ -150,6 +157,7 @@ object FestivalRepositoryManager {
                         isFromTrustedPackage = true,
                         logoUrl = band.logoUrl ?: "",
                         images = band.images,
+                        revokedImages = band.revokedImages,
                         bandId = band.bandId,
                         status = evt.status,
                         replacedEventId = evt.replacedEventId,

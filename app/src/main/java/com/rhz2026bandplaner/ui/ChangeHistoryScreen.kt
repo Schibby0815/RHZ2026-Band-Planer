@@ -43,6 +43,7 @@ fun ChangeHistoryScreen(
     isArchivedYear: Boolean = false,
     reminderMinutes: Int = 5,
     onRetryAlarmSync: () -> Unit = {},
+    onOpenBandDetail: ((FestivalBand) -> Unit)? = null,
 ) {
     val ext = LocalExtendedFestivalColors.current
     var selectedFilter by remember { mutableStateOf(ChangeFilterCategory.ALL) }
@@ -86,13 +87,15 @@ fun ChangeHistoryScreen(
         allHistoryItems.filter { ChangeHistoryHelper.matchesFilter(it, selectedFilter) }
     }
 
-    selectedBandForDetail?.let { chosen ->
-        val freshBand = bandsInYear.firstOrNull { it.id == chosen.id } ?: chosen
-        BandDetailDialog(
-            band = freshBand,
-            onDismiss = { selectedBandForDetail = null },
-            onToggleFavorite = onToggleFavorite,
-        )
+    if (onOpenBandDetail == null) {
+        selectedBandForDetail?.let { chosen ->
+            val freshBand = bandsInYear.firstOrNull { it.id == chosen.id } ?: chosen
+            BandDetailDialog(
+                band = freshBand,
+                onDismiss = { selectedBandForDetail = null },
+                onToggleFavorite = onToggleFavorite,
+            )
+        }
     }
 
     LazyColumn(
@@ -363,7 +366,11 @@ fun ChangeHistoryScreen(
                     item = item,
                     onClick = {
                         if (item.targetEvent != null) {
-                            selectedBandForDetail = item.targetEvent
+                            if (onOpenBandDetail != null) {
+                                onOpenBandDetail(item.targetEvent)
+                            } else {
+                                selectedBandForDetail = item.targetEvent
+                            }
                         }
                     },
                 )

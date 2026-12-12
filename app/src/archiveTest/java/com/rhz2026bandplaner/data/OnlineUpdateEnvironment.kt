@@ -27,6 +27,8 @@ object OnlineUpdateEnvironment {
     const val SCENARIO_BAND_PROFILES_EDITORIAL_V6 = "v6_band_profiles_editorial"
     const val SCENARIO_BAND_PROFILES_RAUHBEIN_V7 = "v7_band_profiles_rauhbein"
     const val SCENARIO_NEW_BAND_SPOTIFY_V8 = "v8_new_band_spotify"
+    const val SCENARIO_BAND_IMAGES_V9 = "v9_band_images"
+    const val SCENARIO_BAND_IMAGES_VERIFIED_TIMESTAMPS_V10 = "v10_band_images_verified_timestamps"
     const val SCENARIO_NO_UPDATE_V1 = "v1_no_update"
     const val SCENARIO_TAMPERED_FILE = "v2_tampered_file"
     const val SCENARIO_INVALID_SIGNATURE = "v2_invalid_signature"
@@ -80,6 +82,18 @@ object OnlineUpdateEnvironment {
             channel = "archive_test",
             status = KeyStatus.ACTIVE,
         ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v8",
+            publicKeyBase64 = "cY7fML672mgwdDLHobzSmm0WycJLGWyNelzr+1GUkH0=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v9",
+            publicKeyBase64 = "ulGMeEGD6PcrfILp+oCwirS0grHmUzewXmOfNtTJ6S8=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
     )
 
     fun getAvailableTestScenarios(): List<Pair<String, String>> = listOf(
@@ -90,6 +104,8 @@ object OnlineUpdateEnvironment {
         SCENARIO_BAND_PROFILES_EDITORIAL_V6 to "Folge-Update v6 (Phase 09B Korrekturlauf: Coppelius 1997, 6 Gründungsjahre & Besetzungen bereinigt)",
         SCENARIO_BAND_PROFILES_RAUHBEIN_V7 to "Folge-Update v7 (Phase 09B Nachlauf: Rauhbein 2021 bestätigt & Projektbeginn 2019 dokumentiert)",
         SCENARIO_NEW_BAND_SPOTIFY_V8 to "Folge-Update v8 (Phase 09C: Neue Band Sabaton mit geprüftem Profil & dynamischem Spotify-Link ohne feste App-Liste)",
+        SCENARIO_BAND_IMAGES_V9 to "Folge-Update v9 (Phase 09D: 12 geprüfte Bandfotos inkl. Sabaton neu, Accept v2 aktualisiert & unfreigegebenes Bild isoliert)",
+        SCENARIO_BAND_IMAGES_VERIFIED_TIMESTAMPS_V10 to "Folge-Update v10 (Phase 09D Korrekturlauf: Alle 12 Paket-Bandfotos mit nachverifizierten echten UTC-Prüfzeitstempeln)",
         SCENARIO_NO_UPDATE_V1 to "Kein Update verfügbar (v1 entspricht Basisstand / Downgrade nach v2)",
         SCENARIO_TAMPERED_FILE to "Manipuliertes Paket (bands.json verändert -> muss abgelehnt werden)",
         SCENARIO_INVALID_SIGNATURE to "Ungültige Ed25519-Signatur (muss abgelehnt werden)",

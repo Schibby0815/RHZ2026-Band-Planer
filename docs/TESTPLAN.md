@@ -104,23 +104,25 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
   - Die normale App enthält ausschließlich `2026` und `2027` sowie keinen `Sabaton`-Testauftritt.
   - Alle **12 Python-Tests** der automatischen Bandrecherche wurden zusätzlich unabhängig erfolgreich ausgeführt.
   - **Dokumentierte Einschränkung:** Sämtliche Spotify-Prüfungen der Phase-09C-Abnahme erfolgten über **Chrome ohne installierte native Spotify-App**. Der native App-Deep-Link (`spotify:search:<query>`) bzw. das Verhalten mit installierter Spotify-App bleibt als ergänzende Geräteprüfung auf einem Gerät mit Spotify-App vorgemerkt.
+- [ ] **Manuelle Abnahme (Phase 09D – ausstehend; Checkliste in `docs/BILDINTEGRATION_ARCHITEKTUR.md` §8):**
+  - Normale App (`app-debug.apk`): 8 gebündelte Pilotfotos (Quer- & Hochformat), `BandImageLicenseDialog`, Vollbild-Zoom, Flugmodus-Offline-Anzeige, `Rauhbein` bildfrei, 2025/Sabaton/`v9_band_images` nicht enthalten.
+  - Archiv-Test-App (`app-archiveTest.apk`): 11 gebündelte Pilotfotos (inkl. 2025), signiertes Update `#8 → #9` (`v9_band_images`), `Sabaton` neu mit Foto & Spotify-Direktlink, `Accept` auf Foto v2 aktualisiert, `Dust Bolt` unfreigegeben isoliert, Offline-/Neustart-Persistenz, Downgrade-Ablehnung `#9 → #8`, Erhalt aller Favoriten, Einstellungen & Designs gemäß §4.
 
 ---
 
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Python-Script-Tests:** `python -m unittest discover -s scripts/tests -p "test_*.py" -v`
 - **Automatisierte Kotlin-Unit-Tests:** `./gradlew :app:testDebugUnitTest --rerun-tasks` (mit vollständiger JUnit-XML-Auswertung und SHA-256-Asset-Prüfsummenvergleich).
-- **Aktueller Abnahmestand (Phase 09C inkl. Korrekturlauf & manueller Abnahme / `1.4.0-alpha.12` / `versionCode = 26` – Abgeschlossen):**
-  - **Python-Script-Tests (`scripts/tests/`):** **44 passed, 0 failed** (inkl. 12 Phase-09C-Tests + Korrekturlauf-Regressionen, Python-3.12-AST-Audit & Ed25519-Verifikation von `v8_new_band_spotify`).
-  - **Live-Test der Phase-09C-Pipeline:** Realer Live-Abruf für `Sabaton` gegen MusicBrainz, Wikidata (`Q740159`), `https://www.sabaton.net/` und Spotify-oEmbed (`3o2dn2O0FCVsWDFSh8qxgG`) inkl. Cache-Nachweis (3 Cache-Hits beim Zweitlauf), `edit` → `approve` → `apply` → Ed25519-Signierung von `#8`.
-  - **Kotlin-Unit-Tests (`testDebugUnitTest --rerun-tasks`):** **585 passed, 2 skipped, 0 failed** (587 gesamt; inkl. `Phase09CAutoResearchAndDynamicSpotifyTest.kt`, 5 Tests).
+- **Aktueller technischer Zwischenstand (Phase 09D / `1.4.0-alpha.13` / `versionCode = 27` – Vor manueller Abnahme):**
+  - **Python-Script-Tests (`scripts/tests/`):** **51 passed, 0 failed** (inkl. 7 neuer Phase-09D-Tests in `scripts/tests/test_band_media.py`, 12 Phase-09C-Tests in `test_band_research.py`, 32 Datenchecker-Tests in `test_rockharz_checker.py`, Python-3.12-AST-Audit & Ed25519-Verifikation von `#1`–`#9` inkl. `v9_band_images`).
+  - **Kotlin-Unit-Tests (`:app:testDebugUnitTest --rerun-tasks`):** **593 passed, 2 skipped, 0 failed** (595 gesamt; inkl. 8 neuer Phase-09D-Tests in `Phase09DBandImagesAndOfflineTest.kt`).
   - **Gründe für die 2 übersprungenen Tests:**
     1. `FestivalDataPackageValidatorTest#testDirectoryValidation_rejectsSymbolicDirectoryLinks` — `AssumptionViolatedException` (*OS verweigert die Erstellung symbolischer Links* unter Windows ohne Entwicklermodus/Admin-Recht).
     2. `FinalReleaseGateTest#testReleaseGate_symbolicLinksRejection` — `AssumptionViolatedException` (*OS verweigert symbolische Links* unter Windows ohne entsprechende Berechtigung).
-  - **Android-Instrumentierungstests (`connectedDebugAndroidTest` im vorherigen Korrekturlauf auf API 37):** **25 passed, 0 failed** (inkl. `Phase09CDynamicSpotifyAndroidTest.kt`; beim Abschluss bewusst **nicht** erneut auf dem manuellen Abnahmegerät `emulator-5554` ausgeführt).
-  - **Build-Varianten-Tests & APK-Audit:** `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleArchiveTest :app:assembleDebugAndroidTest` — alle 4 Builds erfolgreich; Byte-Audit bestätigt **0 Test-Leaks** (`v8_new_band_spotify`, `band_sabaton`, `online_test_feed`, `festival_2025`, private Schlüssel) in `app-debug.apk` und `app-release-unsigned.apk` sowie keine `band_sabaton`-Leaks in `archiveTest/assets/bands.json`.
-  - **Historische Pakete `#1`–`#8` & gebündelte Assets:** Alle 8 signierten Pakete sowie alle 15 gebündelten Assets (`main/assets` & `archiveTest/assets`) bleiben 100 % unverändert.
-  - **Manuelle Abnahme:** Erfolgreich abgeschlossen auf Pixel 10 (Android API 37, `emulator-5554`); Einschränkung: Spotify-Prüfungen über Chrome ohne installierte Spotify-App.
+  - **Android-Instrumentierungstests (`connectedDebugAndroidTest`):** **Noch offen / bewusst nicht ausgeführt** (einziges verbundenes Gerät ist das geschützte manuelle Abnahmegerät `emulator-5554`; Ausführung erst auf separatem, isoliertem Testemulator gemäß §4).
+  - **Build-Varianten-Tests & APK-Audit:** `./gradlew :app:assembleDebug :app:assembleRelease :app:assembleArchiveTest :app:assembleDebugAndroidTest` — alle 4 Builds erfolgreich (`app-debug.apk` `21,64 MB`, `app-release-unsigned.apk` `3,44 MB`, `app-archiveTest.apk` `24,18 MB`, `app-debug-androidTest.apk` `1,06 MB`); Byte-Audit bestätigt **0 Test-Leaks** (`v9_band_images`, `v8_new_band_spotify`, `band_sabaton`, `online_test_feed`, `festival_2025`, `archiveTest`-exklusive Bilder, `rhz-archivetest-ed25519`-Schlüssel) in `app-debug.apk` (225 ZIP-Einträge) und `app-release-unsigned.apk` (174 ZIP-Einträge).
+  - **Historische Pakete `#1`–`#8`:** Alle 8 bestehenden signierten Pakete blieben zu **100 % unverändert** und verifizieren weiterhin fehlerfrei.
+- **Vorheriger Abnahmestand (Phase 09C / `1.4.0-alpha.12`):** 44 Python-Tests, 585 Unit-Tests passed (2 skipped), 25/25 Android-Tests (API 37), manuelle Abnahme auf Pixel 10 bestanden (Chrome ohne native Spotify-App), alle 4 Builds mit 0 Leaks bestanden.
 - **Vorheriger Abnahmestand (Phase 09B / `1.4.0-alpha.11`):** 32 Python-Tests, 580 Unit-Tests passed (2 skipped), 24/24 Android-Tests, manuelle Abnahme bestanden, alle 4 Builds bestanden.
 - **Vorheriger Abnahmestand (Phase 09 / 09A / `1.4.0-alpha.10`):** 32 Python-Tests, 573 Unit-Tests passed (2 skipped), 24/24 Android-Tests, 9/9 manuelle Abnahmetests + realer Emulator-Neustarttest, alle 4 Builds bestanden.
 - **Vorheriger Abnahmestand (Phase 08 / 08A / `1.4.0-alpha.9`):** 32 Python-Tests, 554 Unit-Tests passed (2 skipped), 18/18 Android-Tests, 10/10 manuelle Abnahmetests, alle 4 Builds bestanden.
@@ -178,3 +180,45 @@ Dieser Ablauf gilt dauerhaft und verbindlich für alle zukünftigen Entwicklungs
 - **Separater, isolierter Testemulator:** Für automatisierte Android-Instrumentierungstests ist künftig ein eigener, isolierter Testemulator zu verwenden.
 - **Schutz gegen versehentliche Mehrfach-Ausführung in Gradle:** Vor jedem Gradle-Gerätetest ist verbindlich sicherzustellen, dass Gradle nicht alle verbundenen Geräte anspricht (z. B. durch explizites Setzen von `ANDROID_SERIAL=<serial-des-testemulators>` und/oder Trennen bzw. Nicht-Verbinden des Abnahmegeräts `emulator-5554`).
 - **Eingriffsverbot auf dem Abnahmegerät:** Keine Deinstallation (`adb uninstall`), kein `pm clear`, kein Zurücksetzen des Emulators und keine eigenmächtigen Änderungen an Android-Berechtigungen auf dem Abnahmegerät.
+
+---
+
+## 5. Automatisierte Regressionstests & unabhängige Abnahme Phase 09D (abgeschlossen)
+
+### A. Eigene Prüfungen (Entwicklungs- & Abschlusslauf)
+- **Kotlin-JVM-Suite (`Phase09DBandImagesAndOfflineTest.kt` – 14 Tests; gesamt 46 Suites, 601 gesamt, 599 passed, 2 bekannte Windows-Symlink-Skips, 0 failed):**
+  - Schema-Ablehnung von rohem `isApproved=true` & Laufzeit-Promotion ausschließlich nach `RHZ-MEDIA-APPROVAL-V1`- und Lizenzprüfung.
+  - Isolierung unfreigegebener, manipulierter und generischer (`Attribution`) Bilder sowie sofortige Bereinigung widerrufener Bilder (`REVOKED`).
+  - Persistenter Offline-Speicher (`BandImageOfflineStore`): atomares Schreiben, SHA-256-/Magic-Byte-Verifikation, Selbstlöschung beschädigter Dateien, LRU-Speicherlimit.
+  - Abgesicherter Downloader (`SafeImageDownloader`): HTTPS-/Host-Allowlist, SSRF- & DNS-Rebinding-Schutz, sicheres Downsampling (`<= 2048 px`).
+  - **Vollbild-Zoom, begrenztes Verschieben & Attributionszeile (`FullscreenZoomMath`):** Pan-Grenzen exakt `0f` bei `1x` (inkl. zweifachem Hochwischen auf Sabaton-4:3-Foto), unabhängige X/Y-Grenzen im Hoch- und Querformat, Nachklemmen beim Herauszoomen (`-`/Pinch-out) und Orientierungswechsel, `Reset`, konfliktfreier Doppeltipp (`1x ↔ 2.5x`) sowie lizenzäquivalente Urheber-/Lizenz-Formatierung (`formatAttributionLine`): Regressionstests über **alle 13 realen Pilotfotos** aus `pilot_band_images.json` sowie `main/assets`, `archiveTest/assets` und Paket `#10` (keine Lizenzdopplung wie `Sven Mandel / CC-BY-SA-4.0, via Wikimedia Commons · CC BY-SA 4.0`), strikte Unterscheidung verschiedener Versionen (`3.0` vs. `4.0`), Lizenzbedingungen (`CC BY 4.0` vs. `CC BY-SA 4.0` / `CC BY-NC 4.0`) und Portierungen (`3.0 DE` vs. `3.0`).
+  - **Gecachter Bildaustausch (`v1 → v2`):** Nachweis, dass ein zuvor im `BandImageOfflineStore` gecachtes Bild (`Accept v1`) nach Update auf `Accept v2` (sowohl bei neuer `imageId` + neuer Prüfsumme als auch bei gleicher `imageId` + neuer Prüfsumme) zuverlässig durch `v2` ersetzt wird, niemals auf `v1` zurückfällt und einen Kaltstart ohne Internet überlebt.
+  - **Signierte Pakete `#1`–`#10` & UTC-Zeitstempel-Plausibilität:** Monotone Verifikation `#9 → #10` (`v10_band_images_verified_timestamps`, Key `rhz-archivetest-ed25519-v9`), Downgrade-Ablehnung `#10 → #9`, vollständige Unverändertheit von `#1`–`#10` sowie Plausibilitätsprüfung aller `verifiedAt`-Zeitstempel (striktes UTC `Z`, **5-Minuten-Clock-Skew-Toleranz / `300 s`** in die Zukunft in `validator.py` und `Phase09DBandImagesAndOfflineTest.kt`).
+- **Automatisierter Compose-UI-Sichtbarkeits-, Semantik- & Bounds-Test (`app/src/androidTest/.../Phase09DFullscreenImageUiAndroidTest.kt` – 7 UI-Tests, in `app-debug-androidTest.apk` kompiliert, AndroidX Test API-37-kompatibel über `espresso-core:3.7.0`, `ext:junit:1.3.0`, `test:core:1.7.0`, `test:runner:1.7.0`):**
+  - Verwendet konsequent `useUnmergedTree = true` für `CAPTION_TEXT`, `ATTRIBUTION_TEXT` und `IMAGE_CONTENT`, misst reale Fenster-/Safe-Area-Grenzen dynamisch gegen `ROOT` (`getBoundsInRoot()` / `getUnclippedBoundsInRoot()`) inkl. wiederhergestellter Mindesthöhe `viewport.height >= 100.dp` und übernimmt bei `fontScale = 1.8f` die echte Host-Displaydichte:
+    - 1-zeilige Bildunterschrift (`Sabaton`, `Dark Apostrophe, CC BY 3.0, via Wikimedia Commons`), Pixel-10-Insets (`52 dp` / `24 dp`).
+    - 2-zeilige Bildunterschrift (`Accept v2`, Hochformat `960×1440`, `Sven Mandel / CC-BY-SA-4.0, via Wikimedia Commons`), 3-Button-Navigationsleiste (`48 dp`).
+    - Zoom (`+`, `-`, Doppeltipp, `Reset`) und Pan nach unten (`Feuerschwanz`, `Sven Mandel / CC-BY-SA-4.0, via Wikimedia Commons`).
+    - Zweifinger-Pinch-Zoom & Pan (`twoFingerPinchZoomAndPan_keepsImageClippedAndAttributionBarUnmoved`): echte `pinch(...)`-Gesten (Pinch-Out & Pinch-In) + Verschieben + `Reset` mit Verifikation der realen Zoom-Skala über `StateDescription`, geklipptem `IMAGE_CONTENT` innerhalb von `VIEWPORT` und unveränderter `ATTRIBUTION_BAR`.
+    - Große Systemschrift (`fontScale = 1.8f`), kleines Display (`<= 360×640 dp`) & extrem lange Bildunterschrift.
+    - Kompaktes Querformat-Fenster (`<= 800×360 dp`) inkl. horizontaler Cutouts (`48 dp` links/rechts) bei unveränderter Portrait-Sperre der `MainActivity`.
+    - Tipp auf `ⓘ Lizenz`, untere Attributionsleiste und Schließen-Button.
+- **Lokale Compose-Preview-Sicht- & Semantik-Prüfung (Android Studio):** `@Preview`-Varianten mit den korrigierten `#10`-Metadaten lokal gerendert und verifiziert.
+- **Python-Suite (`scripts/tests/test_band_media.py` – 8 Tests; gesamt 52/52 unter Python 3.15.2 bestanden):** Konsistenz-, UTC-Plausibilitäts- (`max_future_skew_seconds = 300`) und End-to-End-Signaturprüfung der Pakete `#1`–`#10`.
+- **Builds, Trennungs-Audit & Git-Prüfung:** Alle 4 APK-Builds (`debug`, `release`, `archiveTest`, `debugAndroidTest`) erfolgreich, **0 Release-Leaks** / **0 Archiv-Testdaten in normalen APKs**, `#1`–`#10` unverändert, `git diff --check` sauber.
+
+### B. Unabhängige Prüfung & Abnahme durch Codex (12.12.2026)
+- **Manuelle Abnahme auf Pixel 10 (`emulator-5554`, API 37):**
+  - Update beider App-Varianten (`app-debug.apk` & `app-archiveTest.apk`) ohne Datenverlust; Erhalt aller **17 ursprünglichen Favoriten** (7 Normal + 10 Archiv) sowie der **2 vorab gesetzten Testfavoriten** (*Dust Bolt 2027* Normal, *Dropkick Murphys 2027* Archiv) nach Update und Offline-Neustart sowie anschließendes gezieltes Entfernen ausschließlich der Testfavoriten (wieder 7/7 und 10/10).
+  - Erhalt sämtlicher Einstellungen, Jahresdesigns, Dunkelmodus, Jahresauswahl (2027), eingeklappter Tage, Autogrammstunden- & Erinnerungsoptionen (15 Min., Systemalarm eingetragen).
+  - Vollbildprüfung von **Accept v1**, **Accept v2**, **Sabaton**, **Heavysaurus** und **Feuerschwanz**: vollständige, einmalige Urheber- und Lizenzangaben (ohne doppeltes `· CC BY-SA 4.0`) sauber oberhalb der Gestenleiste; Zoom, Verschieben, Doppeltipp, Zurücksetzen, Lizenzdialog und Rückkehr zur Liste bestanden.
+  - Offline-Neustart beider App-Varianten im Flugmodus sowie SHA-256-Integritätsprüfung aller **12 Bilder** des aktiven Pakets `#10` erfolgreich.
+  - *Dokumentierte Beobachtung:* Beim ersten Öffnen des Dialogs für *Accept v1* fror einmal die gesamte Emulatoranzeige ein (Android blieb per ADB erreichbar, kein App-Absturz und keine ANR-Meldung). Nach einem vollständigen Neustart desselben Emulators mit erhaltenen Daten ließ sich der Ablauf nicht reproduzieren; Ursache offen.
+- **Automatisierte Android-Instrumentierungstests auf separatem API-37-Testemulator (`x86_64`, `840×1024 px`, `160 dpi`):**
+  - Alle **7/7 Tests** der Klasse `Phase09DFullscreenImageUiAndroidTest` inkl. Zweifingerzoom in `19,402 s` bestanden (früherer Espresso-API-37-Fehler vollständig behoben).
+  - Gegenprobe mit wiederhergestellter Mindesthöhe `viewport.height >= 100.dp` ebenfalls **7/7 Tests** in `19,962 s` bestanden (kleinste gemessene sichtbare Bildhöhe `187 dp` im kompakten Querformat-Testfenster `800×360 dp`; SHA-256 der geprüften Testdatei identisch zur im Repository wiederhergestellten Fassung).
+- **Unabhängige Bestätigung von Python- (52/52) & JVM-Tests (599 passed / 2 skipped / 0 failed) sowie APK-Trennung.**
+
+### C. Verbleibende offene Prüfpunkte (für Phase 10 vorgemerkt)
+- Reale Ausführung der Python-Testsuite unter **Python 3.12** (lokal `3.15.2` + AST-Audit).
+- Geräte-/Emulatorprüfung unter **Android API 26** (Ed25519 über BouncyCastle, lokale Paketaktivierung, Alarmplanung, Offline-Bildspeicher) sowie physische Gerätetests inkl. nativer Spotify-App.

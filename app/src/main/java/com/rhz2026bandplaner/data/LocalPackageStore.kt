@@ -137,6 +137,26 @@ class LocalPackageStore(
     }
 
     /**
+     * Löst sicher eine binäre Medien-Datei (`band_images/...`) aus dem aktuell aktiven
+     * signierten Online-Paket auf (kein Path-Traversal, keine Symlinks).
+     */
+    fun resolveActivePackageMediaFile(relativePath: String): File? = synchronized(storeLock) {
+        if (!MediaValidator.isAllowedBinaryMediaPath(relativePath)) return@synchronized null
+        val state = readActiveStateLocked() ?: return@synchronized null
+        val activeDir = File(packagesRootDir, state.activeDirName)
+        if (!activeDir.isDirectory || Files.isSymbolicLink(activeDir.toPath())) return@synchronized null
+        val target = File(activeDir, relativePath)
+        if (!target.isFile || Files.isSymbolicLink(target.toPath())) return@synchronized null
+        return@synchronized try {
+            val baseCanonical = activeDir.canonicalFile.toPath()
+            val targetCanonical = target.canonicalFile.toPath()
+            if (targetCanonical.startsWith(baseCanonical)) target else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
      * Liest die dauerhafte, monoton steigende Sicherheitsgrenze aus `security_floor.json`,
      * dem SharedPreferences-Backup und `active_state.json` (stets das Maximum).
      */

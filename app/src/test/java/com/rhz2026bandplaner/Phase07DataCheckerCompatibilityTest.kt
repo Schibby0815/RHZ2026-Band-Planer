@@ -98,6 +98,12 @@ class Phase07DataCheckerCompatibilityTest {
             assertTrue("$req missing from candidate", f.isFile)
             packageChecksums[req] = FestivalDataPackageValidator.computeSha256(f.readBytes())
         }
+        val mediaDir = File(candidateDir, "band_images")
+        if (mediaDir.isDirectory) {
+            mediaDir.listFiles()?.filter { it.isFile }?.sortedBy { it.name }?.forEach { imgFile ->
+                packageChecksums["band_images/${imgFile.name}"] = FestivalDataPackageValidator.computeSha256(imgFile.readBytes())
+            }
+        }
 
         val result = FestivalDataPackageValidator.validatePackageDirectory(
             packageDir = candidateDir,

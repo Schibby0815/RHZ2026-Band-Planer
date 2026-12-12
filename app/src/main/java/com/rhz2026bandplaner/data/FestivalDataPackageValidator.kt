@@ -20,6 +20,7 @@ sealed class PackageValidationResult {
         val approvedImagesMap: Map<String, List<BandImage>> = emptyMap(),
         val unapprovedImagesMap: Map<String, List<BandImage>> = emptyMap(),
         val invalidImagesMap: Map<String, List<BandImage>> = emptyMap(),
+        val revokedImagesMap: Map<String, List<BandImage>> = emptyMap(),
     ) : PackageValidationResult()
 
     data class Error(
@@ -225,10 +226,28 @@ object FestivalDataPackageValidator {
             if (path.contains("..") || path.startsWith("/") || path.startsWith("\\") || path.contains(":") || path.contains("\\")) {
                 errors.add("Unzulässiger oder mehrdeutiger Dateipfad im Datenpaket: '$path'")
             }
-            try {
-                decodeStrictUtf8(bytes, path)
-            } catch (e: Exception) {
-                errors.add("Datei '$path' enthält ungültige UTF-8-Sequenzen: ${e.message}")
+            if (MediaValidator.isAllowedBinaryMediaPath(path)) {
+                if (bytes.size > ImageCacheManager.MAX_SINGLE_FILE_BYTES) {
+                    errors.add("Bilddatei '$path' überschreitet das Medien-Einzeldateilimit von 2 MB (${bytes.size} Bytes).")
+                }
+                if (!MediaValidator.isValidImageMagicBytes(bytes, path)) {
+                    errors.add("Bilddatei '$path' enthält ungültige Bild-Header (Magic Bytes).")
+                }
+                val expectedHash = expectedPackageChecksums[path]
+                if (expectedHash.isNullOrBlank() || !isValidHex64(expectedHash)) {
+                    errors.add("Fehlende oder ungültige verpflichtende Paket-Prüfsumme für Bilddatei '$path' in expectedPackageChecksums.")
+                } else {
+                    val actualHash = computeSha256(bytes)
+                    if (!actualHash.equals(expectedHash, ignoreCase = true)) {
+                        errors.add("Abweichende SHA-256-Prüfsumme für Bilddatei '$path': Erwartet '$expectedHash', berechnet '$actualHash'")
+                    }
+                }
+            } else {
+                try {
+                    decodeStrictUtf8(bytes, path)
+                } catch (e: Exception) {
+                    errors.add("Datei '$path' enthält ungültige UTF-8-Sequenzen: ${e.message}")
+                }
             }
         }
 
@@ -378,10 +397,18 @@ object FestivalDataPackageValidator {
             errors.add("Das im Manifest als 'latestYear' deklarierte Jahr (${manifest.latestYear}) ist nicht im 'years'-Array enthalten.")
         }
 
-        // Prüfe auf undeclarierte Paketdateien
+        // Prüfe auf undeclarierte Paketdateien (inkl. referenzierter Paket-Bilddateien aus bands.json)
         val allowedFiles = mutableSetOf("manifest.json", "bands.json", "themes.json", "id_registry.json")
         if (changelogBytes != null) allowedFiles.add("changelog.json")
         manifest.years.forEach { allowedFiles.add(it.dataUrl) }
+        bands.forEach { b ->
+            b.images.forEach { img ->
+                val localPath = img.localAssetPath
+                if (localPath != null && MediaValidator.isAllowedBinaryMediaPath(localPath)) {
+                    allowedFiles.add(localPath)
+                }
+            }
+        }
 
         val extraFiles = fileMap.keys.filter { it !in allowedFiles }
         if (extraFiles.isNotEmpty()) {
@@ -471,6 +498,7 @@ object FestivalDataPackageValidator {
         val approvedImagesMap = mutableMapOf<String, List<BandImage>>()
         val unapprovedImagesMap = mutableMapOf<String, List<BandImage>>()
         val invalidImagesMap = mutableMapOf<String, List<BandImage>>()
+        val revokedImagesMap = mutableMapOf<String, List<BandImage>>()
 
         val sanitizedBands = mutableListOf<Band>()
 
@@ -481,7 +509,12 @@ object FestivalDataPackageValidator {
             }
             warnings.addAll(bMediaWarnings)
 
-            val mediaDetailed = MediaValidator.validateBandImagesDetailed(band.images, band.bandId)
+            val mediaDetailed = MediaValidator.validateBandImagesDetailed(
+                images = band.images,
+                bandId = band.bandId,
+                packageFileMap = fileMap,
+                promoteVerifiedEntries = true,
+            )
             if (mediaDetailed.errors.isNotEmpty()) {
                 errors.addAll(mediaDetailed.errors)
             }
@@ -493,6 +526,9 @@ object FestivalDataPackageValidator {
             }
             if (mediaDetailed.invalidImages.isNotEmpty()) {
                 invalidImagesMap[band.bandId] = mediaDetailed.invalidImages
+            }
+            if (mediaDetailed.revokedImages.isNotEmpty()) {
+                revokedImagesMap[band.bandId] = mediaDetailed.revokedImages
             }
             warnings.addAll(mediaDetailed.warnings)
 
@@ -506,7 +542,14 @@ object FestivalDataPackageValidator {
                 }
                 src.copy(url = safeUrl, license = safeLic)
             }
-            sanitizedBands.add(band.copy(images = mediaDetailed.approvedImages, logoUrl = safeLogoUrl, sources = safeSources))
+            sanitizedBands.add(
+                band.copy(
+                    images = mediaDetailed.approvedImages,
+                    revokedImages = mediaDetailed.revokedImages,
+                    logoUrl = safeLogoUrl,
+                    sources = safeSources,
+                )
+            )
         }
 
         for ((yData, events) in yearDataList) {
@@ -672,7 +715,8 @@ object FestivalDataPackageValidator {
                 warnings = warnings,
                 approvedImagesMap = approvedImagesMap,
                 unapprovedImagesMap = unapprovedImagesMap,
-                invalidImagesMap = invalidImagesMap
+                invalidImagesMap = invalidImagesMap,
+                revokedImagesMap = revokedImagesMap
             )
         }
     }

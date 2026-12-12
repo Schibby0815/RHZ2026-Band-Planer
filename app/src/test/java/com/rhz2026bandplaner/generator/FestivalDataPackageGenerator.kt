@@ -253,8 +253,9 @@ object FestivalDataPackageGenerator {
             initialEvents = regEventsAllMap.values.toList()
         )
 
-        // 3. Erstelle 'bands.json' (mit kuratierten Phase-09B-Profilen bei striktem ID-/Namenserhalt)
+        // 3. Erstelle 'bands.json' (mit kuratierten Phase-09B-Profilen + verifizierten Phase-09D-Pilotbildern)
         val curatedProfiles = loadCuratedBandProfiles()
+        val pilotImagesByBand = loadPilotBandImages(setOf("bundled_main_and_archive"))
         val bandsArray = JSONArray()
         for (b in updatedRegistry.getAllBands()) {
             val assignedEventIds = updatedRegistry.getAllEvents().filter { it.bandId == b.bandId }.map { it.eventId }
@@ -319,6 +320,11 @@ object FestivalDataPackageGenerator {
                     })
                 }
                 bObj.put("sources", bandSources)
+            }
+            pilotImagesByBand[b.bandId]?.let { imgs ->
+                val imgArr = JSONArray()
+                imgs.forEach { imgArr.put(it) }
+                bObj.put("images", imgArr)
             }
             bandsArray.put(bObj)
         }
@@ -449,7 +455,7 @@ object FestivalDataPackageGenerator {
 
         val registryJson = updatedRegistry.toJsonString()
 
-        val filesMap = mapOf(
+        val filesMap = linkedMapOf(
             "manifest.json" to manifestJson.toByteArray(Charsets.UTF_8),
             "bands.json" to bandsJson.toByteArray(Charsets.UTF_8),
             "themes.json" to themesJson.toByteArray(Charsets.UTF_8),
@@ -458,6 +464,9 @@ object FestivalDataPackageGenerator {
             "json/festival_2026.json" to festival2026Bytes,
             "json/festival_2027.json" to festival2027Bytes
         )
+        loadPilotBandImageFiles(pilotImagesByBand, listOf(File("src/main/assets"), File("app/src/main/assets"))).forEach { (rel, bytes) ->
+            filesMap[rel] = bytes
+        }
 
         val checksumsMap = filesMap.mapValues { FestivalDataPackageValidator.computeSha256(it.value) }
 
@@ -516,6 +525,67 @@ object FestivalDataPackageGenerator {
                 check(!result.containsKey(bandId)) { "Doppelte Band-ID '$bandId' in kuratierten Kandidatendateien." }
                 result[bandId] = obj
             }
+        }
+        return result
+    }
+
+    fun loadPilotBandImages(allowedScopes: Set<String>): Map<String, List<JSONObject>> {
+        val researchDir = listOf(
+            File("docs/band_research"),
+            File("../docs/band_research")
+        ).find { it.isDirectory }
+            ?: throw IllegalStateException("Kuratiertes Bandrecherche-Verzeichnis 'docs/band_research' nicht gefunden.")
+
+        val pilotFile = File(researchDir, "pilot_band_images.json")
+        if (!pilotFile.exists()) return emptyMap()
+        val root = JSONObject(pilotFile.readText(Charsets.UTF_8))
+        val arr = root.optJSONArray("pilotImages") ?: return emptyMap()
+
+        val result = linkedMapOf<String, MutableList<JSONObject>>()
+        for (i in 0 until arr.length()) {
+            val raw = arr.getJSONObject(i)
+            val scope = raw.optString("scope", "")
+            if (scope !in allowedScopes) continue
+            val bandId = raw.getString("bandId")
+            val schemaImg = JSONObject().apply {
+                put("imageId", raw.getString("imageId"))
+                put("imageType", raw.optString("imageType", "PHOTO"))
+                put("url", raw.getString("url"))
+                if (!raw.isNull("title")) put("title", raw.getString("title"))
+                if (!raw.isNull("caption")) put("caption", raw.getString("caption"))
+                if (!raw.isNull("author")) put("author", raw.getString("author"))
+                if (!raw.isNull("sourceUrl")) put("sourceUrl", raw.getString("sourceUrl"))
+                if (!raw.isNull("localAssetPath")) put("localAssetPath", raw.getString("localAssetPath"))
+                if (!raw.isNull("checksum")) put("checksum", raw.getString("checksum"))
+                if (!raw.isNull("mimeType")) put("mimeType", raw.getString("mimeType"))
+                if (!raw.isNull("width")) put("width", raw.getInt("width"))
+                if (!raw.isNull("height")) put("height", raw.getInt("height"))
+                if (!raw.isNull("fileSizeBytes")) put("fileSizeBytes", raw.getLong("fileSizeBytes"))
+                if (!raw.isNull("focalBiasY")) put("focalBiasY", raw.getDouble("focalBiasY"))
+                if (!raw.isNull("license")) put("license", JSONObject(raw.getJSONObject("license").toString()))
+                if (!raw.isNull("mediaVerification")) put("mediaVerification", JSONObject(raw.getJSONObject("mediaVerification").toString()))
+            }
+            result.getOrPut(bandId) { mutableListOf() }.add(schemaImg)
+        }
+        return result
+    }
+
+    fun loadPilotBandImageFiles(
+        pilotImagesByBand: Map<String, List<JSONObject>>,
+        candidateAssetRoots: List<File>,
+    ): Map<String, ByteArray> {
+        val assetRoot = candidateAssetRoots.find { it.isDirectory }
+            ?: throw IllegalStateException("Asset-Wurzelverzeichnis für Bandbilder nicht gefunden.")
+        val result = linkedMapOf<String, ByteArray>()
+        val relPaths = pilotImagesByBand.values
+            .flatten()
+            .mapNotNull { it.optString("localAssetPath", "").takeIf { p -> p.isNotBlank() } }
+            .distinct()
+            .sorted()
+        for (rel in relPaths) {
+            val f = File(assetRoot, rel)
+            check(f.isFile) { "Referenzierte Pilot-Bilddatei '${f.absolutePath}' fehlt." }
+            result[rel] = f.readBytes()
         }
         return result
     }

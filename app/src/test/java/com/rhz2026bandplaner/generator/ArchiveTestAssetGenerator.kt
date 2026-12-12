@@ -289,14 +289,23 @@ class ArchiveTestAssetGenerator {
             eventsArray.put(eObj)
         }
 
-        // 3. Update bands.json in memory (mit kuratierten Phase-09B-Profilen bei striktem ID-/Namenserhalt)
+        // 3. Update bands.json in memory (mit kuratierten Phase-09B-Profilen + verifizierten Phase-09D-Pilotbildern)
         val curatedProfiles = FestivalDataPackageGenerator.loadCuratedBandProfiles()
+        val archivePilotImages = FestivalDataPackageGenerator.loadPilotBandImages(
+            setOf("bundled_main_and_archive", "bundled_archive_only")
+        )
         val finalBandsArray = JSONArray()
         val writtenBandIds = mutableSetOf<String>()
 
         for (i in 0 until mainBandsArray.length()) {
             val bObj = mainBandsArray.getJSONObject(i)
-            writtenBandIds.add(bObj.getString("bandId"))
+            val bId = bObj.getString("bandId")
+            writtenBandIds.add(bId)
+            archivePilotImages[bId]?.let { imgs ->
+                val imgArr = JSONArray()
+                imgs.forEach { imgArr.put(it) }
+                bObj.put("images", imgArr)
+            }
             finalBandsArray.put(bObj)
         }
 
@@ -336,11 +345,22 @@ class ArchiveTestAssetGenerator {
                         })
                     }
                 }
+                archivePilotImages[bId]?.let { imgs ->
+                    val imgArr = JSONArray()
+                    imgs.forEach { imgArr.put(it) }
+                    newBandObj.put("images", imgArr)
+                }
                 finalBandsArray.put(newBandObj)
             }
         }
 
         fileMap["bands.json"] = finalBandsArray.toString(2).toByteArray(Charsets.UTF_8)
+        FestivalDataPackageGenerator.loadPilotBandImageFiles(
+            archivePilotImages,
+            listOf(File("src/archiveTest/assets"), File("app/src/archiveTest/assets"))
+        ).forEach { (rel, bytes) ->
+            fileMap[rel] = bytes
+        }
 
         // 4. Update id_registry.json in memory
         val updatedRegistry = CentralIdRegistry(

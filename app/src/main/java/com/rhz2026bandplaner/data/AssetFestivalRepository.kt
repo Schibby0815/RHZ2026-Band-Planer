@@ -168,6 +168,15 @@ class AssetFestivalRepository(
             if (b != null) fileMap[dataUrl] = b
         }
 
+        // Lade deklarierte gebündelte Bandbilder (`band_images/*`) aus den Assets
+        val expectedMediaPaths = expectedPackageChecksums.keys
+            .filter { MediaValidator.isAllowedBinaryMediaPath(it) }
+            .sorted()
+        for (mediaPath in expectedMediaPaths) {
+            val b = readAssetBytes(mediaPath, isRequired = true)
+            if (b != null) fileMap[mediaPath] = b
+        }
+
         if (errors.isNotEmpty()) {
             return RepositoryResult.Error(errors, warnings)
         }

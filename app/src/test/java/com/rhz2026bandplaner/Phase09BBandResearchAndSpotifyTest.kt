@@ -102,7 +102,7 @@ class Phase09BBandResearchAndSpotifyTest {
         assertEquals(listOf(2027, 2026, 2025), archivePkg.manifest.years.map { it.year })
         assertEquals(167, archivePkg.bands.size)
         assertEquals(
-            "1952bffb8ab685d5c5a238b621a1a4ff10faff9a049b68054297346d26a32622",
+            "a6b7c256dbdd291e8c804cda8c51990451629bea26ef9991603134c573eeea31",
             archiveChecksums.getValue("bands.json"),
         )
 
@@ -154,9 +154,19 @@ class Phase09BBandResearchAndSpotifyTest {
                 assertTrue("Unsichere Quell-URL für $bid: ${src.url}", src.url?.startsWith("https://") == true)
                 assertFalse("fetchedAt fehlt für $bid", src.fetchedAt.isNullOrBlank())
             }
-            // Keine ungeklärten Bilder oder Logos in Phase 09B einbinden
-            assertTrue("images muss in Phase 09B leer sein für $bid", band.images.isEmpty())
-            assertNull("logoUrl muss in Phase 09B null sein für $bid", band.logoUrl)
+            // Ab Phase 09D: Nur die 11 geprüften Pilotbands haben verifizierte Fotos, alle anderen bleiben leer; keine Logos
+            val expectedPilotImageBands = setOf(
+                "band_heavysaurus", "band_feuerschwanz", "band_kreator", "band_doro",
+                "band_arch_enemy", "band_accept", "band_gutalax", "band_coppelius",
+                "band_apocalyptica", "band_aephanemer", "band_powerwolf",
+            )
+            if (bid in expectedPilotImageBands) {
+                assertEquals("Geprüfte Pilotband $bid muss genau 1 freigegebenes Foto besitzen", 1, band.images.size)
+                assertTrue("Pilotbild für $bid muss nach Paketprüfung freigegeben sein", band.images.first().isApproved)
+            } else {
+                assertTrue("Nicht-Pilotband $bid muss weiterhin bildfrei sein", band.images.isEmpty())
+            }
+            assertNull("logoUrl muss weiterhin null sein für $bid", band.logoUrl)
 
             if (bid in expectedFallbackBandIds) {
                 assertNull("Fallback-Band $bid darf keine spotifyId haben", band.spotifyId)

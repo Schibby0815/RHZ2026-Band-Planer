@@ -8,7 +8,7 @@ import os
 import re
 import urllib.parse
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -23,7 +23,73 @@ HEX64_RE = re.compile(r"^[a-fA-F0-9]{64}$")
 ID_SAFE_RE = re.compile(r"^[a-zA-Z0-9_\-]+$")
 SPOTIFY_ARTIST_ID_RE = re.compile(r"^[A-Za-z0-9]{22}$")
 ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$")
+STRICT_UTC_Z_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$")
+BINARY_MEDIA_PATH_RE = re.compile(r"^band_images/[a-zA-Z0-9._-]+\.(jpg|jpeg|png|webp)$")
+MAX_MEDIA_FILE_BYTES = 2 * 1024 * 1024
+MEDIA_APPROVAL_DOMAIN = "RHZ-MEDIA-APPROVAL-V1"
 SIGNED_INDEX_OPTIONAL_FILES = frozenset({"package_index.json", "package_index.json.sig"})
+
+
+def parse_iso_utc_timestamp(ts: Optional[str]) -> Optional[datetime]:
+    """Parst einen strikten ISO-8601-UTC-Zeitstempel (`...Z`) in ein timezone-aware UTC-datetime."""
+    if not ts or not isinstance(ts, str):
+        return None
+    raw = ts.strip()
+    if not STRICT_UTC_Z_RE.match(raw):
+        return None
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def is_plausible_real_utc_timestamp(
+    ts: Optional[str],
+    reference_now: Optional[datetime] = None,
+    max_future_skew_seconds: int = 300,
+) -> Tuple[bool, Optional[str]]:
+    """Prüft, ob ein Prüfzeitstempel striktes UTC-Format (`Z`) hat und nicht in der Zukunft liegt."""
+    parsed = parse_iso_utc_timestamp(ts)
+    if parsed is None:
+        return False, f"Ungültiger UTC-Zeitstempel (erwartet YYYY-MM-DDTHH:MM:SSZ): '{ts}'"
+    now_utc = (reference_now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    if parsed > now_utc + timedelta(seconds=max_future_skew_seconds):
+        return (
+            False,
+            f"Prüfzeitstempel '{ts}' liegt in der Zukunft gegenüber aktuellem UTC-Zeitpunkt "
+            f"'{now_utc.replace(microsecond=0).isoformat().replace('+00:00', 'Z')}' "
+            "(mögliche Verwechslung von Lokalzeit und UTC).",
+        )
+    return True, None
+
+GENERIC_FORBIDDEN_LICENSE_NAMES = frozenset({
+    "attribution",
+    "attribution only",
+    "unknown",
+    "unbekannt",
+    "copyright",
+    "copyrighted",
+    "all rights reserved",
+    "fair use",
+    "promotional",
+    "promo",
+    "press",
+})
+
+APPROVED_MEDIA_SPDX_LICENSES = frozenset({
+    "CC-BY-2.0",
+    "CC-BY-2.5",
+    "CC-BY-3.0",
+    "CC-BY-3.0-DE",
+    "CC-BY-4.0",
+    "CC-BY-SA-2.0",
+    "CC-BY-SA-2.5",
+    "CC-BY-SA-3.0",
+    "CC-BY-SA-3.0-DE",
+    "CC-BY-SA-4.0",
+    "CC0-1.0",
+    "FAL-1.3",
+})
 
 
 def strict_json_loads(text: str) -> Any:
@@ -62,6 +128,106 @@ def is_secure_https_url(url: Optional[str]) -> bool:
     if parsed.username is not None or parsed.password is not None:
         return False
     return True
+
+
+def is_safe_image_url(url: Optional[str]) -> bool:
+    if not is_secure_https_url(url):
+        return False
+    parsed = urllib.parse.urlsplit(url or "")
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if not host or host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".home.arpa")):
+        return False
+    try:
+        import ipaddress
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified:
+            return False
+    except ValueError:
+        pass
+    return True
+
+
+def is_allowed_binary_media_path(rel_path: Optional[str]) -> bool:
+    if not rel_path:
+        return False
+    if ".." in rel_path or rel_path.startswith("/") or "\\" in rel_path or ":" in rel_path:
+        return False
+    return bool(BINARY_MEDIA_PATH_RE.match(rel_path))
+
+
+def detect_image_mime_from_magic_bytes(data: bytes) -> Optional[str]:
+    if len(data) < 12:
+        return None
+    if data[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def is_valid_image_magic_bytes(data: bytes, expected_path_or_mime: Optional[str] = None) -> bool:
+    detected = detect_image_mime_from_magic_bytes(data)
+    if not detected:
+        return False
+    if not expected_path_or_mime:
+        return True
+    lower = expected_path_or_mime.lower()
+    if lower == "image/jpeg" or lower.endswith((".jpg", ".jpeg")):
+        return detected == "image/jpeg"
+    if lower == "image/png" or lower.endswith(".png"):
+        return detected == "image/png"
+    if lower == "image/webp" or lower.endswith(".webp"):
+        return detected == "image/webp"
+    return False
+
+
+def is_license_complete_for_approval(
+    license_obj: Optional[Dict[str, Any]],
+    author: Optional[str],
+    source_url: Optional[str],
+) -> bool:
+    if not isinstance(license_obj, dict):
+        return False
+    lic_name = str(license_obj.get("licenseName") or "").strip()
+    if not lic_name or lic_name.lower() in GENERIC_FORBIDDEN_LICENSE_NAMES:
+        return False
+    if not (author or "").strip():
+        return False
+    if not is_safe_image_url(source_url):
+        return False
+    spdx = str(license_obj.get("spdxId") or "").strip().upper()
+    if spdx not in APPROVED_MEDIA_SPDX_LICENSES:
+        return False
+    if not is_safe_image_url(license_obj.get("url")):
+        return False
+    if not str(license_obj.get("attributionText") or "").strip():
+        return False
+    return True
+
+
+def compute_media_approval_sha256(band_id: str, image_obj: Dict[str, Any]) -> str:
+    """Computes the canonical RHZ-MEDIA-APPROVAL-V1 hash identical to Kotlin MediaVerification.computeApprovalSha256."""
+    lic = image_obj.get("license") or {}
+    fields = [
+        MEDIA_APPROVAL_DOMAIN,
+        str(band_id or "").strip(),
+        str(image_obj.get("imageId") or "").strip(),
+        str(image_obj.get("imageType") or "PHOTO").strip(),
+        str(image_obj.get("url") or "").strip(),
+        str(image_obj.get("localAssetPath") or "").strip(),
+        str(image_obj.get("checksum") or "").strip().lower(),
+        str(image_obj.get("author") or "").strip(),
+        str(image_obj.get("sourceUrl") or "").strip(),
+        str(lic.get("licenseName") or "").strip(),
+        str(lic.get("spdxId") or "").strip(),
+        str(lic.get("url") or "").strip(),
+        str(lic.get("attributionText") or "").strip(),
+        str(lic.get("modificationNotice") or "").strip(),
+    ]
+    canonical = "\n".join(f"{len(f)}:{f}" for f in fields)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _check_json_type(value: Any, expected: Any) -> bool:
@@ -220,14 +386,22 @@ def validate_package_directory(
             if total_size > MAX_TOTAL_PACKAGE_SIZE_BYTES:
                 errors.append("Gesamtgröße des Pakets überschreitet 50 MB.")
                 break
-            try:
-                text = raw.decode("utf-8")
-            except UnicodeDecodeError as exc:
-                errors.append(f"Ungültige UTF-8-Kodierung in '{rel}': {exc}")
-                continue
-            if not text.strip():
-                errors.append(f"Datei '{rel}' enthält nur Leerzeichen.")
-                continue
+            if is_allowed_binary_media_path(rel):
+                if len(raw) > MAX_MEDIA_FILE_BYTES:
+                    errors.append(f"Bilddatei '{rel}' überschreitet das 2-MB-Medienlimit ({len(raw)} Bytes).")
+                    continue
+                if not is_valid_image_magic_bytes(raw, rel):
+                    errors.append(f"Bilddatei '{rel}' besitzt ungültige Bild-Header (Magic Bytes).")
+                    continue
+            else:
+                try:
+                    text = raw.decode("utf-8")
+                except UnicodeDecodeError as exc:
+                    errors.append(f"Ungültige UTF-8-Kodierung in '{rel}': {exc}")
+                    continue
+                if not text.strip():
+                    errors.append(f"Datei '{rel}' enthält nur Leerzeichen.")
+                    continue
             file_map[rel] = raw
             checksums[rel] = compute_sha256(raw)
 
@@ -292,6 +466,12 @@ def validate_package_directory(
     if manifest["latestYear"] not in seen_years:
         errors.append(f"latestYear {manifest['latestYear']} nicht in manifest.years enthalten.")
 
+    for b in bands:
+        for img in b.get("images") or []:
+            lp = img.get("localAssetPath")
+            if lp and is_allowed_binary_media_path(lp):
+                allowed_files.add(lp)
+
     extra_files = sorted(set(file_map.keys()) - allowed_files)
     if extra_files:
         errors.append(f"Nicht im Manifest deklarierte Dateien im Paket: {', '.join(extra_files)}")
@@ -305,14 +485,87 @@ def validate_package_directory(
         if not ID_SAFE_RE.match(bid):
             errors.append(f"Ungültige bandId-Zeichen in bands.json: '{bid}'")
         band_by_id[bid] = b
-        # Media URL safety check
+        # Media URL, license, and content-bound approval verification (Phase 09D)
         if b.get("logoUrl") and not is_secure_https_url(b["logoUrl"]):
             errors.append(f"Unsichere logoUrl für Band '{bid}': {b['logoUrl']}")
+        seen_image_ids: Set[str] = set()
         for img in b.get("images") or []:
-            if not is_secure_https_url(img.get("url")):
+            iid = str(img.get("imageId") or "")
+            if iid in seen_image_ids:
+                errors.append(f"Band '{bid}': Doppelte imageId '{iid}'.")
+            seen_image_ids.add(iid)
+            if not is_safe_image_url(img.get("url")):
                 errors.append(f"Unsichere Bild-URL für Band '{bid}': {img.get('url')}")
+            if img.get("sourceUrl") and not is_safe_image_url(img.get("sourceUrl")):
+                errors.append(f"Unsichere Bild-Quell-URL für Band '{bid}': {img.get('sourceUrl')}")
             if img.get("isApproved") is True:
                 errors.append(f"Unzulässiges Freigabefeld 'isApproved' in bands.json für Band '{bid}'.")
+            lp = img.get("localAssetPath")
+            if lp is not None and not is_allowed_binary_media_path(lp):
+                errors.append(f"Band '{bid}', Bild '{iid}': Unzulässiger localAssetPath '{lp}'.")
+            mver = img.get("mediaVerification")
+            if mver is None:
+                warnings.append(
+                    f"Band '{bid}', Bild '{iid}': Keine mediaVerification vorhanden (wird als unapproved isoliert)."
+                )
+            elif not isinstance(mver, dict):
+                errors.append(f"Band '{bid}', Bild '{iid}': mediaVerification muss ein Objekt sein.")
+            else:
+                mstatus = mver.get("status")
+                if mstatus == "REVOKED":
+                    if mver.get("verifiedBandId") != bid or mver.get("verifiedImageId") != iid:
+                        errors.append(f"Band '{bid}', Bild '{iid}': Ungültige Bindung im Widerrufsnachweis.")
+                    if not HEX64_RE.match(str(mver.get("verifiedSha256") or "")):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Ungültige verifiedSha256 im Widerrufsnachweis.")
+                    if not HEX64_RE.match(str(mver.get("approvalSha256") or "")):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Ungültige approvalSha256 im Widerrufsnachweis.")
+                    if not ISO_UTC_RE.match(str(mver.get("verifiedAt") or "")):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Ungültiges verifiedAt im Widerrufsnachweis.")
+                    rev_at = mver.get("revokedAt")
+                    if rev_at and not ISO_UTC_RE.match(str(rev_at)):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Ungültiges revokedAt im Widerrufsnachweis.")
+                    warnings.append(f"Band '{bid}', Bild '{iid}': Widerrufenes Bild erkannt und gesperrt.")
+                elif mstatus == "VERIFIED":
+                    if not is_license_complete_for_approval(img.get("license"), img.get("author"), img.get("sourceUrl")):
+                        errors.append(
+                            f"Band '{bid}', Bild '{iid}': Unvollständige oder generische Lizenz-/Urheberangaben "
+                            "(z. B. bloßes 'Attribution' unzulässig)."
+                        )
+                    img_sha = str(img.get("checksum") or "").strip().lower()
+                    if not HEX64_RE.match(img_sha):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Fehlende oder ungültige SHA-256 checksum.")
+                    if mver.get("verifiedBandId") != bid:
+                        errors.append(f"Band '{bid}', Bild '{iid}': mediaVerification.verifiedBandId weicht ab.")
+                    if mver.get("verifiedImageId") != iid:
+                        errors.append(f"Band '{bid}', Bild '{iid}': mediaVerification.verifiedImageId weicht ab.")
+                    if str(mver.get("verifiedSha256") or "").lower() != img_sha:
+                        errors.append(f"Band '{bid}', Bild '{iid}': mediaVerification.verifiedSha256 weicht von checksum ab.")
+                    if not ISO_UTC_RE.match(str(mver.get("verifiedAt") or "")):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Ungültiges verifiedAt in mediaVerification.")
+                    if mver.get("sourceUrl") and not is_safe_image_url(mver.get("sourceUrl")):
+                        errors.append(f"Band '{bid}', Bild '{iid}': Unsichere sourceUrl in mediaVerification.")
+                    expected_approval = compute_media_approval_sha256(bid, img)
+                    if str(mver.get("approvalSha256") or "").lower() != expected_approval.lower():
+                        errors.append(
+                            f"Band '{bid}', Bild '{iid}': Ungültige/manipulierte approvalSha256 in mediaVerification."
+                        )
+                    if lp:
+                        raw_media = file_map.get(lp)
+                        if raw_media is None:
+                            errors.append(f"Band '{bid}', Bild '{iid}': Referenzierte Paket-Bilddatei '{lp}' fehlt.")
+                        else:
+                            if len(raw_media) > MAX_MEDIA_FILE_BYTES:
+                                errors.append(f"Band '{bid}', Bild '{iid}': Paket-Bilddatei '{lp}' > 2 MB.")
+                            if not is_valid_image_magic_bytes(raw_media, lp):
+                                errors.append(f"Band '{bid}', Bild '{iid}': Ungültige Magic Bytes in '{lp}'.")
+                            if img.get("mimeType") and not is_valid_image_magic_bytes(raw_media, img["mimeType"]):
+                                errors.append(f"Band '{bid}', Bild '{iid}': MIME-Typ passt nicht zu '{lp}'.")
+                            if checksums.get(lp, "").lower() != img_sha:
+                                errors.append(f"Band '{bid}', Bild '{iid}': SHA-256 von '{lp}' weicht von checksum ab.")
+                            if img.get("fileSizeBytes") is not None and len(raw_media) != int(img["fileSizeBytes"]):
+                                errors.append(f"Band '{bid}', Bild '{iid}': fileSizeBytes weicht von Dateigröße von '{lp}' ab.")
+                else:
+                    errors.append(f"Band '{bid}', Bild '{iid}': Ungültiger mediaVerification.status '{mstatus}'.")
         for src in b.get("sources") or []:
             if src.get("url") and not is_secure_https_url(src["url"]):
                 errors.append(f"Unsichere Quell-URL für Band '{bid}': {src['url']}")

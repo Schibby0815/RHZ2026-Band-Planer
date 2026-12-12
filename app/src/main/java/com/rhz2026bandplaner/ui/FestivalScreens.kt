@@ -31,6 +31,7 @@ fun RunningOrderScreen(
     bands: List<FestivalBand>,
     sharedPreferences: SharedPreferences,
     onToggleFavorite: (String) -> Unit,
+    onOpenBandDetail: ((FestivalBand) -> Unit)? = null,
 ) {
     val groupedBands = remember(bands) {
         bands.groupBy { band ->
@@ -71,10 +72,10 @@ fun RunningOrderScreen(
         .filter { it.isNotEmpty() }
         .toSet()
 
-    // State für den Detail-Dialog
+    // Fallback-State für eigenständige Aufrufe ohne Activity-Overlay-Host
     var selectedBandForDetail by remember { mutableStateOf<FestivalBand?>(null) }
 
-    if (selectedBandForDetail != null) {
+    if (onOpenBandDetail == null && selectedBandForDetail != null) {
         val currentBand = bands.find { it.id == selectedBandForDetail!!.id } ?: selectedBandForDetail!!
         BandDetailDialog(
             band = currentBand,
@@ -151,7 +152,13 @@ fun RunningOrderScreen(
                     BandRow(
                         band = band,
                         onToggleFavorite = onToggleFavorite,
-                        onCardClick = { selectedBandForDetail = band },
+                        onCardClick = {
+                            if (onOpenBandDetail != null) {
+                                onOpenBandDetail(band)
+                            } else {
+                                selectedBandForDetail = band
+                            }
+                        },
                     )
                 }
             }
@@ -167,6 +174,7 @@ fun FavoritesScreen(
     sharedPreferences: SharedPreferences,
     onEnableSignings: () -> Unit = {},
     onToggleFavorite: ((String) -> Unit)? = null,
+    onOpenBandDetail: ((FestivalBand) -> Unit)? = null,
 ) {
     val visibleFavorites = remember(bands) { bands.filter { it.isFavorite } }
     val allFavorites = remember(allBands) { allBands.filter { it.isFavorite } }
@@ -174,10 +182,10 @@ fun FavoritesScreen(
         allFavorites.count { it.type == EventType.SIGNING } - visibleFavorites.count { it.type == EventType.SIGNING }
     }
 
-    // State für den Detail-Dialog
+    // Fallback-State für eigenständige Aufrufe ohne Activity-Overlay-Host
     var selectedBandForDetail by remember { mutableStateOf<FestivalBand?>(null) }
 
-    if (selectedBandForDetail != null) {
+    if (onOpenBandDetail == null && selectedBandForDetail != null) {
         val currentBand = allBands.find { it.id == selectedBandForDetail!!.id } ?: selectedBandForDetail!!
         BandDetailDialog(
             band = currentBand,
@@ -354,7 +362,13 @@ fun FavoritesScreen(
                                     band = item.band,
                                     modifier = Modifier.fillMaxWidth(),
                                     isConflict = false,
-                                    onClick = { selectedBandForDetail = item.band },
+                                    onClick = {
+                                        if (onOpenBandDetail != null) {
+                                            onOpenBandDetail(item.band)
+                                        } else {
+                                            selectedBandForDetail = item.band
+                                        }
+                                    },
                                 )
                             }
                             is FavoriteTimelineItem.ConflictItem -> {
@@ -377,13 +391,25 @@ fun FavoritesScreen(
                                             items = item.bands,
                                             blockStart = blockStart,
                                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                                            onBandClick = { selectedBandForDetail = it },
+                                            onBandClick = {
+                                                if (onOpenBandDetail != null) {
+                                                    onOpenBandDetail(it)
+                                                } else {
+                                                    selectedBandForDetail = it
+                                                }
+                                            },
                                         )
                                         TimelineColumn(
                                             items = item.signings,
                                             blockStart = blockStart,
                                             modifier = Modifier.weight(1f).fillMaxHeight(),
-                                            onBandClick = { selectedBandForDetail = it },
+                                            onBandClick = {
+                                                if (onOpenBandDetail != null) {
+                                                    onOpenBandDetail(it)
+                                                } else {
+                                                    selectedBandForDetail = it
+                                                }
+                                            },
                                         )
                                     }
                                 }

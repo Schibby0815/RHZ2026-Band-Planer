@@ -1,7 +1,7 @@
-# Vorbereitung der Bild- und Logorecherche (Phase 09B – Schritt 5)
+# Vorbereitung der Bild- und Logorecherche (Phase 09B – Schritt 5 / Update Phase 09D)
 
-Stand der Metadaten-Abfrage: **2026-12-11 (UTC)**  
-**Wichtiger Status:** In Phase 09B wurden **keine Bilder heruntergeladen, eingebunden oder veröffentlicht** (`images: []`, `logoUrl: null` in sämtlichen Banddaten). Dieses Dokument erfasst ausschließlich geprüfte Quellen, Lizenzbedingungen, Urheber und erforderliche Namensnennungen als rechtssichere Grundlage für die spätere separate Bildintegration.
+Stand der Metadaten-Abfrage: **2026-12-11 (UTC)** | **Phase-09D-Update: 2026-12-12**
+**Status:** In Phase 09B wurden keine Bilder eingebunden (`images: []`, `logoUrl: null`). In **Phase 09D (`1.4.0-alpha.13` / `versionCode = 27`)** wurde nun die vollständige technische Grundlage inkl. `mediaVerification` (`RHZ-MEDIA-APPROVAL-V1`), Offline-Speicher (`BandImageOfflineStore`), Lizenzdialog und **13 einzeln geprüften Pilotfotos** (`docs/band_research/pilot_band_images.json`) umgesetzt (`8` gebündelt in `main/assets`, `11` in `archiveTest/assets`, `12` im signierten Paket `#9` `v9_band_images`; `band_rauhbein` wegen bloßem `{{Attribution}}` bewusst zurückgestellt; weiterhin `0` Logos). Alle übrigen Bands bleiben bis zur späteren Vollimport-Phase ohne Bild. Details siehe `docs/BILDINTEGRATION_ARCHITEKTUR.md`.
 
 ## 1. Rechtliche Grundsätze für die spätere Integration
 

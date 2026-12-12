@@ -153,6 +153,45 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ---
 
+### Phase 09D – Technische Integration echter Bandbilder, Medienfreigabe & Offline-Verfügbarkeit (`1.4.0-alpha.13` / `versionCode = 27`)
+- [x] Einzeln rechte- und sichtgeprüfte Pilot-Auswahl (**13 CC-BY-/CC-BY-SA-Fotos**, `docs/band_research/pilot_band_images.json`; `8` in `main/assets`, `11` in `archiveTest/assets`, `12` in Paket `#9`, `band_rauhbein` wegen bloßem `{{Attribution}}` bewusst zurückgestellt, `0` Logos).
+- [x] Kryptografisch inhaltsgebundene Medienfreigabe (`mediaVerification` + `RHZ-MEDIA-APPROVAL-V1` `approvalSha256`) & sofortige Widerrufbarkeit (`REVOKED`), striktes Verbot von rohem `isApproved` im Schema, binäre `band_images/*`-Prüfung (SHA-256 + Magic Bytes + `<= 2 MB`) in Python (`validator.py`, `signing.py`, `diff_engine.py`, `band_research.py`) und Android (`MediaValidator.kt`, `FestivalDataPackageValidator.kt`, `OnlinePackageVerifier.kt`).
+- [x] Dreistufige Offline-Speicherarchitektur (`BandImageOfflineStore` in `filesDir/band_images_offline`, `40 MB`, atomares Schreiben mit `fd.sync()`, Korruptions-Selbstheilung, LRU) getrennt von RAM (`10 MB`) & Temp-Cache (`cacheDir`, `10 MB`) sowie abgesicherter `SafeImageDownloader` (HTTPS-Allowlist, DNS-Public-IP-/SSRF-Schutz, max. 3 Redirects) & sicheres Bitmap-Downsampling (`<= 2048 px`).
+- [x] UI-Integration in `BandDetailDialog`, `FullscreenImageZoomContent` (begrenztes Zoomen/Verschieben & Doppeltipp via `FullscreenZoomMath.kt`; Activity-Fenster-Overlay in `MainActivity`; Beseitigung doppelter Lizenzangaben bei äquivalenten SPDX-/Anzeigenamen wie `CC-BY-SA-4.0` ≡ `CC BY-SA 4.0` sowie Abgleich der Vorschau-/Testmetadaten auf reale `#10`-Daten inkl. Sabaton `CC BY 3.0`) und neuem offline-lesbarem `BandImageLicenseDialog` (6 Zustände, Hochformat-Schutz, kompakte Attribution, externe Links nur nach Nutzertipp).
+- [x] Ed25519-signierte Archiv-Test-Pakete **`#9` (`v9_band_images`, Testschlüssel `v8`)** und monoton darauf aufbauendes Korrekturpaket **`#10` (`v10_band_images_verified_timestamps`, `packageSequence = 10`, `rhz-2027 dataVersion = 10`, Testschlüssel `rhz-archivetest-ed25519-v9`)** mit real nachverifizierten UTC-Prüfzeitstempeln (`2026-12-12T12:11:20Z`, 5-Minuten-Clock-Skew-Toleranz dokumentiert) bei 100 % unveränderten Paketen `#1`–`#10` und 0 Debug/Release-Leaks.
+- [x] Automatisierte Verifikation, API-37-Testaktualisierung & Architektur-Dokumentation (`docs/BILDINTEGRATION_ARCHITEKTUR.md`, **52/52 Python-Tests**, **599 passed Kotlin-Unit-Tests** bei 2 Windows-Symlink-Skips, AndroidX-Test-Aktualisierung auf `espresso-core:3.7.0` / `ext:junit:1.3.0` / `test:core:1.7.0` / `test:runner:1.7.0` gegen den API-37-`InputManager.getInstance()`-Fehler, **7 gehärtete Compose-UI-Sichtbarkeits-/Bounds-Tests** inkl. `useUnmergedTree = true`, `viewport.height >= 100.dp` und Zweifinger-Pinch-Zoom in `Phase09DFullscreenImageUiAndroidTest.kt`, lokal gerenderte Android-Studio-Compose-Previews, alle **4 APK-Builds** mit **0 Leaks**).
+- [x] Abschließende unabhängige Abnahme durch Codex (12.12.2026: **7/7** `Phase09DFullscreenImageUiAndroidTest` inkl. `100.dp`-Gegenprobe auf separatem API-37-Testemulator bestanden; manuelle Vollbild-, Lizenz-, Zoom-, Offline-Neustart-, `#10`-Integritäts- und Benutzerdaten-Abnahme auf `emulator-5554` mit Erhalt aller 17 Original- und 2 Testfavoriten bestanden; einmaliges, nicht reproduzierbares Emulator-Einfrieren ohne App-Absturz dokumentiert) & GitHub-Sicherung auf `feature/festival-years-dynamic-data`. **Phase 09D endgültig abgeschlossen.** *(Offene Prüfungen unter Python 3.12 und Android API 26 für Phase 10 dokumentiert.)*
+
+---
+
+### Phase 09E – Bandbilder für den gesamten Bestand und automatische Bildvorschläge
+
+- [ ] Nach Abnahme und Sicherung von 09D alle Festivaljahre auf fehlende Bandfotos prüfen. Je Band die Quelle, Bildrechte, Namensnennung und den Freigabestand dokumentieren. Ungeklärte Fälle bleiben beim Platzhalter.
+- [ ] Für neu erkannte Bands automatisch Vorschläge für Profil, Spotify und Bildquellen zusammenführen. Mehrdeutige Zuordnungen und Bildrechte vor Veröffentlichung manuell prüfen.
+- [ ] Offline-Verfügbarkeit, Bildwechsel und Widerruf mit wachsendem Datenbestand testen. Archiv-Testdaten getrennt halten.
+
+### Phase 09F – Stündliche Prüfung der offiziellen ROCKHARZ-Daten auf GitHub
+
+- [ ] Den Datenchecker mit den benötigten Dateien auf dem Standardbranch bereitstellen. Den monatlichen Keepalive erhalten. Einen manuellen und einen tatsächlich zeitgesteuerten Lauf gegen die offiziellen Quellen nachweisen.
+- [ ] Neue Bands, Tageszuordnungen, Spielzeiten, Bühnen, Verschiebungen und Absagen mit dem zuletzt freigegebenen Stand vergleichen. Auch Autogrammstunden und künftige Festivaljahre berücksichtigen.
+- [ ] HTML-Tabellen und Text mit realen Daten prüfen. Veröffentlichungen nur als PDF oder Grafik erkennen und bei unsicherer Auswertung zur Prüfung vorlegen. Fehlende Angaben oder ein Quellenausfall dürfen keine Absage auslösen.
+- [ ] Die Bandrecherche aus 09C und die Bildvorschläge aus 09E an neue Bands anbinden. Änderungen, Konflikte und fehlgeschlagene Prüfungen nachvollziehbar melden. Wiederholte Läufe ohne Änderungen dürfen keine doppelten Vorschläge erzeugen.
+- [ ] Prüfbericht und validiertes Kandidatenpaket erzeugen. In 09F bleibt die Veröffentlichung ausgeschaltet.
+
+### Phase 09G – Signierte Datenveröffentlichung und automatische Update-Erkennung in der App
+
+- [ ] Veröffentlichung über GitHub Pages einrichten und mit getrennten Test- und Produktionsschlüsseln prüfen. Bereits veröffentlichte Pakete unverändert lassen und neue Sequenznummern verwenden.
+- [ ] Eindeutige Spielzeitänderungen möglichst automatisiert verarbeiten. Freigaberegeln und Ausnahmen dokumentieren. Unklare Bandidentitäten, widersprüchliche Daten und Bildrechte zur manuellen Prüfung zurückhalten.
+- [ ] Die normale App soll beim Start automatisch und über das Menü manuell nach signierten Datenpaketen suchen. Änderungen und Auswirkungen auf Favoriten und Erinnerungen vor der Übernahme anzeigen. Der Nutzer entscheidet über die Übernahme.
+- [ ] Den vollständigen Weg von einer neuen Band und einer geänderten Spielzeit bis zur App ohne erneute APK-Installation testen. Favoriten, Einstellungen, Designs, angepasste Erinnerungen, Offline-Neustart und Schutz vor älteren oder ungültigen Paketen prüfen.
+- [ ] Die technische Einrichtung und den Testbetrieb in 09G abschließen. Die öffentliche Freischaltung bleibt an die Sicherheits-, Datenschutz- und Beta-Prüfungen in Phase 10 gebunden.
+
+**Für die nächsten Arbeitsaufträge ab dem Abschluss von 09D**
+
+Den aktuellen Stand, offene Abnahmepunkte und die nächste Phase aus diesem Fahrplan übernehmen. Bei App- und Pakettests den Benutzerdaten-Testablauf aus `docs/TESTPLAN.md` beibehalten. Vor dem Update je Variante einen zusätzlichen, bisher unmarkierten Favoriten setzen, den Bestand danach und nach Neustart vergleichen und ausschließlich die eigenen Testmarkierungen entfernen.
+
+---
+
 ## Vorgemerkte Aufgaben vor Beta- & Produktivfreigabe (noch nicht umgesetzt)
 
 ### Spätere UI-Überarbeitung (nur vorgemerkt – noch nicht umsetzen)
@@ -178,10 +217,10 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 ### Weitere offene Punkte
 - [x] Vollständige Bandrecherche aller Festivaljahre *(in Phase 09B abgeschlossen; offene Einzelfelder & 2027er Running-Order-Zeiten dokumentiert)*.
 - [x] Verifizierung der Spotify-Links *(in Phase 09B abgeschlossen: 164 verifizierte Artist-Links, 3 dokumentierte Suchlink-Fallbacks)*.
-- [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte *(Vorbereitung in `docs/BILDRECHERCHE_VORBEREITUNG.md` abgeschlossen; separate Bildintegration folgt)*.
+- [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte *(technische Grundlage + 13 geprüfte Pilotfotos in Phase 09D abgeschlossen & unabhängig abgenommen; Vollimport fehlender Bandbilder für sämtliche Festivaljahre folgt in Phase 09E)*.
 - [x] Automatische Recherche und Ergänzung künftig neuer Bands einschließlich neuer Spotify-Zuordnungen per Datenupdate *(in Phase 09C abgeschlossen & manuell abgenommen; ergänzende Geräteprüfung mit nativer Spotify-App vorgemerkt)*.
 - [ ] Produktive Veröffentlichungspipeline und Signaturschlüssel.
-- [ ] GitHub Actions und GitHub Pages *(unabhängig von Phase 09C ist `.github/workflows/keepalive.yml` bereits auf `master` eingerichtet und aktiv – Commits `76ae3bf` & `db9f600`; die übrigen geplanten Workflows werden erst nach Übernahme auf `master` automatisch zeitgesteuert ausgeführt)*.
+- [ ] GitHub Actions und GitHub Pages in 09F und 09G einrichten und prüfen. Der monatliche Keepalive auf `master` ist bereits aktiv. Nur der Datenchecker hat derzeit einen stündlichen Zeitplan im Entwicklungsbranch. Bandrecherche und Veröffentlichung sind dort als manuelle Workflows vorbereitet.
 - [ ] Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit.
 - [ ] Repository-Bereinigung (u. a. historische Paritätsberichte).
 - [ ] Kompatibilitätsprüfungen unter Python 3.12 und Android API 26.

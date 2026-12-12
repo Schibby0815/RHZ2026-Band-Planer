@@ -21,6 +21,7 @@ from .runner import PathSafetyError, _assert_no_symlink_components, _assert_no_s
 from .validator import (
     ValidationReport,
     compute_sha256,
+    is_allowed_binary_media_path,
     strict_json_loads,
     validate_against_schema,
     validate_candidate_against_baseline,
@@ -290,6 +291,17 @@ def _collect_package_files(package_dir: Path) -> List[Tuple[str, bytes]]:
         data_url = yr.get("dataUrl")
         if data_url:
             expected_paths.append(data_url)
+
+    # Include verified/referenced binary band image assets (`band_images/...`) from bands.json
+    bands_path = package_dir / "bands.json"
+    if bands_path.is_file() and not bands_path.is_symlink():
+        bands_obj = strict_json_loads(bands_path.read_text(encoding="utf-8"))
+        if isinstance(bands_obj, list):
+            for band_entry in bands_obj:
+                for img in band_entry.get("images") or []:
+                    lp = img.get("localAssetPath")
+                    if lp and is_allowed_binary_media_path(lp):
+                        expected_paths.append(lp)
 
     expected_paths = sorted(set(expected_paths))
     collected: List[Tuple[str, bytes]] = []

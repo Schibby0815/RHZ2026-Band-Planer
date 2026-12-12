@@ -111,7 +111,7 @@ class SafeOnlineHttpClient(
                     connectTimeout = connectTimeoutMs
                     readTimeout = readTimeoutMs
                     setRequestProperty("User-Agent", USER_AGENT)
-                    setRequestProperty("Accept", "application/json, text/plain")
+                    setRequestProperty("Accept", "application/json, text/plain, image/jpeg, image/png, image/webp")
                 }
 
                 val statusCode = connection.responseCode

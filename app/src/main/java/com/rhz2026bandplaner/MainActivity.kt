@@ -88,6 +88,7 @@ import com.rhz2026bandplaner.logic.isNotificationChannelBlocked
 import com.rhz2026bandplaner.logic.reconcileAlarmsFromActivePackage
 import com.rhz2026bandplaner.ui.ArchiveTestAlarmLabDialog
 import com.rhz2026bandplaner.ui.ArchiveTestScenarioDialog
+import com.rhz2026bandplaner.ui.BandDetailDialog
 import com.rhz2026bandplaner.ui.ChangeHistoryScreen
 import com.rhz2026bandplaner.ui.FavoritesScreen
 import com.rhz2026bandplaner.ui.InfoDialog
@@ -294,6 +295,7 @@ fun RockharzApp(
         mutableStateOf(sharedPreferences.getBoolean("show_signings", true))
     }
     var showThemeEditor by remember { mutableStateOf(false) }
+    var selectedBandForDetail by remember { mutableStateOf<FestivalBand?>(null) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showArchiveTestScenarioDialog by remember { mutableStateOf(false) }
     var showArchiveTestAlarmLabDialog by remember { mutableStateOf(false) }
@@ -675,6 +677,64 @@ fun RockharzApp(
     }
 
     var yearSwitchJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    val onToggleFavoriteAction: (String) -> Unit = { bandId ->
+        val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
+        if (currentSuccess != null) {
+            val previousFavoriteIds = bandsState.asSequence()
+                .filter { it.isFavorite }
+                .map { it.id }
+                .toSet()
+            val updatedBands = bandsState.map { band ->
+                if (band.id == bandId) {
+                    band.copy(isFavorite = !band.isFavorite)
+                } else {
+                    band
+                }
+            }
+
+            // Isolierte Labor-Events im Archiv-Testmodus nur in Labor-Prefs umschalten
+            if (ArchiveTestAlarmLab.isEnabled && ArchiveTestAlarmLab.isLabEventId(bandId)) {
+                bandsState = updatedBands
+                coroutineScope.launch(Dispatchers.IO) {
+                    val res = favoriteSaveCoordinator.runExclusiveWithFavorites {
+                        ArchiveTestAlarmLab.toggleLabFavorite(
+                            context = context,
+                            eventId = bandId,
+                            year = currentSuccess.selectedYear,
+                        )
+                    }
+                    withContext(Dispatchers.Main) {
+                        alarmErrorMessage = if (res != null && !res.success) {
+                            res.errorMessage ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
+                        } else {
+                            null
+                        }
+                    }
+                }
+            } else {
+                val favoriteIds = updatedBands.asSequence()
+                    .filter { it.isFavorite && !ArchiveTestAlarmLab.isLabEventId(it.id) }
+                    .map { it.id }
+                    .toSet()
+                val knownEventIds = updatedBands.asSequence()
+                    .filter { !ArchiveTestAlarmLab.isLabEventId(it.id) }
+                    .map { it.id }
+                    .toSet()
+
+                // Optimistische UI-Aktualisierung mit strikt serialisierter IO-Persistierung
+                bandsState = updatedBands
+                favoriteSaveCoordinator.enqueueSave(
+                    year = currentSuccess.selectedYear,
+                    visibleFavoriteIds = favoriteIds,
+                    knownEventIds = knownEventIds,
+                    bandsSnapshot = updatedBands,
+                    isArchived = currentSuccess.isArchived,
+                    previousVisibleFavoriteIds = previousFavoriteIds,
+                )
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -1352,64 +1412,6 @@ fun RockharzApp(
                 }
             }
 
-            val onToggleFavoriteAction: (String) -> Unit = { bandId ->
-                val currentSuccess = loadResultState as? FestivalRepositoryManager.LoadResult.Success
-                if (currentSuccess != null) {
-                    val previousFavoriteIds = bandsState.asSequence()
-                        .filter { it.isFavorite }
-                        .map { it.id }
-                        .toSet()
-                    val updatedBands = bandsState.map { band ->
-                        if (band.id == bandId) {
-                            band.copy(isFavorite = !band.isFavorite)
-                        } else {
-                            band
-                        }
-                    }
-
-                    // Isolierte Labor-Events im Archiv-Testmodus nur in Labor-Prefs umschalten
-                    if (ArchiveTestAlarmLab.isEnabled && ArchiveTestAlarmLab.isLabEventId(bandId)) {
-                        bandsState = updatedBands
-                        coroutineScope.launch(Dispatchers.IO) {
-                            val res = favoriteSaveCoordinator.runExclusiveWithFavorites {
-                                ArchiveTestAlarmLab.toggleLabFavorite(
-                                    context = context,
-                                    eventId = bandId,
-                                    year = currentSuccess.selectedYear,
-                                )
-                            }
-                            withContext(Dispatchers.Main) {
-                                alarmErrorMessage = if (res != null && !res.success) {
-                                    res.errorMessage ?: "Erinnerungen konnten noch nicht vollständig aktualisiert werden."
-                                } else {
-                                    null
-                                }
-                            }
-                        }
-                    } else {
-                        val favoriteIds = updatedBands.asSequence()
-                            .filter { it.isFavorite && !ArchiveTestAlarmLab.isLabEventId(it.id) }
-                            .map { it.id }
-                            .toSet()
-                        val knownEventIds = updatedBands.asSequence()
-                            .filter { !ArchiveTestAlarmLab.isLabEventId(it.id) }
-                            .map { it.id }
-                            .toSet()
-
-                        // Optimistische UI-Aktualisierung mit strikt serialisierter IO-Persistierung
-                        bandsState = updatedBands
-                        favoriteSaveCoordinator.enqueueSave(
-                            year = currentSuccess.selectedYear,
-                            visibleFavoriteIds = favoriteIds,
-                            knownEventIds = knownEventIds,
-                            bandsSnapshot = updatedBands,
-                            isArchived = currentSuccess.isArchived,
-                            previousVisibleFavoriteIds = previousFavoriteIds,
-                        )
-                    }
-                }
-            }
-
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -1419,6 +1421,7 @@ fun RockharzApp(
                         bands = filteredBands,
                         sharedPreferences = sharedPreferences,
                         onToggleFavorite = onToggleFavoriteAction,
+                        onOpenBandDetail = { selectedBandForDetail = it },
                     )
 
                     1 -> FavoritesScreen(
@@ -1432,6 +1435,7 @@ fun RockharzApp(
                             }
                         },
                         onToggleFavorite = onToggleFavoriteAction,
+                        onOpenBandDetail = { selectedBandForDetail = it },
                     )
 
                     2 -> {
@@ -1466,12 +1470,23 @@ fun RockharzApp(
                                     showSuccessBanner = true,
                                 )
                             },
+                            onOpenBandDetail = { selectedBandForDetail = it },
                         )
                     }
                 }
             }
         }
     }
+
+        selectedBandForDetail?.let { chosen ->
+            val liveBand = bandsState.firstOrNull { it.id == chosen.id } ?: chosen
+            BandDetailDialog(
+                band = liveBand,
+                onDismiss = { selectedBandForDetail = null },
+                onToggleFavorite = onToggleFavoriteAction,
+                useActivityWindowOverlay = true,
+            )
+        }
 
         if (showThemeEditor) {
             ThemeEditorDialog(

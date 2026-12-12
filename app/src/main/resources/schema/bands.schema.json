@@ -48,10 +48,23 @@
             "imageId": { "type": "string", "pattern": "^(?!\\s*$).+" },
             "imageType": { "type": "string", "enum": ["LOGO", "PHOTO", "BANNER"] },
             "url": { "type": "string", "pattern": "^(?!\\s*$).+" },
+            "title": { "type": ["string", "null"] },
             "caption": { "type": ["string", "null"] },
             "author": { "type": ["string", "null"] },
             "sourceUrl": { "type": ["string", "null"] },
+            "localAssetPath": {
+              "type": ["string", "null"],
+              "pattern": "^band_images/[a-zA-Z0-9._-]+\\.(jpg|jpeg|png|webp)$"
+            },
             "checksum": { "type": ["string", "null"] },
+            "mimeType": {
+              "type": ["string", "null"],
+              "enum": ["image/jpeg", "image/png", "image/webp", null]
+            },
+            "width": { "type": ["integer", "null"], "minimum": 1, "maximum": 2048 },
+            "height": { "type": ["integer", "null"], "minimum": 1, "maximum": 2048 },
+            "fileSizeBytes": { "type": ["integer", "null"], "minimum": 1, "maximum": 2097152 },
+            "focalBiasY": { "type": ["number", "null"], "minimum": 0.0, "maximum": 1.0 },
             "license": {
               "type": ["object", "null"],
               "required": ["licenseName"],
@@ -60,7 +73,37 @@
                 "licenseName": { "type": "string", "pattern": "^(?!\\s*$).+" },
                 "spdxId": { "type": ["string", "null"] },
                 "url": { "type": ["string", "null"] },
-                "attributionText": { "type": ["string", "null"] }
+                "attributionText": { "type": ["string", "null"] },
+                "modificationNotice": { "type": ["string", "null"] }
+              }
+            },
+            "mediaVerification": {
+              "type": ["object", "null"],
+              "required": [
+                "status",
+                "verifiedBandId",
+                "verifiedImageId",
+                "verifiedSha256",
+                "verifiedAt",
+                "approvalSha256"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "status": { "type": "string", "enum": ["VERIFIED", "REVOKED"] },
+                "verifiedBandId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                "verifiedImageId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+                "verifiedSha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+                "verifiedAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "approvalSha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+                "sourceUrl": { "type": ["string", "null"] },
+                "revokedAt": {
+                  "type": ["string", "null"],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                },
+                "revocationReason": { "type": ["string", "null"] }
               }
             }
           }

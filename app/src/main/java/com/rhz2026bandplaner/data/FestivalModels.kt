@@ -27,6 +27,7 @@ data class FestivalBand(
     val isFromTrustedPackage: Boolean = false,
     val logoUrl: String = "",
     val images: List<BandImage> = emptyList(),
+    val revokedImages: List<BandImage> = emptyList(),
     val bandId: String = "",
     val status: EventStatus = EventStatus.SCHEDULED,
     val replacedEventId: String? = null,

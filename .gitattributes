@@ -3,5 +3,7 @@
 *.schema.json text eol=lf
 app/src/main/assets/**/*.json text eol=lf
 app/src/archiveTest/assets/**/*.json text eol=lf
-# Preserve exact signed bytes of historical v5_band_profiles package across platforms
+# Preserve exact signed bytes of historical signed online_test_feed packages across platforms
 app/src/archiveTest/resources/online_test_feed/v5_band_profiles/*.json -text
+app/src/archiveTest/resources/online_test_feed/v9_band_images/*.json -text whitespace=cr-at-eol
+app/src/archiveTest/resources/online_test_feed/v10_band_images_verified_timestamps/*.json -text whitespace=cr-at-eol

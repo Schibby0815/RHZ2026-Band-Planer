@@ -37,6 +37,11 @@ from .validator import (
     ISO_UTC_RE,
     SPOTIFY_ARTIST_ID_RE,
     ValidationReport,
+    compute_media_approval_sha256,
+    is_allowed_binary_media_path,
+    is_license_complete_for_approval,
+    is_plausible_real_utc_timestamp,
+    is_safe_image_url,
     is_secure_https_url,
     validate_package_directory,
 )
@@ -2616,3 +2621,173 @@ def apply_approved_proposals(
     finally:
         if staging_dir.exists():
             shutil.rmtree(staging_dir, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# Phase 09D: Vorbereitung der Bild- & Lizenz-Recherche-Schnittstelle
+# (Erzeugt prüfbare Bildvorschläge; niemals automatische Freigabe/Publikation)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ImageResearchCandidate:
+    """Strukturierter Bild- & Lizenz-Recherchevorschlag für den manuellen Prüf- und Freigabeprozess."""
+
+    band_id: str
+    band_name: str
+    image_id: str
+    title: str
+    caption: str
+    author: str
+    source_url: str
+    image_url: str
+    license_name: str
+    spdx_id: str
+    license_url: str
+    attribution_text: str
+    modification_notice: Optional[str] = None
+    local_asset_path: Optional[str] = None
+    checksum_sha256: Optional[str] = None
+    mime_type: Optional[str] = None
+    width: Optional[int] = None
+    height: Optional[int] = None
+    file_size_bytes: Optional[int] = None
+    focal_bias_y: Optional[float] = None
+    image_type: str = "PHOTO"
+    is_auto_publishable: bool = False  # Bewusste Sicherheitssperre: Bildvorschläge erfordern stets manuelle Freigabe
+
+    def to_unapproved_band_image_dict(self) -> Dict[str, Any]:
+        """Erzeugt einen Schema-konformen unfreigegebenen Bildvorschlag (ohne mediaVerification)."""
+        return {
+            "imageId": self.image_id,
+            "imageType": self.image_type,
+            "url": self.image_url,
+            "title": self.title,
+            "caption": self.caption,
+            "author": self.author,
+            "sourceUrl": self.source_url,
+            "localAssetPath": self.local_asset_path,
+            "checksum": self.checksum_sha256,
+            "mimeType": self.mime_type,
+            "width": self.width,
+            "height": self.height,
+            "fileSizeBytes": self.file_size_bytes,
+            "focalBiasY": self.focal_bias_y,
+            "license": {
+                "licenseName": self.license_name,
+                "spdxId": self.spdx_id,
+                "url": self.license_url,
+                "attributionText": self.attribution_text,
+                "modificationNotice": self.modification_notice,
+            },
+        }
+
+
+def evaluate_image_candidate_for_review(candidate: ImageResearchCandidate) -> Tuple[bool, List[str]]:
+    """
+    Prüft vorab, ob ein recherchierter Bildkandidat alle fachlichen, lizenzrechtlichen und
+    technischen Voraussetzungen für eine manuelle Freigabe erfüllt.
+    Führt KEINE automatische Freigabe durch.
+    """
+    issues: List[str] = []
+    if candidate.is_auto_publishable:
+        issues.append("Sicherheitsverstoß: Bildkandidaten dürfen niemals als automatisch veröffentlichbar markiert sein.")
+    if candidate.image_type not in ("PHOTO", "BANNER", "LOGO"):
+        issues.append(f"Ungültiger imageType: {candidate.image_type!r}")
+    if not is_safe_image_url(candidate.image_url):
+        issues.append(f"Unsichere Bild-URL: {candidate.image_url!r}")
+    if not is_safe_image_url(candidate.source_url):
+        issues.append(f"Unsichere Quell-URL: {candidate.source_url!r}")
+    license_dict = {
+        "licenseName": candidate.license_name,
+        "spdxId": candidate.spdx_id,
+        "url": candidate.license_url,
+        "attributionText": candidate.attribution_text,
+        "modificationNotice": candidate.modification_notice,
+    }
+    if not is_license_complete_for_approval(license_dict, candidate.author, candidate.source_url):
+        issues.append(
+            "Lizenz- oder Urheberangaben unvollständig bzw. unzulässig "
+            "(z. B. generisches 'Attribution' ohne standardisierte SPDX-/Lizenz-URL)."
+        )
+    if candidate.local_asset_path and not is_allowed_binary_media_path(candidate.local_asset_path):
+        issues.append(f"Unzulässiger localAssetPath: {candidate.local_asset_path!r}")
+    if not candidate.checksum_sha256 or not HEX64_RE.match(candidate.checksum_sha256):
+        issues.append("Gültige 64-stellige SHA-256-Prüfsumme der tatsächlichen Bilddatei fehlt.")
+    if candidate.width is not None and not (1 <= candidate.width <= 2048):
+        issues.append(f"Bildbreite außerhalb 1..2048 px: {candidate.width}")
+    if candidate.height is not None and not (1 <= candidate.height <= 2048):
+        issues.append(f"Bildhöhe außerhalb 1..2048 px: {candidate.height}")
+    if candidate.file_size_bytes is not None and not (1 <= candidate.file_size_bytes <= 2 * 1024 * 1024):
+        issues.append(f"Dateigröße außerhalb 1..2097152 Bytes: {candidate.file_size_bytes}")
+    return len(issues) == 0, issues
+
+
+def build_verified_media_entry(
+    candidate: ImageResearchCandidate,
+    verified_at: Optional[str] = None,
+    allow_future_override: bool = False,
+) -> Dict[str, Any]:
+    """
+    Erzeugt nach ausdrücklicher manueller Rechte- und Sichtprüfung einen vollständig
+    inhaltsgebundenen `BandImage`-Eintrag inklusive `mediaVerification` (`status = VERIFIED`).
+
+    `verified_at` wird standardmäßig aus der echten UTC-Systemzeit (`datetime.now(timezone.utc)`)
+    erzeugt und gegen fehlende Zeitzonen-Umrechnung (Zukunfts-Zeitstempel) abgesichert.
+    """
+    ok, issues = evaluate_image_candidate_for_review(candidate)
+    if not ok:
+        raise ProposalApprovalError(
+            "Bildkandidat kann nicht freigegeben werden: " + "; ".join(issues)
+        )
+    ts = utc_now_iso(verified_at)
+    if not allow_future_override:
+        ts_ok, ts_err = is_plausible_real_utc_timestamp(ts)
+        if not ts_ok:
+            raise ProposalApprovalError(ts_err or f"Ungültiger verifiedAt-Zeitstempel: '{ts}'")
+    entry = candidate.to_unapproved_band_image_dict()
+    approval_hash = compute_media_approval_sha256(candidate.band_id, entry)
+    entry["mediaVerification"] = {
+        "status": "VERIFIED",
+        "verifiedBandId": candidate.band_id,
+        "verifiedImageId": candidate.image_id,
+        "verifiedSha256": str(candidate.checksum_sha256).lower(),
+        "verifiedAt": ts,
+        "approvalSha256": approval_hash,
+        "sourceUrl": candidate.source_url,
+    }
+    return entry
+
+
+def build_revoked_media_entry(
+    existing_image: Dict[str, Any],
+    band_id: str,
+    revocation_reason: str,
+    revoked_at: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Markiert ein zuvor freigegebenes Bandbild verbindlich als widerrufen (`status = REVOKED`),
+    sodass die App es sofort sperrt und aus RAM, Temp-Cache und Offline-Speicher entfernt.
+    """
+    if not (revocation_reason or "").strip():
+        raise ProposalApprovalError("Widerruf erfordert eine nachvollziehbare Begründung.")
+    ts = utc_now_iso(revoked_at)
+    revoked = copy.deepcopy(existing_image)
+    old_ver = revoked.get("mediaVerification") or {}
+    img_sha = str(revoked.get("checksum") or old_ver.get("verifiedSha256") or "").lower()
+    if not HEX64_RE.match(img_sha):
+        raise ProposalApprovalError("Widerruf erfordert eine gültige SHA-256-Prüfsumme des Bildes.")
+    approval_hash = str(old_ver.get("approvalSha256") or compute_media_approval_sha256(band_id, revoked))
+    revoked["localAssetPath"] = None
+    revoked["mediaVerification"] = {
+        "status": "REVOKED",
+        "verifiedBandId": band_id,
+        "verifiedImageId": str(revoked.get("imageId") or ""),
+        "verifiedSha256": img_sha,
+        "verifiedAt": str(old_ver.get("verifiedAt") or ts),
+        "approvalSha256": approval_hash,
+        "sourceUrl": old_ver.get("sourceUrl") or revoked.get("sourceUrl"),
+        "revokedAt": ts,
+        "revocationReason": revocation_reason.strip(),
+    }
+    return revoked
