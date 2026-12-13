@@ -1,0 +1,23 @@
+name: ROCKHARZ Zeitplan-Gegenprobe
+
+on:
+  schedule:
+    - cron: '23 17 13 12 *'
+    - cron: '47 17 13 12 *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  zeitstempel:
+    if: github.ref == 'refs/heads/master' && github.run_number <= 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Ausführungsdaten ausgeben
+        shell: bash
+        run: |
+          zeit=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+          [[ "$zeit" < '2026-12-14T00:00:00Z' ]] || exit 1
+          printf 'UTC=%s event=%s branch=%s run_id=%s\n' \
+            "$zeit" "$GITHUB_EVENT_NAME" "$GITHUB_REF_NAME" "$GITHUB_RUN_ID"
