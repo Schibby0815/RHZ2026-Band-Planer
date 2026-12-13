@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "IdRegistrySchema",
+  "type": "object",
+  "required": ["version", "bands", "events"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "enum": [1] },
+    "bands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["bandId", "canonicalName", "knownAliases", "requiresManualReview"],
+        "additionalProperties": false,
+        "properties": {
+          "bandId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "canonicalName": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "countryCode": { "type": ["string", "null"], "pattern": "^[A-Z]{2}$" },
+          "internalSourceKey": { "type": ["string", "null"] },
+          "musicBrainzId": { "type": ["string", "null"] },
+          "spotifyId": { "type": ["string", "null"] },
+          "wikidataId": { "type": ["string", "null"] },
+          "knownAliases": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^(?!\\s*$).+" }
+          },
+          "requiresManualReview": { "type": "boolean" },
+          "reviewReason": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["eventId", "festivalId", "bandId", "type", "slotIndex"],
+        "additionalProperties": false,
+        "properties": {
+          "eventId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "festivalId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "bandId": { "type": "string", "pattern": "^(?!\\s*$).+" },
+          "type": { "type": "string", "enum": ["BAND", "SIGNING"] },
+          "slotIndex": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  }
+}

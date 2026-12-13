@@ -1,0 +1,1170 @@
+{
+  "schemaVersion": 1,
+  "phase": "09B-editorial-correction-run",
+  "evaluatedAt": "2026-12-11T14:15:00Z",
+  "followUpEvaluatedAt": "2026-12-11T13:45:00Z",
+  "baseCommit": "490fc5ec3ba3540d39a9836f26c66118ed777d33",
+  "appVersion": "1.4.0-alpha.11",
+  "versionCode": 25,
+  "totalBandsAudited": 167,
+  "summaryCounts": {
+    "totalAuditEntries": 42,
+    "foundedYearAudited": 39,
+    "foundedYearCorrected": 6,
+    "foundedYearOpenNoBirthYear": 1,
+    "foundedYearConfirmed": 10,
+    "foundedYearConfirmedWithDualDateNote": 22,
+    "countryCodeConfirmedWithNote": 1,
+    "lineupUpdated": 2
+  },
+  "editorialPolicy": {
+    "principle": "Keine blinde Mehrheits- oder Datenbankübernahme. Primärquellen (offizielle Band-Webseiten, Label-Biografien, dokumentierte Jubiläen) werden gegen Wikidata und MusicBrainz abgewogen.",
+    "soloArtistRule": "Geburtsjahre von Solokünstlern werden niemals als Gründungsjahr übernommen.",
+    "distinctions": [
+      "Bandgründung",
+      "Vorgängerprojekt",
+      "Umbenennung",
+      "Beginn der Solokarriere",
+      "Erste Veröffentlichung / erster Auftritt",
+      "Öffentlich verwendete Bandhistorie vs. inszenierte fiktive Geschichte"
+    ]
+  },
+  "resolutions": [
+    {
+      "bandId": "band_coppelius",
+      "name": "Coppelius",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2000,
+      "decidedValue": 1997,
+      "status": "CORRECTED",
+      "category": "band_formation_vs_stale_seed_and_fictional_lore",
+      "conflictingSourceValues": {
+        "previousApp": 2000,
+        "wikidata": [1997],
+        "musicBrainz": "1997",
+        "wackenOfficial": 1997,
+        "bandFictionalLore": "19. Jahrhundert (inszeniert)"
+      },
+      "sourceUrls": [
+        "https://www.wikidata.org/wiki/Q880464",
+        "https://musicbrainz.org/artist/30c526fb-ccdc-4166-bcf3-a00e3ddb3753",
+        "https://www.wacken.com/en/news-details/door-number-eight-brings-coppelius-and-callejon-to-wacken/"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:22:50Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Übereinstimmend durch Wikidata (Q880464), MusicBrainz und die offizielle Wacken-Bandvorstellung auf 1997 belegt. Der alte Generator-Seed 2000 wurde sowohl im Kandidatenbestand als auch im FestivalDataPackageGenerator auf 1997 korrigiert; die augenzwinkernde fiktive 19.-Jahrhundert-Geschichte der Band wird als Trivia eingeordnet."
+    },
+    {
+      "bandId": "band_nachtblut",
+      "name": "Nachtblut",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 2005,
+      "decidedValue": 2007,
+      "status": "CORRECTED",
+      "category": "initial_idea_vs_band_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2005,
+        "wikidata": [2005],
+        "musicBrainz": "2007",
+        "dewiki": 2007,
+        "enwiki": 2005,
+        "officialAnniversary": "20-Jahre-Show April 2027 (= Gründung 2007)"
+      },
+      "sourceUrls": [
+        "https://www.wikidata.org/wiki/Q1962664",
+        "https://musicbrainz.org/artist/0bd05469-5bdf-41b4-b674-532696b77108",
+        "https://de.wikipedia.org/wiki/Nachtblut",
+        "https://nachtblut.com/"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:25:02Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Laut Schlagzeuger Skoll (Interview Juli 2025) stammt 2005 nur von einer ersten Idee; die eigentliche Bandgründung erfolgte 2007. Dem entspricht auch die offizielle 20-Jahre-Jubiläumsshow im April 2027 sowie MusicBrainz und Wikipedia (DE)."
+    },
+    {
+      "bandId": "band_sodom",
+      "name": "Sodom",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 1981,
+      "decidedValue": 1982,
+      "status": "CORRECTED",
+      "category": "early_rehearsals_vs_official_band_history",
+      "conflictingSourceValues": {
+        "previousApp": 1981,
+        "wikidata": [1981, 1982],
+        "musicBrainz": "1981",
+        "enwiki": 1982,
+        "officialBandSite": "1982 (30 Years 1982-2012, 40 Years at War 2022, EP '1982')"
+      },
+      "sourceUrls": [
+        "https://www.sodomized.info/",
+        "https://www.wikidata.org/wiki/Q156523",
+        "https://musicbrainz.org/artist/2251718f-7b5c-4a92-9267-895125c594d3"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:29:18Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Sodom zählen ihre Bandgeschichte offiziell ab 1982 ('30 Years Sodomized 1982–2012', '40 Years at War' 2022, EP '1982'). Frühe erste Proben 1981 sind in der Kurzbeschreibung transparent erwähnt."
+    },
+    {
+      "bandId": "band_saxon",
+      "name": "Saxon",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 1976,
+      "decidedValue": 1977,
+      "status": "CORRECTED",
+      "category": "predecessor_band_vs_official_history",
+      "conflictingSourceValues": {
+        "previousApp": 1976,
+        "wikidata": [1975],
+        "musicBrainz": "1976",
+        "dewiki": 1979,
+        "officialBandSite": "1977 (als Son of a Bitch; ab 1979 als Saxon)"
+      },
+      "sourceUrls": [
+        "https://www.saxon747.com/",
+        "https://www.wikidata.org/wiki/Q504090",
+        "https://musicbrainz.org/artist/bbd80354-597e-4d53-94e4-92b3a7cb8f2c"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:24:03Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Die offizielle Band-Webseite saxon747.com datiert die Gründung in Barnsley auf 1977 (zunächst als Son of a Bitch, ab 1979 als Saxon). Da Datenbanken teils 1975/1976 nennen, wird die Vorgeschichte ab Mitte der 1970er im Text eingeordnet."
+    },
+    {
+      "bandId": "band_solstafir",
+      "name": "Solstafir",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 1994,
+      "decidedValue": 1995,
+      "status": "CORRECTED",
+      "category": "early_recruiting_vs_official_formation",
+      "conflictingSourceValues": {
+        "previousApp": 1994,
+        "wikidata": [1994],
+        "musicBrainz": "1995-01",
+        "enwiki": 1995,
+        "seasonOfMistOfficialBio": "January 1995"
+      },
+      "sourceUrls": [
+        "https://www.season-of-mist.com/bands/solstafir/",
+        "https://www.wikidata.org/wiki/Q1551819",
+        "https://musicbrainz.org/artist/5f976464-4a48-4c0e-aee4-bb70afaf7a8b"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:25:53Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Label-Biografie (Season of Mist: 'January 1995'), Sänger Aðalbjörn Tryggvasons 30-Jahres-Aussage für 2025, MusicBrainz (1995-01) und enwiki stützen übereinstimmend 1995. Erste Zusammenführung Ende 1994 bleibt im Text erwähnt."
+    },
+    {
+      "bandId": "band_die_habenichtse",
+      "name": "Die Habenichtse",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2013,
+      "decidedValue": 2012,
+      "status": "CORRECTED",
+      "category": "band_formation_vs_debut_album",
+      "conflictingSourceValues": {
+        "previousApp": 2013,
+        "wikidata": [2012],
+        "musicBrainz": null,
+        "dewiki": 2012,
+        "officialBandSite": "Gründung 2012 (LARP-Wurzeln ab Okt 2011; Debütalbum 2013)"
+      },
+      "sourceUrls": [
+        "https://diehabenichtse.de/",
+        "https://www.wikidata.org/wiki/Q123138846",
+        "https://de.wikipedia.org/wiki/Die_Habenichtse"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:39:04Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Wikidata (Q123138846), Wikipedia (DE) und die Bandhistorie datieren die Bandgründung auf 2012 (mit LARP-Wurzeln Ende 2011); 2013 war das Erscheinungsjahr des Debütalbums 'Kupfer ist das neue Gold'."
+    },
+    {
+      "bandId": "band_frog_leap",
+      "name": "Frog Leap",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": null,
+      "decidedValue": null,
+      "status": "OPEN_NO_BIRTH_YEAR",
+      "category": "solo_project_and_multi_stage_timeline",
+      "conflictingSourceValues": {
+        "previousApp": null,
+        "wikidata": [],
+        "musicBrainz": "1978-10-10 (type=Person, Geburtsdatum Leo Moracchioli)",
+        "otherMilestones": "YouTube 2006 / Frog Leap Studios 2010-2011 / Firmengründung 2012 / Live-Band 2018"
+      },
+      "sourceUrls": [
+        "https://www.wikidata.org/wiki/Q64853267",
+        "https://musicbrainz.org/artist/81dfcb61-7284-4f33-9578-e869a846089c",
+        "https://de.wikipedia.org/wiki/Leo_Moracchioli"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:26:29Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "MusicBrainz führt Leo Moracchioli als Person mit Geburtsdatum 1978-10-10 – dieses wird strikt verworfen. Da Studio, YouTube-Projekt und Live-Band unterschiedliche Startjahre haben, bleibt foundedYear bewusst offen (null); die Entwicklung wird im Trivia-Text erläutert."
+    },
+    {
+      "bandId": "band_lord_of_the_lost",
+      "name": "Lord Of The Lost",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2009,
+      "decidedValue": 2009,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "solo_predecessor_vs_official_band_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2009,
+        "wikidata": [2007],
+        "musicBrainz": "2007",
+        "officialBandHistory": "2009 (10 Jahre 2019, 15 Years 2024; 2007 = Soloprojekt 'Lord')"
+      },
+      "sourceUrls": [
+        "https://lordofthelost.de/",
+        "https://www.wikidata.org/wiki/Q443851",
+        "https://musicbrainz.org/artist/8cf95123-5023-4257-933e-4d7ebbc5d8a2"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:22:27Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "2007 startete Chris Harms zunächst das Soloprojekt 'Lord'; als eigentliche Band Lord of the Lost rechnet die Gruppe offiziell ab 2009 (10-Jahres-Jubiläum 2019, 15-Jahres-Tour 2024). Beide Etappen sind in Beschreibung und Trivia ausgewiesen."
+    },
+    {
+      "bandId": "band_subway_to_sally",
+      "name": "Subway To Sally",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 1992,
+      "decidedValue": 1992,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "first_gig_vs_official_band_counting",
+      "conflictingSourceValues": {
+        "previousApp": 1992,
+        "wikidata": [1990],
+        "musicBrainz": "1990",
+        "officialBandHistory": "1992 (offizielle Bandzählung ab Einstieg Eric Fish; erste Auftritte ab 1990)"
+      },
+      "sourceUrls": [
+        "https://subwaytosally.com/",
+        "https://www.wikidata.org/wiki/Q655629",
+        "https://musicbrainz.org/artist/5533fa1c-4102-4ae7-92ae-78dddb17fe7f"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:27:49Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Erste Konzerte unter dem Namen fanden zwar bereits im September 1990 statt (WD/MB), die Band selbst zählt ihre Jubiläen aber offiziell ab 1992 (u. a. 30-Jahre-Jubiläum 2022 mit Einstieg Eric Fish). Die Beschreibung wurde präzisiert, um 1990 und 1992 korrekt einzuordnen."
+    },
+    {
+      "bandId": "band_turbobier",
+      "name": "Turbobier",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2014,
+      "decidedValue": 2014,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "archive_entry_vs_official_band_history",
+      "conflictingSourceValues": {
+        "previousApp": 2014,
+        "wikidata": [2013],
+        "musicBrainz": "2013",
+        "officialBandSite": "2014 (offizielle 10-Jahres-Jubiläumstour 2024 auf turbobier.at)"
+      },
+      "sourceUrls": [
+        "https://www.turbobier.at/",
+        "https://www.wikidata.org/wiki/Q19901196",
+        "https://musicbrainz.org/artist/250ace3f-af5a-4d1c-b161-79ccd0a78d8a"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:28:50Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Während das Archiv österreichischer Popularmusik (SRA), Wikidata und MusicBrainz 2013 führen, datiert Turbobier die eigene Gründung offiziell auf 2014 (belegt durch die '10 Jahre Turbobier'-Tour 2024 auf turbobier.at). 2014 wird als offizielle Bandzählung bestätigt."
+    },
+    {
+      "bandId": "band_avatarium",
+      "name": "Avatarium",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 2013,
+      "decidedValue": 2013,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "early_demos_vs_official_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2013,
+        "wikidata": [2013],
+        "musicBrainz": "2013",
+        "officialBandSite": 2013,
+        "nuclearBlastAndDeWiki": "Ende 2012 (erste Demos Leif Edling)"
+      },
+      "sourceUrls": [
+        "https://www.avatarium.se/",
+        "https://www.wikidata.org/wiki/Q15648360",
+        "https://musicbrainz.org/artist/bd6ea258-5f31-4cbc-91d6-6d8189c0fa36"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:26:20Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Eigene Band-Webseite (avatarium.se), Wikidata und MusicBrainz nennen 2013 als Gründungsjahr; frühe Demo-Aufnahmen Ende 2012 (Labelbericht/dewiki) bleiben über die Formulierung '2012/2013' in der Beschreibung transparent abgebildet."
+    },
+    {
+      "bandId": "band_majestica",
+      "name": "Majestica",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2019,
+      "decidedValue": 2019,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "rename_and_relaunch_from_predecessor",
+      "conflictingSourceValues": {
+        "previousApp": 2019,
+        "wikidata": [2004],
+        "musicBrainz": "2000",
+        "officialBandHistory": "März 2019 (Neustart/Umbenennung aus ReinXeed, gegr. 2000)"
+      },
+      "sourceUrls": [
+        "https://www.nuclearblast.com/",
+        "https://www.wikidata.org/wiki/Q182151",
+        "https://musicbrainz.org/artist/1d7c1c75-021c-48b5-bbd4-52d8d51d542a"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:19:27Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "2019 markiert den offiziellen Neustart als Majestica bei Nuclear Blast (Debüt 'Above the Sky'). Die Vorgängerband ReinXeed (gegr. 2000 laut MB/dewiki, 2004 laut WD) wird explizit in der Beschreibung genannt."
+    },
+    {
+      "bandId": "band_motorjesus",
+      "name": "Motorjesus",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 1992,
+      "decidedValue": 1992,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_band_and_rename",
+      "conflictingSourceValues": {
+        "previousApp": 1992,
+        "wikidata": [],
+        "musicBrainz": "2006 (Umbenennung in Motorjesus)",
+        "dewiki": 1990,
+        "officialBandSiteAndAfm": "1992 ('since 1992' als The Shitheadz)"
+      },
+      "sourceUrls": [
+        "https://www.motorjesus.net/",
+        "https://www.wikidata.org/wiki/Q1949837",
+        "https://musicbrainz.org/artist/6a633a47-c9d8-4726-b7ae-b29b43e0f292"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:17:51Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Band-Webseite und Label (AFM Records) geben 'since 1992' an; MusicBrainz führt 2006 als Jahr der Umbenennung von 'The Shitheadz' zu 'Motorjesus'. Sowohl frühe Wurzeln (1990/1992) als auch die Umbenennung 2006 sind im Profil dokumentiert."
+    },
+    {
+      "bandId": "band_korpiklaani",
+      "name": "Korpiklaani",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2003,
+      "decidedValue": 2003,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_projects_vs_band_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2003,
+        "wikidata": [1993],
+        "musicBrainz": "2003",
+        "officialBandSite": "2003 (nach Shamaani Duo 1993 / Shaman 1997)"
+      },
+      "sourceUrls": [
+        "https://korpiklaani.com/",
+        "https://www.wikidata.org/wiki/Q111337",
+        "https://musicbrainz.org/artist/50eec634-7c42-41ee-9b1f-b41d9ca28b26"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:28:59Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Korpiklaani entstanden 2003 (übereinstimmend mit korpiklaani.com, Nuclear Blast und MusicBrainz). Der Wikidata-Wert 1993 bezieht sich auf das Vorgängerprojekt Shamaani Duo (später Shaman 1997), was nun klar in den Trivia vermerkt ist."
+    },
+    {
+      "bandId": "band_alice_cooper",
+      "name": "Alice Cooper",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 1964,
+      "decidedValue": 1964,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "solo_artist_birth_year_rejected_and_band_roots",
+      "conflictingSourceValues": {
+        "previousApp": 1964,
+        "wikidata": [1963],
+        "musicBrainz": "1948-02-04 (type=Person, Geburtsdatum)",
+        "officialBandSite": "1964 (Old School 1964–1974; Bandname ab 1968, Solokarriere ab 1975)"
+      },
+      "sourceUrls": [
+        "https://alicecooper.com/",
+        "https://www.wikidata.org/wiki/Q332032",
+        "https://musicbrainz.org/artist/ee58c59f-8e7f-4430-b8ca-236c4d3745ae"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:17:32Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Das MusicBrainz-Geburtsdatum (1948) wird verworfen. 1964 entspricht der offiziellen Karriere-Zählung auf alicecooper.com ('Old School 1964–1974'); die Etappen Bandname (1968) und Solokarriere (1975) sind in der Beschreibung ergänzt."
+    },
+    {
+      "bandId": "band_doro",
+      "name": "Doro",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 1989,
+      "decidedValue": 1989,
+      "status": "CONFIRMED",
+      "category": "solo_artist_birth_year_rejected_and_solo_debut",
+      "conflictingSourceValues": {
+        "previousApp": 1989,
+        "wikidata": [1980],
+        "musicBrainz": "1964-06-03 (type=Person, Geburtsdatum)",
+        "soloCareerStart": "1989 (Solodebüt 'Force Majeure' nach Warlock)"
+      },
+      "sourceUrls": [
+        "https://www.doromusic.de/",
+        "https://www.wikidata.org/wiki/Q77268",
+        "https://musicbrainz.org/artist/8f72ef7e-bc18-4c5d-a4ac-20a5a3a4ab33"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:19:42Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Das MusicBrainz-Geburtsdatum (1964) wird strikt verworfen; 1980 (Wikidata) bezeichnet frühe lokale Bandanfänge vor Warlock. Der eigentliche Start als Solo-Act 'Doro' erfolgte 1989 mit dem Debütalbum 'Force Majeure'."
+    },
+    {
+      "bandId": "band_bruce_dickinson",
+      "name": "Bruce Dickinson",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 1989,
+      "decidedValue": 1989,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "solo_artist_birth_year_rejected_and_solo_career_start",
+      "conflictingSourceValues": {
+        "previousApp": 1989,
+        "wikidata": [1976],
+        "musicBrainz": "1958-08-07 (type=Person, Geburtsdatum)",
+        "soloCareerStart": "1989 (Solo-Single 'Bring Your Daughter...' & Aufnahmen zu 'Tattooed Millionaire', VÖ 1990)"
+      },
+      "sourceUrls": [
+        "https://www.themandrakeproject.com/",
+        "https://www.wikidata.org/wiki/Q190151",
+        "https://musicbrainz.org/artist/50698127-f6f4-4c0c-8010-db98c21100e1"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:28:28Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Das MusicBrainz-Geburtsdatum (1958) wird strikt verworfen; 1976 (Wikidata) bezieht sich auf frühe Amateur-Bands. Der Beginn der Solokarriere als 'Bruce Dickinson' erfolgte 1989 (Soundtrack-Beitrag und Start der Aufnahmen zu 'Tattooed Millionaire', veröffentlicht 1990)."
+    },
+    {
+      "bandId": "band_rhapsody_of_fire",
+      "name": "Rhapsody of Fire",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 1993,
+      "decidedValue": 1993,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_name_and_rename",
+      "conflictingSourceValues": {
+        "previousApp": 1993,
+        "wikidata": [1993],
+        "musicBrainz": "1995 (als Rhapsody)",
+        "officialBandSite": "1993 (als Thundercross, ab 1995 Rhapsody, ab 2006 Rhapsody of Fire)"
+      },
+      "sourceUrls": [
+        "https://www.rhapsodyoffire.com/",
+        "https://www.wikidata.org/wiki/Q193174",
+        "https://musicbrainz.org/artist/4e0dffde-ad2d-45b7-9c75-d57ce55de061"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:23:56Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Band-Webseite ('since 1993') und Wikidata bestätigen 1993 (gegründet als Thundercross); MusicBrainz setzt erst mit dem Namen Rhapsody (1995) an. Die Namenshistorie ist in der Beschreibung dokumentiert."
+    },
+    {
+      "bandId": "band_draconian",
+      "name": "Draconian",
+      "festivalYear": 2025,
+      "field": "foundedYear",
+      "previousValue": 1994,
+      "decidedValue": 1994,
+      "status": "CONFIRMED",
+      "category": "formation_vs_first_demo",
+      "conflictingSourceValues": {
+        "previousApp": 1994,
+        "wikidata": [1994],
+        "musicBrainz": "1995",
+        "officialHistory": "Mai 1994 als Kerberos, Dezember 1994 Umbenennung in Draconian (erstes Demo 1995)"
+      },
+      "sourceUrls": [
+        "https://draconianofficial.com/",
+        "https://www.wikidata.org/wiki/Q160574",
+        "https://musicbrainz.org/artist/54d76201-3b30-4722-978f-2abdd62e88dd"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:25:30Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Sowohl Gründung (Mai 1994 als Kerberos) als auch Namensannahme 'Draconian' (Dezember 1994) lagen in 1994; MusicBrainz nennt 1995 (erstes Konzert/Demo)."
+    },
+    {
+      "bandId": "band_final_cry",
+      "name": "Final Cry",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 1989,
+      "decidedValue": 1989,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_name_and_rename",
+      "conflictingSourceValues": {
+        "previousApp": 1989,
+        "wikidata": [1989],
+        "musicBrainz": "1992 (Umbenennung in Final Cry)"
+      },
+      "sourceUrls": [
+        "https://www.finalcry.de/",
+        "https://www.wikidata.org/wiki/Q110735829",
+        "https://musicbrainz.org/artist/721d98f6-8ab2-4e5d-acd2-8d996f47c566"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:16:14Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Gegründet 1989 als Parricide, 1992 umbenannt in Final Cry (MusicBrainz). 1989 bleibt gemäß Bandzählung und Wikidata bestehen; die Umbenennung 1992 wurde in der Beschreibung ergänzt."
+    },
+    {
+      "bandId": "band_haggefugg",
+      "name": "Haggefugg",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2015,
+      "decidedValue": 2015,
+      "status": "CONFIRMED",
+      "category": "pre_launch_vs_official_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2015,
+        "wikidata": [],
+        "musicBrainz": "2014",
+        "officialAndDeWiki": "1. Januar 2015"
+      },
+      "sourceUrls": [
+        "https://haggefugg.de/",
+        "https://de.wikipedia.org/wiki/Haggefugg",
+        "https://musicbrainz.org/artist/2177cb32-e674-4c85-8b7d-e15158a8e4b3"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:27:39Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielles Gründungsdatum ist der 1. Januar 2015 in Köln (auch Wikipedia DE); der MusicBrainz-Wert 2014 spiegelt lediglich Vorbereitungen Ende 2014 wider."
+    },
+    {
+      "bandId": "band_biohazard",
+      "name": "Biohazard",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 1987,
+      "decidedValue": 1987,
+      "status": "CONFIRMED",
+      "category": "formation_vs_first_demo",
+      "conflictingSourceValues": {
+        "previousApp": 1987,
+        "wikidata": [1987],
+        "musicBrainz": "1988"
+      },
+      "sourceUrls": [
+        "https://biohazard.com/",
+        "https://www.wikidata.org/wiki/Q803876",
+        "https://musicbrainz.org/artist/be5fe2ab-007c-4610-8d53-d81675d06a09"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:18:24Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Gegründet 1987 in Brooklyn (Wikidata, enwiki, Bandhistorie); 1988 bei MusicBrainz entspricht dem ersten Demo bzw. der klassischen Viererbesetzung."
+    },
+    {
+      "bandId": "band_airbourne",
+      "name": "Airbourne",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2003,
+      "decidedValue": 2003,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "early_roots_vs_official_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2003,
+        "wikidata": [2003],
+        "musicBrainz": "2004 (EP 'Ready to Rock')",
+        "enwiki": "Ende 2001 (als Airborne)",
+        "managementOfficialBio": 2003
+      },
+      "sourceUrls": [
+        "https://airbournerock.com/",
+        "https://www.wikidata.org/wiki/Q408139",
+        "https://musicbrainz.org/artist/5365f55c-b1e1-48f9-b09f-078f7a14cb1f"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:27:53Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Management-Biografie (Red Light Management) und Wikidata führen 2003 als offizielles Gründungsjahr; MusicBrainz nennt 2004 (erste EP), enwiki nennt frühe Anfänge als 'Airborne' ab Ende 2001 (in der Beschreibung vermerkt)."
+    },
+    {
+      "bandId": "band_tailgunner",
+      "name": "Tailgunner",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2022,
+      "decidedValue": 2022,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "concept_vs_official_launch",
+      "conflictingSourceValues": {
+        "previousApp": 2022,
+        "wikidata": [2022],
+        "musicBrainz": "2018 (erste Konzeptphase)"
+      },
+      "sourceUrls": [
+        "https://www.tailgunnerhq.com/",
+        "https://www.wikidata.org/wiki/Q131747689",
+        "https://musicbrainz.org/artist/1a166725-25c6-46a9-ba5b-fb84714426f2"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:19:07Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Bandgründung am 1. Januar 2022 (Wikidata und Bandangabe); 2018 (MusicBrainz) war lediglich die erste konzeptionelle Idee von Bassist Thomas Hewson (im Beschreibungstext ergänzt)."
+    },
+    {
+      "bandId": "band_soen",
+      "name": "Soen",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2004,
+      "decidedValue": 2004,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "conception_vs_public_announcement",
+      "conflictingSourceValues": {
+        "previousApp": 2004,
+        "wikidata": [2010],
+        "musicBrainz": "2004",
+        "dewiki": 2004,
+        "enwiki": 2010
+      },
+      "sourceUrls": [
+        "https://soenmusic.com/",
+        "https://www.wikidata.org/wiki/Q3963929",
+        "https://musicbrainz.org/artist/7a42f70d-7c01-46d2-bd88-738967a631f0"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:19:56Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Bereits 2004 konzipiert (MusicBrainz, Wikipedia DE) und im Mai 2010 offiziell vorgestellt (Wikidata, Wikipedia EN). Beide Jahre stehen transparent in der Kurzbeschreibung."
+    },
+    {
+      "bandId": "band_arch_enemy",
+      "name": "Arch Enemy",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 1995,
+      "decidedValue": 1995,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "formation_vs_debut_album",
+      "conflictingSourceValues": {
+        "previousApp": 1995,
+        "wikidata": [1996],
+        "musicBrainz": "1996",
+        "enwikiAndBandFounding": "1995 (Gründung durch Michael Amott; Debüt 'Black Earth' 1996)"
+      },
+      "sourceUrls": [
+        "https://www.archenemy.net/",
+        "https://www.wikidata.org/wiki/Q163989",
+        "https://musicbrainz.org/artist/e631bb92-3e2b-43e3-a2cb-b605e2fb53bd"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:20:02Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Michael Amott gründete das Projekt Ende 1995 (enwiki; Debütalbum 'Black Earth' erschien 1996, weshalb WD/MB/dewiki 1996 führen). Der Übergang 1995/1996 wird im Trivia-Text transparent genannt."
+    },
+    {
+      "bandId": "band_dust_bolt",
+      "name": "Dust Bolt",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2007,
+      "decidedValue": 2007,
+      "status": "CONFIRMED",
+      "category": "school_band_predecessor_vs_official_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2007,
+        "wikidata": [],
+        "musicBrainz": "2006 (Schülerband 'Die Letzten')",
+        "afmRecordsAndWiki": 2007
+      },
+      "sourceUrls": [
+        "https://dustbolt.com/",
+        "https://www.wikidata.org/wiki/Q1267669",
+        "https://musicbrainz.org/artist/a59755a8-b518-499d-be4b-4935a721a72e"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:28:12Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Label-Biografie (AFM Records), Wikipedia (DE/EN) und AllMusic nennen 2007 als Gründung von Dust Bolt; 2006 bei MusicBrainz verweist auf die Schülerband 'Die Letzten'."
+    },
+    {
+      "bandId": "band_eisbrecher",
+      "name": "Eisbrecher",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2003,
+      "decidedValue": 2003,
+      "status": "CONFIRMED",
+      "category": "predecessor_split_vs_official_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2003,
+        "wikidata": [2003],
+        "musicBrainz": "2002-09 (Trennung von Megaherz)"
+      },
+      "sourceUrls": [
+        "https://www.eis-brecher.com/",
+        "https://www.wikidata.org/wiki/Q704541",
+        "https://musicbrainz.org/artist/36e348fe-0cbc-4343-8fa5-b91e727ce94f"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:21:15Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Bandjubiläen (u. a. 20 Jahre Eisbrecher 2023) und Wikidata bestätigen 2003; MusicBrainz führt 2002-09 (Ausstieg bei Megaherz)."
+    },
+    {
+      "bandId": "band_eisbrecher",
+      "name": "Eisbrecher",
+      "festivalYear": 2027,
+      "field": "description",
+      "previousValue": "Erfolgreiche deutsche NDH-Band um Frontmann Alexx Wesselsky und Gitarrist/Produzent Noel Pix.",
+      "decidedValue": "Erfolgreiche deutsche NDH-Band um Frontmann und Mitgründer Alexx Wesselsky mit druckvollem Industrial- und Rock-Sound. (Trivia: Noel Pix verließ die Band im Februar 2024.)",
+      "status": "LINEUP_UPDATED",
+      "category": "current_lineup_verification",
+      "conflictingSourceValues": {
+        "previousApp": "Noel Pix noch als aktives Mitglied genannt",
+        "officialBandNews": "Noel Pix verließ Eisbrecher im Februar 2024"
+      },
+      "sourceUrls": [
+        "https://www.eis-brecher.com/",
+        "https://en.wikipedia.org/wiki/Eisbrecher"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:39:09Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Bei der Überprüfung der Besetzungsangaben wurde festgestellt, dass Mitgründer Noel Pix die Band im Februar 2024 verlassen hat. Beschreibung in Kandidaten, Generator und Assets entsprechend aktualisiert."
+    },
+    {
+      "bandId": "band_equilibrium",
+      "name": "Equilibrium",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2001,
+      "decidedValue": 2001,
+      "status": "CONFIRMED",
+      "category": "formation_vs_first_demo",
+      "conflictingSourceValues": {
+        "previousApp": 2001,
+        "wikidata": [2003],
+        "musicBrainz": "2001",
+        "nuclearBlastBio": 2001
+      },
+      "sourceUrls": [
+        "https://equilibrium-metal.net/",
+        "https://www.wikidata.org/wiki/Q326074",
+        "https://musicbrainz.org/artist/43dc147b-a289-4e64-b115-6b86f9e47de9"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:21:17Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Label-Biografie (Nuclear Blast) und MusicBrainz bestätigen 2001; Wikidata nennt 2003 (Erscheinungsjahr des ersten Demos 'Demo 2003')."
+    },
+    {
+      "bandId": "band_h_blockx",
+      "name": "H-Blockx",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 1990,
+      "decidedValue": 1990,
+      "status": "CONFIRMED",
+      "category": "formation_vs_first_tours",
+      "conflictingSourceValues": {
+        "previousApp": 1990,
+        "wikidata": [1991],
+        "musicBrainz": "1990",
+        "dewikiAndMunzinger": 1990
+      },
+      "sourceUrls": [
+        "https://www.h-blockx.com/",
+        "https://www.wikidata.org/wiki/Q116345",
+        "https://musicbrainz.org/artist/36b7da58-858c-44e2-b3bd-d2e88bf02f7c"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:21:18Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Henning Wehland, Munzinger-Archiv, MusicBrainz und Wikipedia (DE) datieren die Gründung am Gymnasium Wolbeck in Münster auf 1990; Wikidata/enwiki führen 1991."
+    },
+    {
+      "bandId": "band_accept",
+      "name": "Accept",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 1976,
+      "decidedValue": 1976,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_band_vs_official_anniversary",
+      "conflictingSourceValues": {
+        "previousApp": 1976,
+        "wikidata": [1968],
+        "musicBrainz": "1971",
+        "officialBandSite": "1976 (offizielles 50th-Anniversary-Jubiläum 1976–2026)"
+      },
+      "sourceUrls": [
+        "https://www.acceptworldwide.com/",
+        "https://www.wikidata.org/wiki/Q25507",
+        "https://musicbrainz.org/artist/41f4d85a-0bd7-4602-a3e3-8c47f36efb0a"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:28:54Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Accept feiern 2026 offiziell ihr 50-jähriges Jubiläum (1976–2026) auf acceptworldwide.com. Frühere Daten (WD 1968 'Band X', MB 1971) beziehen sich auf Udo Dirkschneiders Schüler- und Vorläuferformationen."
+    },
+    {
+      "bandId": "band_alestorm",
+      "name": "Alestorm",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2004,
+      "decidedValue": 2004,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_name_and_rename",
+      "conflictingSourceValues": {
+        "previousApp": 2004,
+        "wikidata": [2004],
+        "musicBrainz": "2007 (Umbenennung in Alestorm)"
+      },
+      "sourceUrls": [
+        "https://www.alestorm.net/",
+        "https://www.wikidata.org/wiki/Q758934",
+        "https://musicbrainz.org/artist/c0252a1b-0133-46bb-8c4f-cade46349ec3"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:28:55Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Gegründet 2004 als Battleheart (Wikidata, Napalm Records, enwiki), 2007 umbenannt in Alestorm (MusicBrainz). Beide Jahre sind nun explizit in den Trivia ausgewiesen."
+    },
+    {
+      "bandId": "band_mixed_up_everything",
+      "name": "Mixed Up Everything",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2016,
+      "decidedValue": 2016,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "early_cover_videos_vs_official_band_formation",
+      "conflictingSourceValues": {
+        "previousApp": 2016,
+        "wikidata": [2012],
+        "musicBrainz": "2016",
+        "officialBandSite": "2016 (eigene Songs; erste YouTube-Cover ab 2012)"
+      },
+      "sourceUrls": [
+        "https://www.mixedupeverything.com/",
+        "https://www.wikidata.org/wiki/Q96741422",
+        "https://musicbrainz.org/artist/050713f8-b766-4ccd-9f69-d94d49693c1e"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:22:35Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Offizielle Band-Webseite, MusicBrainz und Wikipedia (EN) datieren den Bandstart mit eigenen Songs auf 2016; die frühen viralen Cover-Videos ab 2012 (Wikidata) sind in den Trivia ergänzt."
+    },
+    {
+      "bandId": "band_fear_factory",
+      "name": "Fear Factory",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 1989,
+      "decidedValue": 1989,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_name_and_rename",
+      "conflictingSourceValues": {
+        "previousApp": 1989,
+        "wikidata": [1989],
+        "musicBrainz": "1990-10-31 (Umbenennung/erster Auftritt als Fear Factory)"
+      },
+      "sourceUrls": [
+        "https://fearfactory.com/",
+        "https://www.wikidata.org/wiki/Q128010",
+        "https://musicbrainz.org/artist/c17f08f4-2542-46fb-97f3-3202d60c225a"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:22:54Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "1989 als Ulceration gegründet (Wikidata, enwiki), am 31.10.1990 in Fear Factory umbenannt (MusicBrainz). Beide Jahre sind nun in der Beschreibung klar dargestellt."
+    },
+    {
+      "bandId": "band_gwar",
+      "name": "Gwar",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 1984,
+      "decidedValue": 1984,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "initial_formation_vs_official_anniversary",
+      "conflictingSourceValues": {
+        "previousApp": 1984,
+        "wikidata": [1984],
+        "musicBrainz": "1985",
+        "dewikiAndBand40thTour": "1985 (40th Anniversary Tour 2025)"
+      },
+      "sourceUrls": [
+        "https://gwar.net/",
+        "https://www.wikidata.org/wiki/Q507863",
+        "https://musicbrainz.org/artist/f7ccd53a-234c-4800-8d1b-21b201bad1de"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:22:55Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Erste Zusammenkunft/Gründung 1984 in Richmond (Wikidata, enwiki, AllMusic); die Band selbst feierte 2025 das 40-jährige Jubiläum (1985, MusicBrainz/dewiki). 1984 bleibt als Erstgründung bestehen, die Doppelzählung 1984/1985 ist im Profiltext transparent ausgewiesen."
+    },
+    {
+      "bandId": "band_myrath",
+      "name": "Myrath",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2001,
+      "decidedValue": 2001,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "predecessor_name_and_rename",
+      "conflictingSourceValues": {
+        "previousApp": 2001,
+        "wikidata": [2001],
+        "musicBrainz": "2006 (Umbenennung von X-Tazy in Myrath)"
+      },
+      "sourceUrls": [
+        "https://www.myrath.com/",
+        "https://www.wikidata.org/wiki/Q60042",
+        "https://musicbrainz.org/artist/a0c61019-6f4a-4313-9c43-57df14ab4dce"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:23:17Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "2001 als X-Tazy gegründet (Wikidata, Wikipedia DE/EN), 2006 Umbenennung in Myrath (MusicBrainz). Die Umbenennung wurde im Trivia-Text ergänzt."
+    },
+    {
+      "bandId": "band_sety_ursails",
+      "name": "Setyøursails",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2017,
+      "decidedValue": 2017,
+      "status": "CONFIRMED",
+      "category": "formation_vs_debut_album",
+      "conflictingSourceValues": {
+        "previousApp": 2017,
+        "wikidata": [],
+        "musicBrainz": "2018 (Debütalbum 'Enough')"
+      },
+      "sourceUrls": [
+        "https://www.setyoursails.com/",
+        "https://de.wikipedia.org/wiki/Sety%C3%B8ursails",
+        "https://musicbrainz.org/artist/e1f54827-b506-40fe-a81a-eacb79f42843"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:23:20Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "2017 in Köln gegründet (dewiki, Bandangaben); 2018 bei MusicBrainz ist das Jahr des Debütalbums 'Enough'."
+    },
+    {
+      "bandId": "band_vulvarine",
+      "name": "Vulvarine",
+      "festivalYear": 2027,
+      "field": "foundedYear",
+      "previousValue": 2019,
+      "decidedValue": 2019,
+      "status": "CONFIRMED",
+      "category": "formation_vs_debut_album",
+      "conflictingSourceValues": {
+        "previousApp": 2019,
+        "wikidata": [2019],
+        "musicBrainz": "2020 (Debütalbum 'Unleashed')"
+      },
+      "sourceUrls": [
+        "https://vulvarine.band/",
+        "https://www.wikidata.org/wiki/Q133861363",
+        "https://musicbrainz.org/artist/5f970ac3-492a-4f01-85a1-e9c1b5f23683"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:13:57Z",
+        "2026-12-11T11:23:43Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "2019 in Wien gegründet (vulvarine.band, Wikidata, Wikipedia DE/EN); 2020 bei MusicBrainz ist das Erscheinungsjahr des Debütalbums 'Unleashed'."
+    },
+    {
+      "bandId": "band_all_for_metal",
+      "name": "All For Metal",
+      "festivalYear": 2027,
+      "field": "countryCode",
+      "previousValue": "DE",
+      "decidedValue": "DE",
+      "status": "CONFIRMED_WITH_NOTE",
+      "category": "multinational_project_country_assignment",
+      "conflictingSourceValues": {
+        "previousApp": "DE",
+        "wikidata": "DE",
+        "musicBrainz": "XW (Worldwide, begin_area=Germany)"
+      },
+      "sourceUrls": [
+        "https://www.allformetal.com/",
+        "https://www.wikidata.org/wiki/Q134100448",
+        "https://musicbrainz.org/artist/727c7f52-812d-44a2-982e-c756705ddb3d"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:10:33Z",
+        "2026-12-11T11:21:59Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Einzige countryCode-Abweichung unter allen 167 Bands gegenüber MusicBrainz ('XW', begin_area=Germany). Da das Projekt 2022 in Deutschland initiiert wurde und Wikidata DE führt, bleibt DE bestehen; der deutsch-italienische Charakter ist in Beschreibung und Trivia ausdrücklich beschrieben."
+    },
+    {
+      "bandId": "band_all_for_metal",
+      "name": "All For Metal",
+      "festivalYear": 2027,
+      "field": "description",
+      "previousValue": "Deutsch-italienisches True-Metal-Projekt um die beiden Sänger Tetzel (Asenblut) und Antonio Calanna mit wuchtigen Hymnen.",
+      "decidedValue": "Deutsch-italienisches Heavy-Metal-Projekt um Sänger Tim 'Tetzel' Schmidt (auch Frontmann von Asenblut) und Co-Sänger Amerigo Vitiello (seit 2026 als Nachfolger von Antonio Calanna) mit wuchtigen True-Metal-Hymnen.",
+      "status": "LINEUP_UPDATED",
+      "category": "current_lineup_verification",
+      "conflictingSourceValues": {
+        "previousApp": "Antonio Calanna noch als aktiver Sänger genannt",
+        "officialBandNews": "Antonio Calanna schied im Januar 2026 aus; Nachfolger ist Amerigo Vitiello"
+      },
+      "sourceUrls": [
+        "https://www.allformetal.com/",
+        "https://de.wikipedia.org/wiki/All_for_Metal"
+      ],
+      "fetchedAt": [
+        "2026-12-11T11:39:04Z",
+        "2026-12-11T14:10:00Z"
+      ],
+      "rationale": "Bei der redaktionellen Besetzungsprüfung wurde der Sängerwechsel im Januar 2026 (Amerigo Vitiello für Antonio Calanna) in Kandidaten, Generator und gebündelten Assets nachgezogen."
+    },
+    {
+      "bandId": "band_rauhbein",
+      "name": "Rauhbein",
+      "festivalYear": 2026,
+      "field": "foundedYear",
+      "previousValue": 2021,
+      "decidedValue": 2021,
+      "status": "CONFIRMED_WITH_DUAL_DATE_NOTE",
+      "category": "initial_project_concept_vs_official_band_start_and_releases",
+      "conflictingSourceValues": {
+        "previousApp": 2021,
+        "wikidata": [],
+        "musicBrainz": "2019",
+        "dewiki": 2019,
+        "deutscheMuggeIntro": "2019 (redaktionelle Einleitung; Henry verortet Bandentstehung im Interview in der Corona-Zeit 2020/2021)",
+        "rauhbeinFoundationOfficial": "Ende 2021 (erste Singles Ende 2021, Live-Start Frühjahr 2022, 2026 ausdrücklich als 'fünftes Bandjahr' gezählt)",
+        "perceptionRpmLabelBio": "2021 (erste Singles 2021, Live-Tour ab 2022)",
+        "dieHausisBandInterview2023": "2021 ('wir sind zusammen seit 2021'; ausdrückliche Korrektur von Wikipedia 2019: '2019 ist das Projekt so im Kopf gestartet und dann vor Corona quasi verreckt, bevor es losgegangen ist')"
+      },
+      "sourceUrls": [
+        "https://www.rauhbein-foundation.de/uber-uns/",
+        "https://perception.music/artists/rauhbein/",
+        "https://musicbrainz.org/artist/c08cc067-5dab-444d-bf7e-d0a02ac9ebcb",
+        "https://deutschemugge.de/interpreten/interviews/2024/9506-henry-m-rauhbein-rauhbein.html",
+        "https://de.wikipedia.org/wiki/Rauhbein"
+      ],
+      "fetchedAt": [
+        "2026-12-11T13:41:42Z",
+        "2026-12-11T13:42:43Z",
+        "2026-12-11T11:18:03Z",
+        "2026-12-11T13:42:09Z",
+        "2026-12-11T11:39:03Z"
+      ],
+      "rationale": "Klare Trennung zwischen Projektbeginn, Bandgründung und Veröffentlichungsbeginn: 2019 (MusicBrainz, Wikipedia DE, redaktionelle Einleitung bei Deutsche Mugge) bezieht sich auf die erste gedankliche Projektkonzeption in Rosdorf nach Henry M. Rauhbeins Irland-Zeit. Im Video-Interview bei DieHausis (18.10.2023, Turbinenhalle Oberhausen / NRWision) widersprach die Band der Wikipedia-Zahl 2019 ausdrücklich ('wir sind zusammen seit 2021; 2019 ist das Projekt so im Kopf gestartet und dann vor Corona quasi verreckt, bevor es losgegangen ist'). Dem entsprechen sowohl die offizielle Band-Initiative Rauhbein Foundation ('Bandgeschichte, die Ende 2021 mit den ersten Singleerscheinungen und im Frühjahr 2022 mit dem Start der Liveshows begann ... im fünften Bandjahr 2026') als auch die aktuelle Label-Biografie bei Perception / Reigning Phoenix Music ('Since releasing their first singles in 2021 and launching their live tour in 2022'). Analog zu Nachtblut, Lord of the Lost und Mixed Up Everything bleibt 2021 als maßgebliches Bandstartjahr bestätigt; beide Eckdaten (2019 Projektidee, Ende 2021 Bandstart/Singles, Frühjahr 2022 Live-Debüt) sind nun transparent im Trivia-Text von band_rauhbein ausgewiesen."
+    }
+  ]
+}
