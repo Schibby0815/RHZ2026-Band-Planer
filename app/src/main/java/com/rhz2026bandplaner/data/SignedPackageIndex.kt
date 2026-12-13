@@ -91,6 +91,8 @@ object SignedPackageIndexParser {
         val files = mutableListOf<SignedFileBinding>()
         val seenPaths = mutableSetOf<String>()
         var totalDeclaredSize = 0L
+        var coreFileCount = 0
+        var mediaFileCount = 0
         val filesNode: JsonNode = rootNode.get("files")
         for (item in filesNode) {
             val path = item.get("path").asText()
@@ -109,14 +111,30 @@ object SignedPackageIndexParser {
                 errors.add("package_index.json: Dateigröße für '$path' außerhalb des erlaubten Bereichs ($sizeBytes Bytes).")
                 continue
             }
+            if (MediaValidator.isAllowedBinaryMediaPath(path)) {
+                mediaFileCount++
+                if (sizeBytes > ImageCacheManager.MAX_SINGLE_FILE_BYTES) {
+                    errors.add("package_index.json: Mediendatei '$path' überschreitet das 2-MB-Limit ($sizeBytes Bytes).")
+                    continue
+                }
+            } else {
+                coreFileCount++
+            }
             totalDeclaredSize += sizeBytes
             if (totalDeclaredSize > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) {
-                errors.add("package_index.json: Deklarierte Gesamtgröße überschreitet 50 MB.")
+                val maxMb = FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES / (1024L * 1024L)
+                errors.add("package_index.json: Deklarierte Gesamtgröße überschreitet $maxMb MB.")
                 break
             }
             files.add(SignedFileBinding(path = path, sizeBytes = sizeBytes, sha256 = sha256))
         }
 
+        if (coreFileCount > FestivalDataPackageValidator.MAX_CORE_PACKAGE_FILE_COUNT) {
+            errors.add("package_index.json: Zu viele Kern-Dateien deklariert ($coreFileCount > ${FestivalDataPackageValidator.MAX_CORE_PACKAGE_FILE_COUNT}).")
+        }
+        if (mediaFileCount > FestivalDataPackageValidator.MAX_MEDIA_FILES_PER_PACKAGE) {
+            errors.add("package_index.json: Zu viele Medien-Dateien deklariert ($mediaFileCount > ${FestivalDataPackageValidator.MAX_MEDIA_FILES_PER_PACKAGE}).")
+        }
         if (files.size > FestivalDataPackageValidator.MAX_PACKAGE_FILE_COUNT) {
             errors.add("package_index.json: Zu viele Dateien deklariert (${files.size} > ${FestivalDataPackageValidator.MAX_PACKAGE_FILE_COUNT}).")
         }

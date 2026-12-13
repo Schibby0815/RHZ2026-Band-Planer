@@ -357,9 +357,11 @@ class Phase09DBandMediaTests(unittest.TestCase):
         self.assertEqual((V9_DIR / "json/festival_2026.json").read_bytes(), (V10_DIR / "json/festival_2026.json").read_bytes())
 
         # Alle verifiedAt-Zeitstempel in main/assets, archiveTest/assets und #10 müssen plausibles echtes UTC sein
+        registry = json.loads((PILOT_JSON.parent / "band_image_registry.json").read_bytes())
+        counts = [i["scope"] for b in registry["bands"] for i in b["approvedImages"]]
         for label, bands_path, expected_min in (
-            ("main/assets", MAIN_ASSETS / "bands.json", 8),
-            ("archiveTest/assets", ARCHIVE_ASSETS / "bands.json", 11),
+            ("main/assets", MAIN_ASSETS / "bands.json", counts.count("bundled_main_and_archive")),
+            ("archiveTest/assets", ARCHIVE_ASSETS / "bands.json", len(counts)),
             ("v10_band_images_verified_timestamps", V10_DIR / "bands.json", 12),
         ):
             bands = json.loads(bands_path.read_text(encoding="utf-8"))

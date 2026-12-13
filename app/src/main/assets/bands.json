@@ -214,7 +214,38 @@
       "Groove Metal"
     ],
     "country": "Schweden",
-    "images": [],
+    "images": [{
+      "imageId": "img_the_haunted_commons_2017",
+      "focalBiasY": 0.35,
+      "author": "Kinglevel, Edvard Hansson",
+      "localAssetPath": "band_images/img_the_haunted_commons_2017.jpg",
+      "caption": "Musicvideo recording session for swedish metal band The Haunted",
+      "mimeType": "image/jpeg",
+      "title": "File:The-Haunted 2017.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/The-Haunted_2017.jpg/960px-The-Haunted_2017.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:The-Haunted_2017.jpg",
+      "fileSizeBytes": 80136,
+      "license": {
+        "attributionText": "Kinglevel, Edvard Hansson, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "25f0ff0f0399fee4160276d268cd49ae91541daa0e2fbec543621ea29e07aa55",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:The-Haunted_2017.jpg",
+        "approvalSha256": "10b755091d8509ec92dd7fb05dfb9aa308feb521acb46ce8928205995079a0fd",
+        "verifiedBandId": "band_the_haunted",
+        "verifiedImageId": "img_the_haunted_commons_2017",
+        "verifiedSha256": "25f0ff0f0399fee4160276d268cd49ae91541daa0e2fbec543621ea29e07aa55",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 586
+    }],
     "sources": [
       {
         "sourceId": "src_band_the_haunted_official",
@@ -450,7 +481,38 @@
       "Heavy Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_helloween_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "zoidberg photography",
+      "localAssetPath": "band_images/img_helloween_commons_2026.jpg",
+      "caption": "Helloween in 2026",
+      "mimeType": "image/jpeg",
+      "title": "File:Helloween.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Helloween.jpg/960px-Helloween.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Helloween.jpg",
+      "fileSizeBytes": 290133,
+      "license": {
+        "attributionText": "zoidberg photography, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "700f00e7d6599942aad6f3a7abb3b301f0d79f8a1132e0670f647844c7f60688",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Helloween.jpg",
+        "approvalSha256": "a8a9cdeddc4205a0d2770d24830052a108eb51a6f5c633b6c2a61dc398ba14bd",
+        "verifiedBandId": "band_helloween",
+        "verifiedImageId": "img_helloween_commons_2026",
+        "verifiedSha256": "700f00e7d6599942aad6f3a7abb3b301f0d79f8a1132e0670f647844c7f60688",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 641
+    }],
     "sources": [
       {
         "sourceId": "src_band_helloween_official",
@@ -567,7 +629,38 @@
       "Thrash Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_final_cry_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Samhl",
+      "localAssetPath": "band_images/img_final_cry_commons_2026.jpg",
+      "caption": "Final Cry 2021",
+      "mimeType": "image/jpeg",
+      "title": "File:Final Cry Bandfoto.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Final_Cry_Bandfoto.jpg/960px-Final_Cry_Bandfoto.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Final_Cry_Bandfoto.jpg",
+      "fileSizeBytes": 204416,
+      "license": {
+        "attributionText": "Samhl, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "0045c3417ed1f21f08ac66e1c2055951246f0021777350c4d7a5d49d1697f4aa",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Final_Cry_Bandfoto.jpg",
+        "approvalSha256": "fc735d788e8ddefa5b81cd9833c788c43ada5114aaefdeadd99f7007417ba28f",
+        "verifiedBandId": "band_final_cry",
+        "verifiedImageId": "img_final_cry_commons_2026",
+        "verifiedSha256": "0045c3417ed1f21f08ac66e1c2055951246f0021777350c4d7a5d49d1697f4aa",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 735
+    }],
     "sources": [
       {
         "sourceId": "src_band_final_cry_official",
@@ -731,7 +824,38 @@
       "J-Metal"
     ],
     "country": "Japan",
-    "images": [],
+    "images": [{
+      "imageId": "img_hagane_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Misa Tsuzaki / 津崎 光咲",
+      "localAssetPath": "band_images/img_hagane_commons_2026.jpg",
+      "caption": "Japanese heavy metal band HAGANE performing at EPIC FEST in Denmark on 11 April 2026.",
+      "mimeType": "image/jpeg",
+      "title": "File:HAGANE at EPICFEST2026 Denmark 1.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/HAGANE_at_EPICFEST2026_Denmark_1.jpg/960px-HAGANE_at_EPICFEST2026_Denmark_1.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:HAGANE_at_EPICFEST2026_Denmark_1.jpg",
+      "fileSizeBytes": 95325,
+      "license": {
+        "attributionText": "Misa Tsuzaki / 津崎 光咲, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "9e1a54567408226452382ee3c9e922cf6856bb220c7b78a8772be1ed5f4e8fb7",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:HAGANE_at_EPICFEST2026_Denmark_1.jpg",
+        "approvalSha256": "fff26c84f2ab3c85fcdc07d47310e90794309585b32faa82059c3c6fff92832c",
+        "verifiedBandId": "band_hagane",
+        "verifiedImageId": "img_hagane_commons_2026",
+        "verifiedSha256": "9e1a54567408226452382ee3c9e922cf6856bb220c7b78a8772be1ed5f4e8fb7",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 543
+    }],
     "sources": [
       {
         "sourceId": "src_band_hagane_official",
@@ -790,7 +914,38 @@
       "Dark Rock"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_stahlmann_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Gripweed",
+      "localAssetPath": "band_images/img_stahlmann_commons_2026.jpg",
+      "caption": "Stahlmann live im Club Schulz (Mainzweiler)",
+      "mimeType": "image/jpeg",
+      "title": "File:Stahlmann-live.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Stahlmann-live.jpg/960px-Stahlmann-live.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stahlmann-live.jpg",
+      "fileSizeBytes": 152113,
+      "license": {
+        "attributionText": "Gripweed, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "fcb23b454efc06f40c70455883bdbedd564c166c1a7f97863d44cb136004a9ed",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stahlmann-live.jpg",
+        "approvalSha256": "7b988b615a0e05d1890a8cc0a3a3c18da4f1fb3b30de05c9ffecae504dfff596",
+        "verifiedBandId": "band_stahlmann",
+        "verifiedImageId": "img_stahlmann_commons_2026",
+        "verifiedSha256": "fcb23b454efc06f40c70455883bdbedd564c166c1a7f97863d44cb136004a9ed",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_stahlmann_official",
@@ -1077,7 +1232,38 @@
       "Hard Rock"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_betontod_commons_2011",
+      "focalBiasY": 0.35,
+      "author": "Bratkartoffel",
+      "localAssetPath": "band_images/img_betontod_commons_2011.jpg",
+      "caption": "Betontod auf der G.O.N.D. 2011",
+      "mimeType": "image/jpeg",
+      "title": "File:Betontod GOND 2011.jpeg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Betontod_GOND_2011.jpeg/960px-Betontod_GOND_2011.jpeg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Betontod_GOND_2011.jpeg",
+      "fileSizeBytes": 230166,
+      "license": {
+        "attributionText": "Bratkartoffel, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "f7e0bda17c181746a1957d6ff443150d1ec8e5b98ef36288341c72b5ee4ff9f3",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Betontod_GOND_2011.jpeg",
+        "approvalSha256": "ee7f01c9a65d35fb7ac45d310623a4bcf8264b13c9150e63a25a883631a564de",
+        "verifiedBandId": "band_betontod",
+        "verifiedImageId": "img_betontod_commons_2011",
+        "verifiedSha256": "f7e0bda17c181746a1957d6ff443150d1ec8e5b98ef36288341c72b5ee4ff9f3",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_betontod_official",
@@ -1470,7 +1656,38 @@
       "Folk Rock"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_haggefugg_commons_2022",
+      "focalBiasY": 0.35,
+      "author": "Biosera",
+      "localAssetPath": "band_images/img_haggefugg_commons_2022.jpg",
+      "caption": "Haggefugg bei \"Tanz auf windiger Höhe\" 2022",
+      "mimeType": "image/jpeg",
+      "title": "File:Haggefugg TawH 2022.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Haggefugg_TawH_2022.jpg/960px-Haggefugg_TawH_2022.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Haggefugg_TawH_2022.jpg",
+      "fileSizeBytes": 235768,
+      "license": {
+        "attributionText": "Biosera, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "d44798964ce9372d9dd1d636f1202edd5affa7d5b834156e20a1eaab735e3149",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Haggefugg_TawH_2022.jpg",
+        "approvalSha256": "933935d7c8ed4d64899381d59a42dfc8e277eb96fa93779e35d849e54d65c5be",
+        "verifiedBandId": "band_haggefugg",
+        "verifiedImageId": "img_haggefugg_commons_2022",
+        "verifiedSha256": "d44798964ce9372d9dd1d636f1202edd5affa7d5b834156e20a1eaab735e3149",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 562
+    }],
     "sources": [
       {
         "sourceId": "src_band_haggefugg_official",
@@ -2124,7 +2341,38 @@
       "Neue Deutsche Härte"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_subway_to_sally_commons_2009",
+      "focalBiasY": 0.35,
+      "author": "Hans-Juergen Amtage",
+      "localAssetPath": "band_images/img_subway_to_sally_commons_2009.jpg",
+      "caption": "Subway to Sally, first concert of Kreuzfeuer Tour 2009, Bielefeld (Germany), april 2009",
+      "mimeType": "image/jpeg",
+      "title": "File:Subwaytosally 2009.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Subwaytosally_2009.jpg/960px-Subwaytosally_2009.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Subwaytosally_2009.jpg",
+      "fileSizeBytes": 209132,
+      "license": {
+        "attributionText": "Hans-Juergen Amtage, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "76c81eba837933c403f33999febddafabb583c2f7e9a6178ec5d15b2aa0c5c9e",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Subwaytosally_2009.jpg",
+        "approvalSha256": "f2600ddf1c232ff1a6249dac6623cbf669b609fc4cb8027092c7b30f2c1fa049",
+        "verifiedBandId": "band_subway_to_sally",
+        "verifiedImageId": "img_subway_to_sally_commons_2009",
+        "verifiedSha256": "76c81eba837933c403f33999febddafabb583c2f7e9a6178ec5d15b2aa0c5c9e",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 812
+    }],
     "sources": [
       {
         "sourceId": "src_band_subway_to_sally_official",
@@ -2377,7 +2625,38 @@
       "Modern Thrash"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_drone_commons_2015",
+      "focalBiasY": 0.35,
+      "author": "Exoport",
+      "localAssetPath": "band_images/img_drone_commons_2015.png",
+      "caption": "Drone at the Hexentanz Festival 2015 in Losheim, Germany.",
+      "mimeType": "image/png",
+      "title": "File:Hexentanz2015 drone wp.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Hexentanz2015_drone_wp.png/960px-Hexentanz2015_drone_wp.png",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hexentanz2015_drone_wp.png",
+      "fileSizeBytes": 1008216,
+      "license": {
+        "attributionText": "Exoport, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "0734658e99e32a13b3591006a6518f4c42b4231360ab02531fd16ae65b3aa246",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hexentanz2015_drone_wp.png",
+        "approvalSha256": "3850602cc47bbf4da661e60a1ffb39a22c3a55f8cde1023e2c2881fd4e6051b4",
+        "verifiedBandId": "band_drone",
+        "verifiedImageId": "img_drone_commons_2015",
+        "verifiedSha256": "0734658e99e32a13b3591006a6518f4c42b4231360ab02531fd16ae65b3aa246",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_drone_official",
@@ -2495,7 +2774,38 @@
       "Technical Death Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_necrotted_commons_2025",
+      "focalBiasY": 0.35,
+      "author": "Fabian Fink",
+      "localAssetPath": "band_images/img_necrotted_commons_2025.jpg",
+      "caption": "Bandfoto NECROTTED",
+      "mimeType": "image/jpeg",
+      "title": "File:NECROTTED Bandfoto 2025.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/NECROTTED_Bandfoto_2025.jpg/960px-NECROTTED_Bandfoto_2025.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:NECROTTED_Bandfoto_2025.jpg",
+      "fileSizeBytes": 140023,
+      "license": {
+        "attributionText": "Fabian Fink, CC0 1.0, via Wikimedia Commons",
+        "spdxId": "CC0-1.0",
+        "licenseName": "CC0 1.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "checksum": "641812ba44f6a12e3e863b8683ace1475e0562b577139f73fe2eb0f039ddc1f1",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:NECROTTED_Bandfoto_2025.jpg",
+        "approvalSha256": "ca676646453f3d07a39659b4c9029efb786e8ed2655fa522bcf3ad27a15d76b6",
+        "verifiedBandId": "band_necrotted",
+        "verifiedImageId": "img_necrotted_commons_2025",
+        "verifiedSha256": "641812ba44f6a12e3e863b8683ace1475e0562b577139f73fe2eb0f039ddc1f1",
+        "verifiedAt": "2026-12-13T01:08:04Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_necrotted_official",
@@ -2671,7 +2981,38 @@
       "Speed Metal"
     ],
     "country": "Dänemark",
-    "images": [],
+    "images": [{
+      "imageId": "img_artillery_commons_2008",
+      "focalBiasY": 0.35,
+      "author": "Małgorzata Miłaszewska",
+      "localAssetPath": "band_images/img_artillery_commons_2008.jpg",
+      "caption": "Artillery during Metalmania 2008 festival",
+      "mimeType": "image/jpeg",
+      "title": "File:Metalmania 2008 Artillery 01.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Metalmania_2008_Artillery_01.jpg/960px-Metalmania_2008_Artillery_01.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Metalmania_2008_Artillery_01.jpg",
+      "fileSizeBytes": 109125,
+      "license": {
+        "attributionText": "Małgorzata Miłaszewska, CC BY-SA 2.5, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-2.5",
+        "licenseName": "CC BY-SA 2.5",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/2.5/"
+      },
+      "checksum": "ac6e84d576bf2997d2ba0497e465ce97aa7c479a78f864d2f91437763ff37765",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Metalmania_2008_Artillery_01.jpg",
+        "approvalSha256": "9d2b30882a1f543bfb3793c24c5213d38a86177596a390cd60d84ea14959b071",
+        "verifiedBandId": "band_artillery",
+        "verifiedImageId": "img_artillery_commons_2008",
+        "verifiedSha256": "ac6e84d576bf2997d2ba0497e465ce97aa7c479a78f864d2f91437763ff37765",
+        "verifiedAt": "2026-12-13T00:58:52Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 643
+    }],
     "sources": [
       {
         "sourceId": "src_band_artillery_spotify",
@@ -2782,7 +3123,38 @@
       "Modern Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_annisokay_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Annisokay",
+      "localAssetPath": "band_images/img_annisokay_commons_2026.jpg",
+      "caption": "Annisokay in 2012",
+      "mimeType": "image/jpeg",
+      "title": "File:Annisokay.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ee/Annisokay.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Annisokay.jpg",
+      "fileSizeBytes": 134000,
+      "license": {
+        "attributionText": "Annisokay, CC BY-SA 3.0 DE, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0-DE",
+        "licenseName": "CC BY-SA 3.0 DE",
+        "modificationNotice": "Unskalierte Originaldatei unverändert übernommen.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/de/"
+      },
+      "checksum": "9d1d5d2dd90c690b724ce82167e36df71d507d329ed72b0ccb22308cf7560461",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Annisokay.jpg",
+        "approvalSha256": "b3ae7f21d3288dd1f436ef5ce939701c726e05eb9e1a40a7d59813c5b41c90bb",
+        "verifiedBandId": "band_annisokay",
+        "verifiedImageId": "img_annisokay_commons_2026",
+        "verifiedSha256": "9d1d5d2dd90c690b724ce82167e36df71d507d329ed72b0ccb22308cf7560461",
+        "verifiedAt": "2026-12-13T01:08:04Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_annisokay_official",
@@ -2841,7 +3213,38 @@
       "Humppa Metal"
     ],
     "country": "Finnland",
-    "images": [],
+    "images": [{
+      "imageId": "img_finntroll_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Birgit Fostervold",
+      "localAssetPath": "band_images/img_finntroll_commons_2026.jpg",
+      "caption": "Finntroll at the Inferno Metal Festival in Oslo, Norway, 2024",
+      "mimeType": "image/jpeg",
+      "title": "File:Finntroll.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Finntroll.jpg/960px-Finntroll.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Finntroll.jpg",
+      "fileSizeBytes": 114543,
+      "license": {
+        "attributionText": "Birgit Fostervold, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "6418bc37d0b5b56169afaa670ac59697da125ba78b31a955f0a0e43286acd76f",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Finntroll.jpg",
+        "approvalSha256": "b740480f1a494327ee91d7ad67c31993f7a9d54e71ee6761fe5c523e781c7dd0",
+        "verifiedBandId": "band_finntroll",
+        "verifiedImageId": "img_finntroll_commons_2026",
+        "verifiedSha256": "6418bc37d0b5b56169afaa670ac59697da125ba78b31a955f0a0e43286acd76f",
+        "verifiedAt": "2026-12-13T00:58:52Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 540
+    }],
     "sources": [
       {
         "sourceId": "src_band_finntroll_official",
@@ -3048,7 +3451,38 @@
       "Neue Deutsche Härte"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_knorkator_commons_2011",
+      "focalBiasY": 0.28,
+      "author": "Sandra Wildemann",
+      "localAssetPath": "band_images/img_knorkator_commons_2011.jpg",
+      "caption": "Knorkator 2011",
+      "mimeType": "image/jpeg",
+      "title": "File:Pressefoto knorkator 2011.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/Pressefoto_knorkator_2011.jpg/960px-Pressefoto_knorkator_2011.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pressefoto_knorkator_2011.jpg",
+      "fileSizeBytes": 144002,
+      "license": {
+        "attributionText": "Sandra Wildemann, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "93c05ba3b2f51f90c1d7780acc25722ab15879f9c34548c1de6a262f4aab566d",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pressefoto_knorkator_2011.jpg",
+        "approvalSha256": "4ef2badb3b2cd0d05271a892bd4d90fd09dd336e69673e32b9a37762a9cc7e12",
+        "verifiedBandId": "band_knorkator",
+        "verifiedImageId": "img_knorkator_commons_2011",
+        "verifiedSha256": "93c05ba3b2f51f90c1d7780acc25722ab15879f9c34548c1de6a262f4aab566d",
+        "verifiedAt": "2026-12-13T00:58:52Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 992
+    }],
     "sources": [
       {
         "sourceId": "src_band_knorkator_official",
@@ -3107,7 +3541,38 @@
       "Progressive Black Metal"
     ],
     "country": "Norwegen",
-    "images": [],
+    "images": [{
+      "imageId": "img_emperor_commons_2024",
+      "focalBiasY": 0.35,
+      "author": "Birgit Fostervold",
+      "localAssetPath": "band_images/img_emperor_commons_2024.jpg",
+      "caption": "Emperor at Midgardsblot open air festival, Norway, August 2024",
+      "mimeType": "image/jpeg",
+      "title": "File:Emperor at Midgardsblot 2024.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Emperor_at_Midgardsblot_2024.jpg/960px-Emperor_at_Midgardsblot_2024.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Emperor_at_Midgardsblot_2024.jpg",
+      "fileSizeBytes": 167014,
+      "license": {
+        "attributionText": "Birgit Fostervold, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "af3b947567c3025ff2bf3b90ba8961a32b1f1ab9b902526952fa156574de9961",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Emperor_at_Midgardsblot_2024.jpg",
+        "approvalSha256": "b3001141eca19a41a613fe9851f06ddd2ad973af1622629314244870161084fe",
+        "verifiedBandId": "band_emperor",
+        "verifiedImageId": "img_emperor_commons_2024",
+        "verifiedSha256": "af3b947567c3025ff2bf3b90ba8961a32b1f1ab9b902526952fa156574de9961",
+        "verifiedAt": "2026-12-13T00:58:52Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 639
+    }],
     "sources": [
       {
         "sourceId": "src_band_emperor_official",
@@ -3256,7 +3721,38 @@
       "Alternative Metal"
     ],
     "country": "Schweden",
-    "images": [],
+    "images": [{
+      "imageId": "img_soen_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Birgit Fostervold",
+      "localAssetPath": "band_images/img_soen_commons_2026.jpg",
+      "caption": "Soen at Rockefeller Music Hall, Oslo, February 2026",
+      "mimeType": "image/jpeg",
+      "title": "File:Soen in Oslo 2026 -02.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Soen_in_Oslo_2026_-02.jpg/960px-Soen_in_Oslo_2026_-02.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Soen_in_Oslo_2026_-02.jpg",
+      "fileSizeBytes": 112224,
+      "license": {
+        "attributionText": "Birgit Fostervold, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "cd5d3dac693ce1479cd2a942f5c6fbc6289b6361393ecd1d630aa7ec93843145",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Soen_in_Oslo_2026_-02.jpg",
+        "approvalSha256": "10c0b56ff60ed186d5cba73e43f2f468546b7c2c75e8526980a1135f3ac6e963",
+        "verifiedBandId": "band_soen",
+        "verifiedImageId": "img_soen_commons_2026",
+        "verifiedSha256": "cd5d3dac693ce1479cd2a942f5c6fbc6289b6361393ecd1d630aa7ec93843145",
+        "verifiedAt": "2026-12-13T00:58:52Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_soen_official",
@@ -3424,7 +3920,38 @@
       "Speed Metal"
     ],
     "country": "Spanien",
-    "images": [],
+    "images": [{
+      "imageId": "img_angelus_apatrida_commons_2027",
+      "focalBiasY": 0.35,
+      "author": "Sandra Romero",
+      "localAssetPath": "band_images/img_angelus_apatrida_commons_2027.jpg",
+      "caption": "Captura del concierto en el Coliseum de A Coruña 2011",
+      "mimeType": "image/jpeg",
+      "title": "File:AngelusApatridaColiseum.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/AngelusApatridaColiseum.jpg/960px-AngelusApatridaColiseum.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:AngelusApatridaColiseum.jpg",
+      "fileSizeBytes": 126849,
+      "license": {
+        "attributionText": "Sandra Romero, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "4c425bf62a2e82252bad50611c12b6e913c8ae3de87b0c4401abf84487384d82",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:AngelusApatridaColiseum.jpg",
+        "approvalSha256": "90b280dfd4c4749d7a3ba67c5c54bf55585145f2e90256772586680ac8da9397",
+        "verifiedBandId": "band_angelus_apatrida",
+        "verifiedImageId": "img_angelus_apatrida_commons_2027",
+        "verifiedSha256": "4c425bf62a2e82252bad50611c12b6e913c8ae3de87b0c4401abf84487384d82",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_angelus_apatrida_official",
@@ -3805,7 +4332,38 @@
       "Industrial Metal"
     ],
     "country": "Schweden",
-    "images": [],
+    "images": [{
+      "imageId": "img_orbit_culture_commons_2027",
+      "focalBiasY": 0.35,
+      "author": "Sabrinaramdoyal",
+      "localAssetPath": "band_images/img_orbit_culture_commons_2027.jpg",
+      "caption": "Orbit Culture @ Rebellion Bar, Manchester, UK 2019",
+      "mimeType": "image/jpeg",
+      "title": "File:Sabrina Ramdoyal Photography Orbit Culture WP.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Sabrina_Ramdoyal_Photography_Orbit_Culture_WP.jpg/960px-Sabrina_Ramdoyal_Photography_Orbit_Culture_WP.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sabrina_Ramdoyal_Photography_Orbit_Culture_WP.jpg",
+      "fileSizeBytes": 166960,
+      "license": {
+        "attributionText": "Sabrinaramdoyal, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "81f5e45f2b8111ed7beb7f515b259c1825daba0820104e8442c9448031c97dfc",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sabrina_Ramdoyal_Photography_Orbit_Culture_WP.jpg",
+        "approvalSha256": "c13415a04a129aa69183f79cc102af9404523eb7dba121b5223593bcc8ba6041",
+        "verifiedBandId": "band_orbit_culture",
+        "verifiedImageId": "img_orbit_culture_commons_2027",
+        "verifiedSha256": "81f5e45f2b8111ed7beb7f515b259c1825daba0820104e8442c9448031c97dfc",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 641
+    }],
     "sources": [
       {
         "sourceId": "src_band_orbit_culture_official",
@@ -3966,7 +4524,38 @@
       "Synth Metal"
     ],
     "country": "Finnland",
-    "images": [],
+    "images": [{
+      "imageId": "img_beast_in_black_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Péter Lerch",
+      "localAssetPath": "band_images/img_beast_in_black_commons_2026.jpg",
+      "caption": "Beast in Black performing in Vienna, 2026",
+      "mimeType": "image/jpeg",
+      "title": "File:Beast In Black in Vienna Austria 2026.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Beast_In_Black_in_Vienna_Austria_2026.jpg/960px-Beast_In_Black_in_Vienna_Austria_2026.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beast_In_Black_in_Vienna_Austria_2026.jpg",
+      "fileSizeBytes": 233960,
+      "license": {
+        "attributionText": "Péter Lerch, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "6d5bac5f1a549d9ed32e9d39dd45f9f2879b876feaef2c2c7c425e02c13bd45c",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beast_In_Black_in_Vienna_Austria_2026.jpg",
+        "approvalSha256": "de0c5ee74a6668fde8302e8ec59523bbe631c8ac365f54568ee5b78c3fb528d9",
+        "verifiedBandId": "band_beast_in_black",
+        "verifiedImageId": "img_beast_in_black_commons_2026",
+        "verifiedSha256": "6d5bac5f1a549d9ed32e9d39dd45f9f2879b876feaef2c2c7c425e02c13bd45c",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_beast_in_black_official",
@@ -4082,7 +4671,38 @@
       "Classic Metal"
     ],
     "country": "Schweiz",
-    "images": [],
+    "images": [{
+      "imageId": "img_burning_witches_commons_2019",
+      "focalBiasY": 0.35,
+      "author": "Klaus Hellmerich",
+      "localAssetPath": "band_images/img_burning_witches_commons_2019.jpg",
+      "caption": "Sängerin Seraina Telli von den Burning Witches bei einem Konzert in Bamberg 2019",
+      "mimeType": "image/jpeg",
+      "title": "File:Burning Witches 2019 002.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Burning_Witches_2019_002.jpg/960px-Burning_Witches_2019_002.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Burning_Witches_2019_002.jpg",
+      "fileSizeBytes": 196620,
+      "license": {
+        "attributionText": "Klaus Hellmerich, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "127c3212897e59968eb4b6f4225c6db08e0196e63eb91bbb1f8747733abac6db",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Burning_Witches_2019_002.jpg",
+        "approvalSha256": "880b818c316c3c8247c96e245c970c08d0a75ebe51eed57f086b3d7bacf81ea1",
+        "verifiedBandId": "band_burning_witches",
+        "verifiedImageId": "img_burning_witches_commons_2019",
+        "verifiedSha256": "127c3212897e59968eb4b6f4225c6db08e0196e63eb91bbb1f8747733abac6db",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_burning_witches_official",
@@ -4140,7 +4760,38 @@
       "Gothic Metal"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_eisbrecher_commons_2012",
+      "focalBiasY": 0.35,
+      "author": "Arnold Keller",
+      "localAssetPath": "band_images/img_eisbrecher_commons_2012.jpg",
+      "caption": "Eisbrecher at the Z7, Pratteln, Switzerland, March 2, 2012",
+      "mimeType": "image/jpeg",
+      "title": "File:Eisbrecher Z7 2012 (P1000030).jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Eisbrecher_Z7_2012_%28P1000030%29.jpg/960px-Eisbrecher_Z7_2012_%28P1000030%29.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eisbrecher_Z7_2012_(P1000030).jpg",
+      "fileSizeBytes": 94039,
+      "license": {
+        "attributionText": "Arnold Keller, CC BY 2.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-2.0",
+        "licenseName": "CC BY 2.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "checksum": "9b9579d42a404a154ef0886729e16f46c13f4619f09fc40e57efc032d6333664",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eisbrecher_Z7_2012_(P1000030).jpg",
+        "approvalSha256": "6571c96118f59ab6c4b3a42066912beef63be3f1f01adb67230404e065ed4483",
+        "verifiedBandId": "band_eisbrecher",
+        "verifiedImageId": "img_eisbrecher_commons_2012",
+        "verifiedSha256": "9b9579d42a404a154ef0886729e16f46c13f4619f09fc40e57efc032d6333664",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_eisbrecher_official",
@@ -4314,7 +4965,38 @@
       "Hardcore"
     ],
     "country": "Norwegen",
-    "images": [],
+    "images": [{
+      "imageId": "img_h_ndgemeng_commons_2026",
+      "focalBiasY": 0.35,
+      "author": "Birgit Fostervold",
+      "localAssetPath": "band_images/img_h_ndgemeng_commons_2026.jpg",
+      "caption": "Norwegian heavy rock band Håndgemeng at the Måkeskrik festival in Kristiansand, 2026",
+      "mimeType": "image/jpeg",
+      "title": "File:Håndgemeng 2026-18.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/H%C3%A5ndgemeng_2026-18.jpg/960px-H%C3%A5ndgemeng_2026-18.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:H%C3%A5ndgemeng_2026-18.jpg",
+      "fileSizeBytes": 149457,
+      "license": {
+        "attributionText": "Birgit Fostervold, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "8df6f12665255da4a2cb55e1616bd7f35fb2a9d7106ae48d3ec8af0f93dff41d",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:H%C3%A5ndgemeng_2026-18.jpg",
+        "approvalSha256": "b67c952c2856ea69e7abd75800c956e131c2a5521d17f368e5d4533b424fbb9c",
+        "verifiedBandId": "band_h_ndgemeng",
+        "verifiedImageId": "img_h_ndgemeng_commons_2026",
+        "verifiedSha256": "8df6f12665255da4a2cb55e1616bd7f35fb2a9d7106ae48d3ec8af0f93dff41d",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 540
+    }],
     "sources": [
       {
         "sourceId": "src_band_h_ndgemeng_official",
@@ -4469,7 +5151,38 @@
   {
     "subgenres": ["Medieval Folk"],
     "country": "Frankreich",
-    "images": [],
+    "images": [{
+      "imageId": "img_sk_ld_commons_2027",
+      "focalBiasY": 0.35,
+      "author": "Valere jelic",
+      "localAssetPath": "band_images/img_sk_ld_commons_2027.jpg",
+      "caption": "le groupe de néo-folk, Skáld au Samar'ock en 2019.",
+      "mimeType": "image/jpeg",
+      "title": "File:Skáld-band.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Sk%C3%A1ld-band.jpg/960px-Sk%C3%A1ld-band.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sk%C3%A1ld-band.jpg",
+      "fileSizeBytes": 90239,
+      "license": {
+        "attributionText": "Valere jelic, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "36beb85de8819ca3684f863f082ee8077a31af101f1365d7b1d23e8507f51ace",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sk%C3%A1ld-band.jpg",
+        "approvalSha256": "f8144d8680dc3c6a6b1cb7cf93b48275296513eb80616a658efd2403bdeb9dd4",
+        "verifiedBandId": "band_sk_ld",
+        "verifiedImageId": "img_sk_ld_commons_2027",
+        "verifiedSha256": "36beb85de8819ca3684f863f082ee8077a31af101f1365d7b1d23e8507f51ace",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 459
+    }],
     "sources": [
       {
         "sourceId": "src_band_sk_ld_official",
@@ -4562,7 +5275,38 @@
   {
     "subgenres": ["Deutschpunk"],
     "country": "Österreich",
-    "images": [],
+    "images": [{
+      "imageId": "img_turbobier_commons_2027",
+      "focalBiasY": 0.35,
+      "author": "Dominik Wlazny",
+      "localAssetPath": "band_images/img_turbobier_commons_2027.jpg",
+      "caption": "TURBOBIER Pressefoto",
+      "mimeType": "image/jpeg",
+      "title": "File:TURBOBIER-Presse.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/TURBOBIER-Presse.jpg/960px-TURBOBIER-Presse.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:TURBOBIER-Presse.jpg",
+      "fileSizeBytes": 185980,
+      "license": {
+        "attributionText": "Dominik Wlazny, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "f39bc4f4d88cc77d52b87b97f141f6fa077f399d0da09eb7c83325ecc18f088e",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:TURBOBIER-Presse.jpg",
+        "approvalSha256": "c986ff06a617259bd251dab6fd897cfc8f74d94f6e0b34143e8fc2a3f8ed01b0",
+        "verifiedBandId": "band_turbobier",
+        "verifiedImageId": "img_turbobier_commons_2027",
+        "verifiedSha256": "f39bc4f4d88cc77d52b87b97f141f6fa077f399d0da09eb7c83325ecc18f088e",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_turbobier_official",
@@ -4709,7 +5453,38 @@
       "Power Metal"
     ],
     "country": "Großbritannien",
-    "images": [],
+    "images": [{
+      "imageId": "img_alestorm_commons_2017",
+      "focalBiasY": 0.35,
+      "author": "Elliot Vernon",
+      "localAssetPath": "band_images/img_alestorm_commons_2017.jpg",
+      "caption": "A promotional photograph of the band Alestorm taken by Elliot Vernon, keyboard player of the band in Manchester, June 9th 2017",
+      "mimeType": "image/jpeg",
+      "title": "File:Alestorm Landscape 2017.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Alestorm_Landscape_2017.jpg/960px-Alestorm_Landscape_2017.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alestorm_Landscape_2017.jpg",
+      "fileSizeBytes": 170295,
+      "license": {
+        "attributionText": "Elliot Vernon, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "db6b72650377004e85f6ddb81003e40ad4efb00941b9870b28db92da67d0691c",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alestorm_Landscape_2017.jpg",
+        "approvalSha256": "96447cd9cb8a3fbcc91dd364daee2cdc9145c426d4bc2306db3a97a779cc8609",
+        "verifiedBandId": "band_alestorm",
+        "verifiedImageId": "img_alestorm_commons_2017",
+        "verifiedSha256": "db6b72650377004e85f6ddb81003e40ad4efb00941b9870b28db92da67d0691c",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 600
+    }],
     "sources": [
       {
         "sourceId": "src_band_alestorm_official",
@@ -5090,7 +5865,38 @@
       "Humppa Metal"
     ],
     "country": "Finnland",
-    "images": [],
+    "images": [{
+      "imageId": "img_korpiklaani_commons_2013",
+      "focalBiasY": 0.35,
+      "author": "Tuomas Vitikainen",
+      "localAssetPath": "band_images/img_korpiklaani_commons_2013.jpg",
+      "caption": "Finnish folk metal band Korpiklaani performing at the Rakuunarock festival in Lappeenranta, Finland.",
+      "mimeType": "image/jpeg",
+      "title": "File:Korpiklaani - Rakuunarock 2013.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Korpiklaani_-_Rakuunarock_2013.jpg/960px-Korpiklaani_-_Rakuunarock_2013.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Korpiklaani_-_Rakuunarock_2013.jpg",
+      "fileSizeBytes": 118465,
+      "license": {
+        "attributionText": "Tuomas Vitikainen, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "a440aa555096f05359205c524092e2eb8ce9287c67da953e06fe7aca1d4ae683",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Korpiklaani_-_Rakuunarock_2013.jpg",
+        "approvalSha256": "d20ba48d3af43d98780949cd80d068bcbf0c3407c310c559fd0622226938c91d",
+        "verifiedBandId": "band_korpiklaani",
+        "verifiedImageId": "img_korpiklaani_commons_2013",
+        "verifiedSha256": "a440aa555096f05359205c524092e2eb8ce9287c67da953e06fe7aca1d4ae683",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 545
+    }],
     "sources": [
       {
         "sourceId": "src_band_korpiklaani_official",
@@ -5206,7 +6012,38 @@
       "Alternative Rock"
     ],
     "country": "Australien",
-    "images": [],
+    "images": [{
+      "imageId": "img_mixed_up_everything_commons_2019",
+      "focalBiasY": 0.35,
+      "author": "Sloth man01",
+      "localAssetPath": "band_images/img_mixed_up_everything_commons_2019.png",
+      "caption": "An image taken in Namur, Belgium during the Fêtes de Wallonie 2019 during Mixed Up Everything's first festival appearance in Belgium.",
+      "mimeType": "image/png",
+      "title": "File:Mixed Up Everything at Fêtes de Wallonie in Namur, Belgium 2019.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Mixed_Up_Everything_at_F%C3%AAtes_de_Wallonie_in_Namur%2C_Belgium_2019.png/960px-Mixed_Up_Everything_at_F%C3%AAtes_de_Wallonie_in_Namur%2C_Belgium_2019.png",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mixed_Up_Everything_at_F%C3%AAtes_de_Wallonie_in_Namur,_Belgium_2019.png",
+      "fileSizeBytes": 1052729,
+      "license": {
+        "attributionText": "Sloth man01, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "71fda3c8840eeec4658707d59c49ba43f88a376e35517186d9404d656cf969c9",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mixed_Up_Everything_at_F%C3%AAtes_de_Wallonie_in_Namur,_Belgium_2019.png",
+        "approvalSha256": "eba2d09691e82606075ec1cdb53eb1eb525785a591f3514f2cd1d0fb79547edd",
+        "verifiedBandId": "band_mixed_up_everything",
+        "verifiedImageId": "img_mixed_up_everything_commons_2019",
+        "verifiedSha256": "71fda3c8840eeec4658707d59c49ba43f88a376e35517186d9404d656cf969c9",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 647
+    }],
     "sources": [
       {
         "sourceId": "src_band_mixed_up_everything_official",
@@ -5319,7 +6156,38 @@
   {
     "subgenres": ["Folk Rock"],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_storm_seeker_commons_2019",
+      "focalBiasY": 0.35,
+      "author": "CptStormy",
+      "localAssetPath": "band_images/img_storm_seeker_commons_2019.jpg",
+      "caption": "Storm Seeker at the release concert of their first album 'Beneath in the Cold' on 19th May 2019 in Neuss, Germany",
+      "mimeType": "image/jpeg",
+      "title": "File:Storm Seeker release concert for beneath in the cold 2019.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Storm_Seeker_release_concert_for_beneath_in_the_cold_2019.jpg/960px-Storm_Seeker_release_concert_for_beneath_in_the_cold_2019.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Storm_Seeker_release_concert_for_beneath_in_the_cold_2019.jpg",
+      "fileSizeBytes": 123295,
+      "license": {
+        "attributionText": "CptStormy, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "710a64a95c4bb6eda5ecba6e18b303189a53a2fd775db5a3d178f7893937dcf1",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Storm_Seeker_release_concert_for_beneath_in_the_cold_2019.jpg",
+        "approvalSha256": "980aa8c2a3c067ca459cc3ec36f24706c5b7d7efce5640fd23feb8e14398fb81",
+        "verifiedBandId": "band_storm_seeker",
+        "verifiedImageId": "img_storm_seeker_commons_2019",
+        "verifiedSha256": "710a64a95c4bb6eda5ecba6e18b303189a53a2fd775db5a3d178f7893937dcf1",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 720
+    }],
     "sources": [
       {
         "sourceId": "src_band_storm_seeker_official",
@@ -5432,7 +6300,38 @@
   {
     "subgenres": ["Viking Metal"],
     "country": "Schweden",
-    "images": [],
+    "images": [{
+      "imageId": "img_amon_amarth_commons_2011",
+      "focalBiasY": 0.35,
+      "author": "Cecil",
+      "localAssetPath": "band_images/img_amon_amarth_commons_2011.jpg",
+      "caption": "Amon Amarth live am Tuska Open Air 2011",
+      "mimeType": "image/jpeg",
+      "title": "File:Amon Amarth - Tuska 2011 - 10.JPG",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Amon_Amarth_-_Tuska_2011_-_10.JPG/960px-Amon_Amarth_-_Tuska_2011_-_10.JPG",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amon_Amarth_-_Tuska_2011_-_10.JPG",
+      "fileSizeBytes": 108448,
+      "license": {
+        "attributionText": "Cecil, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "9c1de5ae1d2798f85679f261d5c6e0f6088236bce73054bdf068b45c2e8daa0c",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Amon_Amarth_-_Tuska_2011_-_10.JPG",
+        "approvalSha256": "102b62c3aa53d7c3b80aacf35a6683c95c1eed412587215ddd3930579485df35",
+        "verifiedBandId": "band_amon_amarth",
+        "verifiedImageId": "img_amon_amarth_commons_2011",
+        "verifiedSha256": "9c1de5ae1d2798f85679f261d5c6e0f6088236bce73054bdf068b45c2e8daa0c",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 404
+    }],
     "sources": [
       {
         "sourceId": "src_band_amon_amarth_official",
@@ -5756,7 +6655,38 @@
       "Crossover"
     ],
     "country": "USA",
-    "images": [],
+    "images": [{
+      "imageId": "img_gwar_commons_2008",
+      "focalBiasY": 0.35,
+      "author": "Mark Coatsworth",
+      "localAssetPath": "band_images/img_gwar_commons_2008.jpg",
+      "caption": "GWAR live in Toronto, Canada, December 17 2008",
+      "mimeType": "image/jpeg",
+      "title": "File:GWAR live in Toronto, 2008.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/GWAR_live_in_Toronto%2C_2008.jpg/960px-GWAR_live_in_Toronto%2C_2008.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:GWAR_live_in_Toronto,_2008.jpg",
+      "fileSizeBytes": 175823,
+      "license": {
+        "attributionText": "Mark Coatsworth, CC BY-SA 3.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-3.0",
+        "licenseName": "CC BY-SA 3.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "checksum": "98d220c0a387232d811a428dd632dc8ff8163a9be0580f8c813926169652e58d",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:GWAR_live_in_Toronto,_2008.jpg",
+        "approvalSha256": "3093d00a0f666b252f10eb1f8152f0fe36948aef99932c2f679148d61fc2309b",
+        "verifiedBandId": "band_gwar",
+        "verifiedImageId": "img_gwar_commons_2008",
+        "verifiedSha256": "98d220c0a387232d811a428dd632dc8ff8163a9be0580f8c813926169652e58d",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_gwar_official",
@@ -5859,7 +6789,38 @@
       "Groove Metal"
     ],
     "country": "Ukraine",
-    "images": [],
+    "images": [{
+      "imageId": "img_jinjer_commons_2027",
+      "focalBiasY": 0.35,
+      "author": "Vova Disorder",
+      "localAssetPath": "band_images/img_jinjer_commons_2027.jpg",
+      "caption": "jinjer",
+      "mimeType": "image/jpeg",
+      "title": "File:Jinjermain.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/Jinjermain.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jinjermain.jpg",
+      "fileSizeBytes": 127086,
+      "license": {
+        "attributionText": "Vova Disorder, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Unskalierte Originaldatei unverändert übernommen.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "e2b6ae70292918c8d992f6c105f2ed7584cb486cabcc6ea5b08a801c692389e5",
+      "width": 700,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jinjermain.jpg",
+        "approvalSha256": "c5b4696ffb6a88ed2026bcb9143a2f8cb349e01da707a79907a5dabbc99bf0d7",
+        "verifiedBandId": "band_jinjer",
+        "verifiedImageId": "img_jinjer_commons_2027",
+        "verifiedSha256": "e2b6ae70292918c8d992f6c105f2ed7584cb486cabcc6ea5b08a801c692389e5",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 467
+    }],
     "sources": [
       {
         "sourceId": "src_band_jinjer_official",
@@ -5969,7 +6930,38 @@
   {
     "subgenres": ["Oriental Metal"],
     "country": "Tunesien",
-    "images": [],
+    "images": [{
+      "imageId": "img_myrath_commons_2027",
+      "focalBiasY": 0.35,
+      "author": "Rubén G. Herrera",
+      "localAssetPath": "band_images/img_myrath_commons_2027.jpg",
+      "caption": "Myrath en España",
+      "mimeType": "image/jpeg",
+      "title": "File:Myrath en Madrid.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Myrath_en_Madrid.jpg/960px-Myrath_en_Madrid.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Myrath_en_Madrid.jpg",
+      "fileSizeBytes": 150785,
+      "license": {
+        "attributionText": "Rubén G. Herrera, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "beb3d292f9c4d45cd5bfa3eb031b322fc27a8eb150b1676e4ff564fa9d52c00a",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Myrath_en_Madrid.jpg",
+        "approvalSha256": "191ac49a8a449dac8412c0605b0af4d92400f35ef5a567428975e744aca297c3",
+        "verifiedBandId": "band_myrath",
+        "verifiedImageId": "img_myrath_commons_2027",
+        "verifiedSha256": "beb3d292f9c4d45cd5bfa3eb031b322fc27a8eb150b1676e4ff564fa9d52c00a",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 526
+    }],
     "sources": [
       {
         "sourceId": "src_band_myrath_official",
@@ -6082,7 +7074,38 @@
   {
     "subgenres": ["Post-Hardcore"],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_sety_ursails_commons_2022",
+      "focalBiasY": 0.35,
+      "author": "Anime999",
+      "localAssetPath": "band_images/img_sety_ursails_commons_2022.jpg",
+      "caption": "Nicolai Hoch live with SETYØURSAILS in Budapest, Hungary. Picture by: Lukas Schmidt",
+      "mimeType": "image/jpeg",
+      "title": "File:Nicolai Hoch SETYØURSAILS 2022.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Nicolai_Hoch_SETY%C3%98URSAILS_2022.jpg/960px-Nicolai_Hoch_SETY%C3%98URSAILS_2022.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nicolai_Hoch_SETY%C3%98URSAILS_2022.jpg",
+      "fileSizeBytes": 94234,
+      "license": {
+        "attributionText": "Anime999, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "d2b1089f38b35e006a632b7310c8782c68f7254bb6d8dc93e1ddeed195ea9c5c",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nicolai_Hoch_SETY%C3%98URSAILS_2022.jpg",
+        "approvalSha256": "8d222af72bc1b7f9c3ca906b184ae2c3d76c6c7364644f4cbdd5d14c8a0e48fe",
+        "verifiedBandId": "band_sety_ursails",
+        "verifiedImageId": "img_sety_ursails_commons_2022",
+        "verifiedSha256": "d2b1089f38b35e006a632b7310c8782c68f7254bb6d8dc93e1ddeed195ea9c5c",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 540
+    }],
     "sources": [
       {
         "sourceId": "src_band_sety_ursails_official",
@@ -6140,7 +7163,38 @@
       "Teutonic Thrash"
     ],
     "country": "Deutschland",
-    "images": [],
+    "images": [{
+      "imageId": "img_tankard_commons_2017",
+      "focalBiasY": 0.35,
+      "author": "Guillaume merkel",
+      "localAssetPath": "band_images/img_tankard_commons_2017.jpg",
+      "caption": "Tankard in Selestat - 2017",
+      "mimeType": "image/jpeg",
+      "title": "File:Tankard fance 2017.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Tankard_fance_2017.jpg/960px-Tankard_fance_2017.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tankard_fance_2017.jpg",
+      "fileSizeBytes": 88515,
+      "license": {
+        "attributionText": "Guillaume merkel, CC BY-SA 4.0, via Wikimedia Commons",
+        "spdxId": "CC-BY-SA-4.0",
+        "licenseName": "CC BY-SA 4.0",
+        "modificationNotice": "Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "checksum": "dfef9307c87b44ef9d71c1780097b98b4aabece6c3b22b2140df3307214548d9",
+      "width": 960,
+      "mediaVerification": {
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tankard_fance_2017.jpg",
+        "approvalSha256": "b41ffd0f8395bff7d038f18ff2cf2248020300ece83719f4959a96252d583343",
+        "verifiedBandId": "band_tankard",
+        "verifiedImageId": "img_tankard_commons_2017",
+        "verifiedSha256": "dfef9307c87b44ef9d71c1780097b98b4aabece6c3b22b2140df3307214548d9",
+        "verifiedAt": "2026-12-13T00:58:51Z",
+        "status": "VERIFIED"
+      },
+      "imageType": "PHOTO",
+      "height": 640
+    }],
     "sources": [
       {
         "sourceId": "src_band_tankard_official",

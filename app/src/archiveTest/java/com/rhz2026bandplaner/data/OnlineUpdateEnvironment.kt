@@ -29,6 +29,7 @@ object OnlineUpdateEnvironment {
     const val SCENARIO_NEW_BAND_SPOTIFY_V8 = "v8_new_band_spotify"
     const val SCENARIO_BAND_IMAGES_V9 = "v9_band_images"
     const val SCENARIO_BAND_IMAGES_VERIFIED_TIMESTAMPS_V10 = "v10_band_images_verified_timestamps"
+    const val SCENARIO_MEDIA_SCALING_V11 = "v11_media_scaling_dedup"
     const val SCENARIO_NO_UPDATE_V1 = "v1_no_update"
     const val SCENARIO_TAMPERED_FILE = "v2_tampered_file"
     const val SCENARIO_INVALID_SIGNATURE = "v2_invalid_signature"
@@ -40,6 +41,9 @@ object OnlineUpdateEnvironment {
 
     // Ausschließlich öffentliche Ed25519-Testschlüssel (strikt getrennt von zukünftigen Produktionsschlüsseln!)
     val trustedKeys: List<TrustedSigningKey> = listOf(
+        TrustedSigningKey("rhz-archivetest-ed25519-v12", requireNotNull(OnlineUpdateEnvironment::class.java.getResource("/archive_test_v12.pub")).readText().trim(), "archive_test", KeyStatus.ACTIVE),
+        TrustedSigningKey("rhz-archivetest-ed25519-v13", requireNotNull(OnlineUpdateEnvironment::class.java.getResource("/archive_test_v13.pub")).readText().trim(), "archive_test", KeyStatus.ACTIVE),
+        TrustedSigningKey("rhz-archivetest-ed25519-v14", requireNotNull(OnlineUpdateEnvironment::class.java.getResource("/archive_test_v14.pub")).readText().trim(), "archive_test", KeyStatus.ACTIVE),
         TrustedSigningKey(
             keyId = "rhz-archivetest-ed25519-v1",
             publicKeyBase64 = "iZN5/Xv+oaY8krX9GxbiIRHhHbl8w9UNSBSjU9WEV0M=",
@@ -94,6 +98,12 @@ object OnlineUpdateEnvironment {
             channel = "archive_test",
             status = KeyStatus.ACTIVE,
         ),
+        TrustedSigningKey(
+            keyId = "rhz-archivetest-ed25519-v10",
+            publicKeyBase64 = "m+y2FTabmjxn62Lz0MlHPmEKe4nk7X3K6gAPZaYtrnU=",
+            channel = "archive_test",
+            status = KeyStatus.ACTIVE,
+        ),
     )
 
     fun getAvailableTestScenarios(): List<Pair<String, String>> = listOf(
@@ -106,6 +116,10 @@ object OnlineUpdateEnvironment {
         SCENARIO_NEW_BAND_SPOTIFY_V8 to "Folge-Update v8 (Phase 09C: Neue Band Sabaton mit geprüftem Profil & dynamischem Spotify-Link ohne feste App-Liste)",
         SCENARIO_BAND_IMAGES_V9 to "Folge-Update v9 (Phase 09D: 12 geprüfte Bandfotos inkl. Sabaton neu, Accept v2 aktualisiert & unfreigegebenes Bild isoliert)",
         SCENARIO_BAND_IMAGES_VERIFIED_TIMESTAMPS_V10 to "Folge-Update v10 (Phase 09D Korrekturlauf: Alle 12 Paket-Bandfotos mit nachverifizierten echten UTC-Prüfzeitstempeln)",
+        "v12_reviewed_media" to "Folge-Update #12 – geprüfte Bandbilder 2026 und 2027",
+        "v13_reviewed_media" to "Folge-Update #13 – geprüfte Bandbilder 2026 und 2027",
+        "v14_reviewed_media" to "Folge-Update #14 – geprüfte Bandbilder 2026 und 2027",
+        SCENARIO_MEDIA_SCALING_V11 to "Folge-Update v11 (Phase 09E: Skalierbare Medienarchitektur, media_blobs-Deduplizierung & 0-Byte-Bildwiederverwendung)",
         SCENARIO_NO_UPDATE_V1 to "Kein Update verfügbar (v1 entspricht Basisstand / Downgrade nach v2)",
         SCENARIO_TAMPERED_FILE to "Manipuliertes Paket (bands.json verändert -> muss abgelehnt werden)",
         SCENARIO_INVALID_SIGNATURE to "Ungültige Ed25519-Signatur (muss abgelehnt werden)",

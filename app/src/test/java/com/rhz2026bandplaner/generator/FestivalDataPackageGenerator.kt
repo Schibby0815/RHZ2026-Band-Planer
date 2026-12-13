@@ -253,9 +253,9 @@ object FestivalDataPackageGenerator {
             initialEvents = regEventsAllMap.values.toList()
         )
 
-        // 3. Erstelle 'bands.json' (mit kuratierten Phase-09B-Profilen + verifizierten Phase-09D-Pilotbildern)
+        // 3. Erstelle 'bands.json' (mit kuratierten Phase-09B-Profilen + verifizierten Bildern aus dem Bildregister)
         val curatedProfiles = loadCuratedBandProfiles()
-        val pilotImagesByBand = loadPilotBandImages(setOf("bundled_main_and_archive"))
+        val pilotImagesByBand = loadVerifiedBandImagesFromRegistry(setOf("bundled_main_and_archive"))
         val bandsArray = JSONArray()
         for (b in updatedRegistry.getAllBands()) {
             val assignedEventIds = updatedRegistry.getAllEvents().filter { it.bandId == b.bandId }.map { it.eventId }
@@ -524,6 +524,62 @@ object FestivalDataPackageGenerator {
                 val bandId = obj.getString("bandId")
                 check(!result.containsKey(bandId)) { "Doppelte Band-ID '$bandId' in kuratierten Kandidatendateien." }
                 result[bandId] = obj
+            }
+        }
+        return result
+    }
+
+    /**
+     * Lädt ausschließlich rechtlich und visuell freigegebene Bandfotos (`status == "VERIFIED"`)
+     * aus dem dauerhaften Bildregister (`docs/band_research/band_image_registry.json`) mit
+     * Rückfall auf `pilot_band_images.json`. Ungeprüfte, abgelehnte oder widerrufene Einträge
+     * werden strikt ignoriert.
+     */
+    fun loadVerifiedBandImagesFromRegistry(allowedScopes: Set<String>): Map<String, List<JSONObject>> {
+        val researchDir = listOf(
+            File("docs/band_research"),
+            File("../docs/band_research")
+        ).find { it.isDirectory }
+            ?: throw IllegalStateException("Kuratiertes Bandrecherche-Verzeichnis 'docs/band_research' nicht gefunden.")
+
+        val registryFile = File(researchDir, "band_image_registry.json")
+        if (!registryFile.exists()) {
+            return loadPilotBandImages(allowedScopes)
+        }
+        val root = JSONObject(registryFile.readText(Charsets.UTF_8))
+        val bandsArr = root.optJSONArray("bands") ?: return emptyMap()
+
+        val result = linkedMapOf<String, MutableList<JSONObject>>()
+        for (i in 0 until bandsArr.length()) {
+            val bandObj = bandsArr.getJSONObject(i)
+            if (bandObj.optString("status", "") != "VERIFIED") continue
+            val bandId = bandObj.getString("bandId")
+            val approvedArr = bandObj.optJSONArray("approvedImages") ?: continue
+            for (j in 0 until approvedArr.length()) {
+                val raw = approvedArr.getJSONObject(j)
+                val scope = raw.optString("scope", "")
+                if (scope !in allowedScopes) continue
+                val mver = raw.optJSONObject("mediaVerification") ?: continue
+                if (mver.optString("status", "") != "VERIFIED") continue
+                val schemaImg = JSONObject().apply {
+                    put("imageId", raw.getString("imageId"))
+                    put("imageType", raw.optString("imageType", "PHOTO"))
+                    put("url", raw.getString("url"))
+                    if (!raw.isNull("title")) put("title", raw.getString("title"))
+                    if (!raw.isNull("caption")) put("caption", raw.getString("caption"))
+                    if (!raw.isNull("author")) put("author", raw.getString("author"))
+                    if (!raw.isNull("sourceUrl")) put("sourceUrl", raw.getString("sourceUrl"))
+                    if (!raw.isNull("localAssetPath")) put("localAssetPath", raw.getString("localAssetPath"))
+                    if (!raw.isNull("checksum")) put("checksum", raw.getString("checksum"))
+                    if (!raw.isNull("mimeType")) put("mimeType", raw.getString("mimeType"))
+                    if (!raw.isNull("width")) put("width", raw.getInt("width"))
+                    if (!raw.isNull("height")) put("height", raw.getInt("height"))
+                    if (!raw.isNull("fileSizeBytes")) put("fileSizeBytes", raw.getLong("fileSizeBytes"))
+                    if (!raw.isNull("focalBiasY")) put("focalBiasY", raw.getDouble("focalBiasY"))
+                    if (!raw.isNull("license")) put("license", JSONObject(raw.getJSONObject("license").toString()))
+                    put("mediaVerification", JSONObject(mver.toString()))
+                }
+                result.getOrPut(bandId) { mutableListOf() }.add(schemaImg)
             }
         }
         return result

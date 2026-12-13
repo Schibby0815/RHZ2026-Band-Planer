@@ -394,9 +394,11 @@ object OnlineUpdateManager {
             return@withContext OnlineUpdateCheckOutcome.UpToDate(status)
         }
 
-        // 6. Alle im signierten Index gebundenen Nutzdateien in einen temporären Bereich laden
+        // 6. Alle im signierten Index gebundenen Nutzdateien laden – unveränderte Medien (`band_images/`)
+        //    werden über ihren exakten SHA-256-Hash lokal wiederverwendet (Vermeidung unnötiger Mehrfachdownloads).
         val fileBytesMap = LinkedHashMap<String, ByteArray>()
-        var totalDownloaded = 0L
+        var totalPackageBytes = 0L
+        val offlineImageStore = ImageCacheManager.getOfflineStore(context)
         for (binding in validIndex.files) {
             if (binding.sizeBytes > FestivalDataPackageValidator.MAX_FILE_SIZE_BYTES) {
                 val msg = "Datei '${binding.path}' überschreitet das Größenlimit."
@@ -406,6 +408,29 @@ object OnlineUpdateManager {
                     loadedLocalPackage = localActive,
                 )
                 return@withContext OnlineUpdateCheckOutcome.Error(msg, listOf(msg), status)
+            }
+            if (MediaValidator.isAllowedBinaryMediaPath(binding.path)) {
+                val reusedBytes = tryReuseVerifiedLocalMedia(
+                    context = context,
+                    store = store,
+                    offlineStore = offlineImageStore,
+                    binding = binding,
+                )
+                if (reusedBytes != null) {
+                    totalPackageBytes += reusedBytes.size.toLong()
+                    if (totalPackageBytes > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) {
+                        val maxMb = FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES / (1024L * 1024L)
+                        val msg = "Gesamtgröße des Datenpakets überschreitet $maxMb MB."
+                        val status = readStatusInfo(
+                            context, selectedYear, currentManifest, store,
+                            lastStatusMessage = msg,
+                            loadedLocalPackage = localActive,
+                        )
+                        return@withContext OnlineUpdateCheckOutcome.Error(msg, listOf(msg), status)
+                    }
+                    fileBytesMap[binding.path] = reusedBytes
+                    continue
+                }
             }
             val fetchRes = transport.fetchRelativeFile(binding.path, binding.sizeBytes)
             when (fetchRes) {
@@ -427,9 +452,10 @@ object OnlineUpdateManager {
                     return@withContext OnlineUpdateCheckOutcome.Error(fetchRes.reason, listOf(fetchRes.reason), status)
                 }
                 is TransportFetchResult.Success -> {
-                    totalDownloaded += fetchRes.bytes.size.toLong()
-                    if (totalDownloaded > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) {
-                        val msg = "Gesamtgröße des Downloads überschreitet 50 MB."
+                    totalPackageBytes += fetchRes.bytes.size.toLong()
+                    if (totalPackageBytes > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) {
+                        val maxMb = FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES / (1024L * 1024L)
+                        val msg = "Gesamtgröße des Downloads überschreitet $maxMb MB."
                         val status = readStatusInfo(
                             context, selectedYear, currentManifest, store,
                             lastStatusMessage = msg,
@@ -898,5 +924,70 @@ object OnlineUpdateManager {
             isTestFeedData = isTestFeed,
             affectedFavoriteAlarmNotes = alarmNotes.toList(),
         )
+    }
+
+    /**
+     * Prüft vor einem Netzwerkdownload, ob eine im signierten Paketindex gebundene Bilddatei
+     * bereits inhaltsidentisch (exakte Größe, gültige Magic Bytes, exakter SHA-256) in
+     * `LocalPackageStore`, `BandImageOfflineStore` oder den gebündelten App-Assets vorliegt.
+     */
+    internal fun tryReuseVerifiedLocalMedia(
+        context: Context,
+        store: LocalPackageStore,
+        offlineStore: BandImageOfflineStore,
+        binding: SignedFileBinding,
+    ): ByteArray? {
+        return tryReuseVerifiedLocalMediaFromSources(
+            binding = binding,
+            store = store,
+            offlineStore = offlineStore,
+            bundledAssetReader = { assetPath ->
+                try {
+                    context.assets.open(assetPath).use { it.readBytes() }
+                } catch (_: Exception) {
+                    null
+                }
+            },
+        )
+    }
+
+    /**
+     * UI-/Context-unabhängige Variante zur deterministischen Prüfung der SHA-256-Wiederverwendung
+     * (verhindert unnötige Mehrfachdownloads unveränderter Bandfotos bei Folgeupdates).
+     */
+    internal fun tryReuseVerifiedLocalMediaFromSources(
+        binding: SignedFileBinding,
+        store: LocalPackageStore? = null,
+        offlineStore: BandImageOfflineStore? = null,
+        bundledAssetReader: ((String) -> ByteArray?)? = null,
+    ): ByteArray? {
+        if (!MediaValidator.isAllowedBinaryMediaPath(binding.path)) return null
+        if (binding.sizeBytes <= 0L || binding.sizeBytes > ImageCacheManager.MAX_SINGLE_FILE_BYTES) return null
+
+        // 1. Lokaler Paketspeicher (deduplizierter media_blobs-Pool oder aktives/vorheriges Paket)
+        store?.readVerifiedMediaBlobBySha256(binding.sha256, binding.sizeBytes, binding.path)?.let {
+            return it
+        }
+
+        // 2. Persistenter Offline-Bildspeicher (filesDir/band_images_offline)
+        offlineStore?.findVerifiedBytesBySha256(binding.sha256, binding.sizeBytes, binding.path)?.let {
+            return it
+        }
+
+        // 3. Gebündelte App-Assets (nur bei exakter Größe, gültigen Magic Bytes und exaktem SHA-256)
+        val bundledBytes = try {
+            bundledAssetReader?.invoke(binding.path)
+        } catch (_: Exception) {
+            null
+        }
+        if (bundledBytes != null &&
+            bundledBytes.size.toLong() == binding.sizeBytes &&
+            MediaValidator.isValidImageMagicBytes(bundledBytes, binding.path) &&
+            FestivalDataPackageValidator.computeSha256(bundledBytes).equals(binding.sha256, ignoreCase = true)
+        ) {
+            return bundledBytes
+        }
+
+        return null
     }
 }

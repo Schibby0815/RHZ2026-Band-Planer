@@ -1,5 +1,62 @@
 # Technischer Übergabebericht: RHZ2026-Band-Planer
 
+## Aktueller Übergabestand 09E vom 13. Dezember 2026
+
+**Unabhängig technisch und manuell abgenommen am 13. Dezember 2026.** Branch `feature/festival-years-dynamic-data`, Ausgangscommit `b602a78`, Arbeitsversion `1.4.0-alpha.14` (28).
+
+Vor der ersten Änderung wurden 16 geänderte Dateien, 26 unversionierte Dateien und 163 Recherchedateien außerhalb des Repositorys gesichert. Alle 205 ZIP-Einträge wurden einzeln per SHA-256 verglichen. Lokaler Sicherungsname im Dokumente-Ordner: `RHZ-09E-vor-Import-20261213-015404-72aa8f.zip`. SHA-256 `42f75ee07cd08f6a445976883e35eab1af2ea002a85ddb60c529f170a1766926`.
+
+### Einstieg für die Weiterentwicklung
+
+- Bildregister und [Recherchebericht](BILDRECHERCHE_BERICHT.md) enthalten die Jahreszahlen und den Status je Band. 34 neue Freigaben, zwölf konkrete Ablehnungen, 33 visuelle Bestätigungen mit offener redaktioneller Rechteklärung. Bildabdeckung 20/58 (2026) und 22/50 (2027). 2025 bleibt historische Testgrundlage.
+- Der lokale Import läuft über `scripts/research_new_bands.py import-review --decisions "<externe gefilterte JSON>" --expected-sha256 c0b6eaaeaff434b4870d2ab66dcd31050b5f2cd67b155b0f3cc5b89c7421e1a0`. Dazu werden die gesicherten Quellmetadaten und Arbeitsvorschauen aus `build/band_image_review` benötigt. Bei fehlender Arbeitsvorschau wird die zum Export gehörende Sicherung geprüft. Der letzte Wiederholungslauf erkannte 34 vorhandene Freigaben und zwölf Ablehnungen. Für 33 offene Fälle meldet die CLI erwartungsgemäß einen von null verschiedenen Rückgabewert. Das Register blieb beim Wiederholungslauf vor Ergänzung des Abnahmevermerks byteidentisch, SHA-256 `c6338b6f7d6cc05fb8f0aa8fd7fc3cda5c8b55ec922ca1a219de4f0a67996365`.
+- Die Recherche für neue Bands erzeugt kombinierte Vorschläge für Profil, Spotify und Bildquellen. Gesperrte Quellen und bekannte Prüfsummen werden bei Recherche bzw. Freigabe berücksichtigt. Die Bestandsrecherche überspringt rein historische Jahre. Manuskripte, Prüfliste und nicht freigegebene Vorschaubilder gehören nicht zu den APK-Assets.
+- Signierte Testpakete #1–#10 sind gegenüber Git unverändert. Alle 22 Dateien von #11 stimmen bytegenau mit der Sicherung überein. #12 ergänzt 32 Fotos. #13 ergänzt Necrotted und Annisokay nach Abgleich der lokalisierten CC-Lizenzlinks. #14 korrigiert die Metadaten unskalierter Originaldateien, darunter die tatsächlichen 700 × 467 Pixel bei Jinjer. Die früher signierten Stände bleiben erhalten. Neue Testschlüssel wurden nach dem bestehenden Archivverfahren im Speicher erzeugt. In der Archiv-Test-App liegen die öffentlichen Prüfschlüssel.
+- Der nächste Entwicklungsauftrag ist 09F. Die unabhängige [Geräteabnahme](TESTPLAN.md) bestätigte den Erhalt aller 17 ursprünglichen Favoriten und der persönlichen Einstellungen. Die Beobachtungen zur Oberfläche sind im [Fahrplan](ENTWICKLUNGSFAHRPLAN.md) vorgemerkt.
+
+### Automatisierter Nachweis
+
+Python 3.15.2: **61/61** bestanden. Gradle/JVM: **607 Tests in 47 Suites, 605 bestanden, zwei übersprungen, null Fehler**. Die beiden übersprungenen Tests setzen unter Windows die Berechtigung für symbolische Links voraus (`FestivalDataPackageValidatorTest`, `FinalReleaseGateTest`). Die sechs Tests der reparierten 09E-JVM-Klasse sind vollständig gelaufen. Testbericht lokal unter `app/build/reports/tests/testDebugUnitTest/index.html`.
+
+Die Python-Suite wurde mit `python -m unittest discover -s scripts/tests -p "test_*.py"` ausgeführt. Gradle lief offline mit dem JBR von Android Studio und den Tasks `:app:test :app:assembleDebug :app:assembleArchiveTest :app:assembleRelease :app:assembleDebugAndroidTest`. Der AndroidTest-Build erzeugt das Test-APK. Die Instrumentierung bleibt von der Geräteabnahme getrennt.
+
+Die Prüffälle bestätigen ein synthetisches Paket mit 128 Dateien, getrennte Obergrenzen von 50 Kern- und 500 Mediendateien, manipulierte Daten, ungültige Lizenzen, Jahresgrenzen, negative Sichtentscheidung, Wiederaufnahme nach einem Konflikt, doppelte Einspielung, Bildwechsel, Widerruf, Offline-Neustart und Bereinigung. Der lokale Pakettest weist bei #11 → #12 zwölf wiederverwendete und 32 neue Bilddateien nach, bei #12 → #13 44 wiederverwendete und zwei neue, bei #13 → #14 alle 46 wiederverwendet. Favoriten-, Alarm-, Einstellungs- und Designregressionen sind Bestandteil der JVM-Suite. Der unabhängige Gerätetest bestätigte den persönlichen Ausgangszustand nach Entfernung der sechs Testmarkierungen.
+
+| Paket | SHA-256 des signierten Index |
+|---|---|
+| #11 | `6c22394a1fb70311ec5aa606688e734b3c70effa490639a5308669e4277d2754` |
+| #12 | `8fbac0c2b903cd0c0533fb04f4aa59e2166f05a3536c801a8dddfba2e4d521a8` |
+| #13 | `68a1de5e3d1a07140fa43bfbc4be937a616e5d37868677503dd4aa299710a5aa` |
+| #14 | `797b1a800185f87c52a7d4f7a3c6be49e02629543660a0a6031e1e4ba5c9aa7c` |
+
+**Builds vor der unabhängigen Geräteabnahme**
+
+| Variante | APK relativ zu `app/build/outputs/apk/` | Bytes | SHA-256 |
+|---|---|---:|---|
+| Debug | `debug/app-debug.apk` | 29741503 | `0662dae72b111a47d247ac8c0230870155a23a9e0d24b3409ecf60b97b37c84a` |
+| ArchiveTest | `archiveTest/app-archiveTest.apk` | 64182217 | `003e60ff5f547f962323e10407f0df01d2a12202273240b7243d646346bf22ef` |
+| Release (unsigniert) | `release/app-release-unsigned.apk` | 10512973 | `d57bbc163ad7e5964a3c811a1ccc503684004cf8658f44631497647c599efc45` |
+| AndroidTest | `androidTest/debug/app-debug-androidTest.apk` | 1210254 | `b9bb64ebbadd5f8c6f7ad248389aeb96e411edc3cec893b20a8cd67a77a66629` |
+
+Der byteweise SHA-256-Abgleich aus den gebauten APKs umfasst 49 Festival-Assets je normaler Variante und 53 in ArchiveTest. Debug und Release enthalten jeweils 42 Fotos und keine Archiv-Fixtures oder Archiv-Prüfschlüssel. Die drei neuen Paketindizes in der Archiv-APK sind byteidentisch mit den signierten Prüffassungen. Release ist unsigniert. Das Projekt wurde weder veröffentlicht noch auf ein Gerät übertragen.
+
+---
+
+## Erneute Abschlussprüfung vor der GitHub-Sicherung
+
+Die vollständige Python-Suite und die Gradle-Ziele wurden erneut ausgeführt, Gradle mit `--rerun-tasks` und ohne Gerätezugriff. 61 Python-Tests bestanden. Die 47 JVM-Suites meldeten 605 bestandene Tests, zwei bekannte Windows-Symlink-Skips und keine Fehler. Alle vier Buildziele waren erfolgreich.
+
+| Variante | APK relativ zu `app/build/outputs/apk/` | Bytes | SHA-256 |
+|---|---|---:|---|
+| Debug | `debug/app-debug.apk` | 29641253 | `9a593f83105b11e33467e336d3dd3d99df7c5dd77e618f046850fb8f27b092dd` |
+| ArchiveTest | `archiveTest/app-archiveTest.apk` | 64180254 | `4899dad3a1746d05c9c653d9a8f32dfc72ee27e004648e7511f6a89bf6af11aa` |
+| Release (unsigniert) | `release/app-release-unsigned.apk` | 10512973 | `d57bbc163ad7e5964a3c811a1ccc503684004cf8658f44631497647c599efc45` |
+| AndroidTest | `androidTest/debug/app-debug-androidTest.apk` | 1102554 | `157842dbb12f912abd6cb823626b4dfd70a3c185d35124e2b001705369dfea42` |
+
+Die aktuellen APK-Prüfsummen kennzeichnen den Neubau. Je 49 Festivaldateien in Debug und Release sowie 388 Festival- und Testressourcen in ArchiveTest wurden direkt aus den APKs gegen den Projektbestand geprüft. Der Release-Build und die signierten Paketindizes haben dieselben SHA-256-Werte wie vor der Geräteabnahme. Für die neu gebauten Debug-, ArchiveTest- und AndroidTest-APKs gelten die Werte der zweiten Tabelle.
+
+## Historische Übergabe vom 2. Dezember 2026
+
 **Projekt:** Rockharz 2026 - Band Planer (`com.rhz2026bandplaner`)  
 **Datum und Uhrzeit der Bestandsaufnahme:** 02. Dezember 2026, 18:15 CET (UTC+1)  
 **Ersteller:** Entwicklungsagent / AI Developer Assistant  

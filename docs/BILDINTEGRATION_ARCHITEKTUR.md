@@ -1,4 +1,10 @@
-# Bildintegration, Medienfreigabe & Offline-Architektur (Phase 09D)
+# Bildintegration, Medienfreigabe und Offline-Verfügbarkeit
+
+## Stand nach der Geräteabnahme von Phase 09E
+
+Der signierte Index erlaubt bis zu 50 Kerndateien und 500 Mediendateien bei höchstens 100 MiB pro Paket. Der persistente Offline-Bildspeicher ist auf 80 MiB begrenzt. Der Update-Manager prüft lokal vorhandene Medien anhand der gebundenen Größe und SHA-256, bevor er fehlende Bilddaten lädt. Im Archiv blieb beim Wechsel #13 → #14 der gesamte Bestand von 46 Bilddateien erhalten. Ergebnisse und Bildrechte sind im [Recherchebericht](BILDRECHERCHE_BERICHT.md) dokumentiert.
+
+## Historischer Pilotstand von Phase 09D
 
 Stand: **12.12.2026** | Zielversion: **`1.4.0-alpha.13` (`versionCode = 27`)** | Branch: `feature/festival-years-dynamic-data`
 

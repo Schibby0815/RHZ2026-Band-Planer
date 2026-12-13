@@ -44,9 +44,9 @@ class SafeOnlineHttpClient(
         const val DEFAULT_CONNECT_TIMEOUT_MS = 8_000
         const val DEFAULT_READ_TIMEOUT_MS = 15_000
         const val DEFAULT_MAX_REDIRECTS = 3
-        const val MAX_INDEX_BYTES = 256 * 1024L
+        const val MAX_INDEX_BYTES = 512 * 1024L
         const val MAX_SIGNATURE_BYTES = 2 * 1024L
-        private const val USER_AGENT = "RHZ-Band-Planer-Android/1.4.0-alpha.9"
+        private const val USER_AGENT = "RHZ-Band-Planer-Android/1.4.0-alpha.14"
 
         fun isTrustedHttpsUrl(urlString: String, allowedBaseUrls: Set<String>): Boolean {
             if (urlString.isBlank() || urlString.any { it.isWhitespace() }) return false

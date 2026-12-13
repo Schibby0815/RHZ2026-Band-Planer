@@ -1,5 +1,21 @@
 # Testplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
+## Ergebnis der unabhängigen Pixel-10-Abnahme vom 13. Dezember 2026
+
+Beide vorhandenen Installationen wurden auf API 37 von Alpha 13 (27) auf Alpha 14 (28) aktualisiert. Die Archiv-Test-App übernahm #10 → #11 → #12 → #13 → #14. Bei #12 kamen 32 Fotos hinzu, bei #13 zwei weitere. Bei #14 änderten sich Bildangaben. Für alle 46 Bilddateien stimmten Prüfsummen, Dateinummern, Größen und Änderungszeiten vor und nach der Übernahme sowie nach dem Offline-Neustart überein. Das übertragene Datenvolumen wurde nicht gemessen.
+
+Im Stichprobentest waren JPEGs, die PNGs von Drone und Mixed Up Everything sowie die zugehörigen Lizenzinformationen sichtbar. Vollbild, Zoom und Zurücksetzen funktionierten. Jayler, Biohazard und Rauhbein zeigten die erwarteten Platzhalter. Nach Beenden und Neustarten beider Apps ohne Netz waren Bilder und Nachweise weiterhin zugänglich.
+
+Alle 17 ursprünglichen Favoriten einschließlich zweier historischer Autogrammstunden blieben erhalten. Sechs zusätzliche Testmarkierungen wurden gesetzt, kontrolliert und anschließend entfernt. Beide Apps behielten ihre Einstellungen, Designs, Jahresauswahl und Erinnerungsvorläufe. Der Prüfumfang für Erinnerungen umfasste Einstellungen und Berechtigungsstatus. Eine tatsächliche zeitgesteuerte Zustellung wurde in diesem Lauf nicht ausgelöst.
+
+### Prüfablauf für die Wiederholung
+
+1. **Vor jeder einzelnen Installation und jeder Paketübernahme** für normale App und Archiv-Test-App getrennt alle Favoriten mit Jahr, Tag, Band und Ereignistyp dokumentieren. Aktuelles Festivaljahr, Erinnerungszeit, Benachrichtigungseinstellungen, Design einschließlich eigener Farben und aktuellen Paketstand festhalten. Je betroffener Variante mindestens einen weiteren, bisher freien Konzert- oder Autogrammfavoriten setzen, eindeutig als eigenen Testfavoriten protokollieren und den Sollbestand erneut festhalten. Falls die App noch fehlt, den fehlenden Bestand ausdrücklich protokollieren.
+2. Bestehende Installationen mit beibehaltener App-ID und passender Signatur aktualisieren. Bei Signaturkonflikt anhalten. Nach jeder Installation den gesamten Sollbestand, Design, Einstellungen und Erinnerungen vergleichen. Die vier Buildprodukte dienen unterschiedlichen Zwecken; für den Bedienvergleich sind Debug und ArchiveTest vorgesehen.
+3. Normale App prüfen. Jahresliste 2026/27. Drone (2026) und Mixed Up Everything (2027) zeigen PNGs, Alestorm (2027) ein JPEG. Vollbild öffnen, zoomen, Nachweis, Fotograf und Lizenz prüfen. Biohazard und Jayler zeigen Platzhalter. Rauhbein bleibt ohne Foto. Jahr 2025 und Archiv-Testmenü dürfen in der normalen App nicht erscheinen.
+4. Im Archiv zunächst den aktiven Paketstand ermitteln. Bei Stand bis #11 die Folge #11 → #12 → #13 → #14 prüfen. Jeden Schritt einzeln bestätigen, zuvor Schritt 1 wiederholen, nach jeder Übernahme sofort beide App-Varianten vergleichen. Kein Downgrade oder Löschen von App-Daten zum Erzwingen eines früheren Stands. Bei einem bereits höheren Paketstand den übersprungenen Schritt protokollieren. #11 enthält die zwölf Archiv-Pilotmedien. #12 ergänzt 32 Fotos, #13 ergänzt Necrotted und Annisokay. #14 korrigiert die Bildmetadaten bei gleichen Bildbytes, insbesondere Jinjer (700 × 467). Bildwechsel bei Accept im historischen Testfeed und Bildnachweis im Vollbild kontrollieren. Sabatons Archiv-Testprofil bleibt von der normalen App getrennt.
+5. Netzwerk abschalten, beide Apps vollständig schließen und offline neu öffnen. Bilder, Bildnachweise, Jahr, vollständige Konzert- und Autogrammfavoriten, Design, Einstellungen und Erinnerungszeit mit den dokumentierten Sollwerten vergleichen. Netzwerk in den Ausgangszustand zurückversetzen. Ausschließlich selbst gesetzte Testfavoriten entfernen und den ursprünglichen Bestand bestätigen. Abweichungen mit Variante, Paketnummer und Schritt dokumentieren.
+
 Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise Entwicklung des jahresübergreifenden Festivalplaners.
 
 ---
@@ -104,7 +120,7 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
   - Die normale App enthält ausschließlich `2026` und `2027` sowie keinen `Sabaton`-Testauftritt.
   - Alle **12 Python-Tests** der automatischen Bandrecherche wurden zusätzlich unabhängig erfolgreich ausgeführt.
   - **Dokumentierte Einschränkung:** Sämtliche Spotify-Prüfungen der Phase-09C-Abnahme erfolgten über **Chrome ohne installierte native Spotify-App**. Der native App-Deep-Link (`spotify:search:<query>`) bzw. das Verhalten mit installierter Spotify-App bleibt als ergänzende Geräteprüfung auf einem Gerät mit Spotify-App vorgemerkt.
-- [ ] **Manuelle Abnahme (Phase 09D – ausstehend; Checkliste in `docs/BILDINTEGRATION_ARCHITEKTUR.md` §8):**
+- [x] **Manuelle Abnahme des historischen 09D-Pilotstands** (Checkliste in `docs/BILDINTEGRATION_ARCHITEKTUR.md` §8)
   - Normale App (`app-debug.apk`): 8 gebündelte Pilotfotos (Quer- & Hochformat), `BandImageLicenseDialog`, Vollbild-Zoom, Flugmodus-Offline-Anzeige, `Rauhbein` bildfrei, 2025/Sabaton/`v9_band_images` nicht enthalten.
   - Archiv-Test-App (`app-archiveTest.apk`): 11 gebündelte Pilotfotos (inkl. 2025), signiertes Update `#8 → #9` (`v9_band_images`), `Sabaton` neu mit Foto & Spotify-Direktlink, `Accept` auf Foto v2 aktualisiert, `Dust Bolt` unfreigegeben isoliert, Offline-/Neustart-Persistenz, Downgrade-Ablehnung `#9 → #8`, Erhalt aller Favoriten, Einstellungen & Designs gemäß §4.
 
@@ -113,7 +129,7 @@ Dieses Dokument beschreibt die Teststrategie und Testfälle für die phasenweise
 ## 2. Test-Durchführung & Test-Suites
 - **Automatisierte Python-Script-Tests:** `python -m unittest discover -s scripts/tests -p "test_*.py" -v`
 - **Automatisierte Kotlin-Unit-Tests:** `./gradlew :app:testDebugUnitTest --rerun-tasks` (mit vollständiger JUnit-XML-Auswertung und SHA-256-Asset-Prüfsummenvergleich).
-- **Aktueller technischer Zwischenstand (Phase 09D / `1.4.0-alpha.13` / `versionCode = 27` – Vor manueller Abnahme):**
+- **Historischer technischer Zwischenstand (Phase 09D / `1.4.0-alpha.13` / `versionCode = 27` – Vor manueller Abnahme):**
   - **Python-Script-Tests (`scripts/tests/`):** **51 passed, 0 failed** (inkl. 7 neuer Phase-09D-Tests in `scripts/tests/test_band_media.py`, 12 Phase-09C-Tests in `test_band_research.py`, 32 Datenchecker-Tests in `test_rockharz_checker.py`, Python-3.12-AST-Audit & Ed25519-Verifikation von `#1`–`#9` inkl. `v9_band_images`).
   - **Kotlin-Unit-Tests (`:app:testDebugUnitTest --rerun-tasks`):** **593 passed, 2 skipped, 0 failed** (595 gesamt; inkl. 8 neuer Phase-09D-Tests in `Phase09DBandImagesAndOfflineTest.kt`).
   - **Gründe für die 2 übersprungenen Tests:**

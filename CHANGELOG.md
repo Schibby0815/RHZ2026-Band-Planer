@@ -4,6 +4,12 @@ Alle wesentlichen Änderungen an diesem Projekt werden in dieser Datei dokumenti
 
 ---
 
+## [1.4.0-alpha.14] – 13.12.2026 (Phase 09E, Code 28)
+
+- 34 freigegebene Bandfotos ergänzen die acht aktiven Pilotfotos. Zwölf Ablehnungen sind an die geprüfte Datei gebunden. Bei 33 weiteren positiv gesichteten Motiven bleibt die redaktionelle Rechteklärung offen.
+- Signierte Folgepakete verwenden lokal verifizierte Bilddateien erneut. Paket #12 ergänzt 32 Fotos, #13 zwei weitere. #14 korrigiert unter anderem die Maße bei Jinjer auf 700 × 467 Pixel und verwendet alle 46 Archivbilder erneut.
+- Beide App-Updates von Alpha 13 auf Alpha 14, die Archivfolge #10 bis #14 und der Offline-Neustart wurden auf dem Pixel 10 unabhängig abgenommen. Favoriten, Design und Einstellungen blieben erhalten. [Abnahme und Prüfgrenzen](docs/TESTPLAN.md)
+
 ## [1.4.0-alpha.13] - 12.12.2026 (Phase 09D: Technische Integration echter Bandbilder, Medienfreigabe & Offline-Verfügbarkeit – Abgeschlossen)
 
 ### 🖼️ Phase 09D – Geprüfte Bandfotos, Medienfreigabe & persistente Offline-Verfügbarkeit (`versionCode = 27`)

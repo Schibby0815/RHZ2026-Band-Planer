@@ -107,7 +107,7 @@ class Phase09DBandImagesAndOfflineTest {
         )
         assertTrue("main/assets muss gültig validieren: $mainRes", mainRes is PackageValidationResult.Success)
         val mainPkg = (mainRes as PackageValidationResult.Success)
-        assertEquals(8, mainPkg.approvedImagesMap.size)
+        assertEquals(com.rhz2026bandplaner.generator.FestivalDataPackageGenerator.loadVerifiedBandImagesFromRegistry(setOf("bundled_main_and_archive")).keys, mainPkg.approvedImagesMap.keys)
         assertTrue("Keine unfreigegebenen Bilder in main/assets erwartet", mainPkg.unapprovedImagesMap.isEmpty())
         assertTrue("Keine ungültigen Bilder in main/assets erwartet", mainPkg.invalidImagesMap.isEmpty())
         assertTrue("Keine widerrufenen Bilder in main/assets erwartet", mainPkg.revokedImagesMap.isEmpty())
@@ -123,7 +123,7 @@ class Phase09DBandImagesAndOfflineTest {
         )
         assertTrue("archiveTest/assets muss gültig validieren: $archiveRes", archiveRes is PackageValidationResult.Success)
         val archivePkg = (archiveRes as PackageValidationResult.Success)
-        assertEquals(11, archivePkg.approvedImagesMap.size)
+        assertEquals(com.rhz2026bandplaner.generator.FestivalDataPackageGenerator.loadVerifiedBandImagesFromRegistry(setOf("bundled_main_and_archive", "bundled_archive_only")).keys, archivePkg.approvedImagesMap.keys)
         assertTrue(archivePkg.unapprovedImagesMap.isEmpty())
         assertTrue(archivePkg.invalidImagesMap.isEmpty())
 

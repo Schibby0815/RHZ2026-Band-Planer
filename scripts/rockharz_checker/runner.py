@@ -440,6 +440,7 @@ def execute_check(
                     candidate_dir=final_candidate_dir,
                     baseline_dir=baseline_dir,
                     curated_research_dir=curated_research_dir or (_REPO_ROOT / "docs" / "band_research"),
+                    image_registry_path=_REPO_ROOT / "docs/band_research/band_image_registry.json",
                     fetcher=research_fetcher,
                     now_iso=check_time,
                 )

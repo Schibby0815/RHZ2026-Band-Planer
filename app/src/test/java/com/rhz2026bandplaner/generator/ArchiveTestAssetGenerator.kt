@@ -291,8 +291,8 @@ class ArchiveTestAssetGenerator {
 
         // 3. Update bands.json in memory (mit kuratierten Phase-09B-Profilen + verifizierten Phase-09D-Pilotbildern)
         val curatedProfiles = FestivalDataPackageGenerator.loadCuratedBandProfiles()
-        val archivePilotImages = FestivalDataPackageGenerator.loadPilotBandImages(
-            setOf("bundled_main_and_archive", "bundled_archive_only")
+        val archivePilotImages = FestivalDataPackageGenerator.loadVerifiedBandImagesFromRegistry(
+            setOf("bundled_archive_only")
         )
         val finalBandsArray = JSONArray()
         val writtenBandIds = mutableSetOf<String>()

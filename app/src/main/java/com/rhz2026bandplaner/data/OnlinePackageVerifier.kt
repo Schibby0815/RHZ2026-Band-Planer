@@ -308,7 +308,8 @@ object OnlinePackageVerifier {
             }
             totalBytes += raw.size.toLong()
             if (totalBytes > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) {
-                errors.add("Gesamtgröße des Pakets überschreitet 50 MB.")
+                val maxMb = FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES / (1024L * 1024L)
+                errors.add("Gesamtgröße des Pakets überschreitet $maxMb MB.")
                 break
             }
             val actualSha = FestivalDataPackageValidator.computeSha256(raw)

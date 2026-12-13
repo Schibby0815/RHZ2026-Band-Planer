@@ -14,7 +14,9 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from .config import (
     FESTIVAL_DAY_BOUNDARY_HOUR,
+    MAX_CORE_PACKAGE_FILE_COUNT,
     MAX_FILE_SIZE_BYTES,
+    MAX_MEDIA_FILES_PER_PACKAGE,
     MAX_PACKAGE_FILE_COUNT,
     MAX_TOTAL_PACKAGE_SIZE_BYTES,
 )
@@ -351,6 +353,8 @@ def validate_package_directory(
     base_resolved = package_dir.resolve()
     file_map: Dict[str, bytes] = {}
     total_size = 0
+    core_file_count = 0
+    media_file_count = 0
 
     for root, dirs, files in os.walk(package_dir, followlinks=False):
         root_path = Path(root)
@@ -372,6 +376,17 @@ def validate_package_directory(
             if ".." in rel or rel.startswith("/") or ":" in rel or "\\" in rel:
                 errors.append(f"Unzulässiger Paketpfad: {rel}")
                 continue
+            is_media = is_allowed_binary_media_path(rel)
+            if is_media:
+                media_file_count += 1
+                if media_file_count > MAX_MEDIA_FILES_PER_PACKAGE:
+                    errors.append(f"Medien-Dateianzahl überschreitet Maximum von {MAX_MEDIA_FILES_PER_PACKAGE}")
+                    break
+            else:
+                core_file_count += 1
+                if core_file_count > MAX_CORE_PACKAGE_FILE_COUNT:
+                    errors.append(f"Kern-Dateianzahl überschreitet Maximum von {MAX_CORE_PACKAGE_FILE_COUNT}")
+                    break
             if len(file_map) + 1 > MAX_PACKAGE_FILE_COUNT:
                 errors.append(f"Dateianzahl überschreitet Maximum von {MAX_PACKAGE_FILE_COUNT}")
                 break
@@ -384,9 +399,10 @@ def validate_package_directory(
                 continue
             total_size += len(raw)
             if total_size > MAX_TOTAL_PACKAGE_SIZE_BYTES:
-                errors.append("Gesamtgröße des Pakets überschreitet 50 MB.")
+                max_mb = MAX_TOTAL_PACKAGE_SIZE_BYTES // (1024 * 1024)
+                errors.append(f"Gesamtgröße des Pakets überschreitet {max_mb} MB.")
                 break
-            if is_allowed_binary_media_path(rel):
+            if is_media:
                 if len(raw) > MAX_MEDIA_FILE_BYTES:
                     errors.append(f"Bilddatei '{rel}' überschreitet das 2-MB-Medienlimit ({len(raw)} Bytes).")
                     continue

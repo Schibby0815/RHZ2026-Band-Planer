@@ -1,5 +1,15 @@
 # Entwicklungsstatus: RHZ Band Planer
 
+## Phase 09E – technisch und manuell abgenommen (13. Dezember 2026)
+
+Version `1.4.0-alpha.14`, Code 28. Technische Regression und alle vier APK-Builds sind abgeschlossen. Die regulären Daten enthalten 42 Fotos für 108 Profile, davon 20 für 2026 und 22 für 2027. Von 67 positiven Sichtentscheidungen führten 34 zur Medienfreigabe. 33 Motive bleiben wegen Quellhinweisen zu Persönlichkeitsrechten zurückgestellt. Zwölf Ablehnungen sind dateigebunden dokumentiert.
+
+Der lokale Import prüft Originalquelle, Identität, Lizenz, Bildnachweis, Ausschnitt, Dateiformat, Größe, Bildabmessungen und SHA-256 und kann nach Einzelkonflikten fortgesetzt werden. Folgepakete verwenden lokal vorhandene, erneut verifizierte Bildbytes. Das aktuelle Archiv-Testziel ist #14 einschließlich der unveränderten Zwischenstände #12 und #13. 61 Python-Tests bestanden. 605 JVM-Tests bestanden, zwei Windows-Symlink-Tests übersprungen. Die unabhängige Pixel-10-Abnahme bestätigte die Updates beider Varianten, die Archivfolge #10 bis #14 und den Offline-Neustart mit erhaltenen Benutzerdaten.
+
+[APK-Prüfsummen, Paketfolge und Wiederanlauf](UEBERGABE_STATUS.md) · [Bildentscheidungen](BILDRECHERCHE_BERICHT.md) · [Manueller Prüfplan](TESTPLAN.md)
+
+## Historischer Entwicklungsstand bis zum Abschluss von 09D
+
 Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abgeschlossenen Phase aktualisiert.
 
 ---
@@ -106,7 +116,7 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ### Nächster konkreter Entwicklungsschritt
 - **Phase 09D (`1.4.0-alpha.13` / `versionCode = 27`) ist abgeschlossen, unabhängig abgenommen und auf GitHub (`feature/festival-years-dynamic-data`) gesichert.**
-- **Nächste geplante Phase:** **Phase 09E – Bandbilder für den gesamten Bestand und automatische Bildvorschläge** (gemäß `docs/ENTWICKLUNGSFAHRPLAN.md`; Start erst auf ausdrücklichen nächsten Arbeitsauftrag). Danach folgen **Phase 09F** (stündliche Überwachung offizieller ROCKHARZ-Daten auf GitHub unter Erhalt des monatlichen Keepalive), **Phase 09G** (signierte Datenveröffentlichung & automatische Update-Erkennung), **Phase 10** (Gesamtprüfung inkl. Python 3.12 & Android API 26, Sicherheit, Datenschutz & Beta) und **Phase 11** (Finale Veröffentlichung).
+- **Nächster Auftrag nach Sicherung von 09E:** Phase 09F gemäß Entwicklungsfahrplan.
 
 ---
 

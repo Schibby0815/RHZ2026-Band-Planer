@@ -1,5 +1,19 @@
 # Entwicklungsfahrplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
+### Fortschreibung am 13. Dezember 2026
+
+Die unabhängige Geräteabnahme für 09E ist bestanden. Der aktive Band-Planer beginnt 2026. Das Jahr 2025 bleibt historische Testgrundlage.
+
+09F ist als nächster separater Auftrag vorgesehen. Vor der Oberflächenumsetzung für 09G werden Ist-Zustand und Entwürfe auf demselben schmalen Gerät gemeinsam verglichen.
+
+Für diesen Vergleich sind folgende Änderungen vorgemerkt:
+
+- Archiv-Testpakete nach Sequenznummer sortieren. Neue oder geänderte Medien in der Vorschau verständlich benennen, etwa „32 neue Bandfotos“ oder „Bildangaben aktualisiert“.
+- Ausgeblendete favorisierte Autogrammstunden auch neben sichtbaren Konzertfavoriten ankündigen und direkt einblendbar machen.
+- Drei-Punkte-Menü überarbeiten und die Änderungshistorie dorthin verschieben. Ein sichtbares Update-Symbol öffnet die Kurzansicht mit Auswirkungen auf Favoriten und Erinnerungen. Technische Details lassen sich optional aktivieren.
+
+Für „Mein Festival“ ab 2026 sollen bestehende 2026er Konzertfavoriten zur persönlichen Nachbestätigung angeboten werden. Nur ausdrücklich gesehene Auftritte zählen für Abreisestatistik, Live-Musik-Minuten und jahresübergreifende Statistik. Diese Funktionen sind vorgemerkt.
+
 Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wird als eigenständiger Entwicklungsabschnitt umgesetzt, getestet, dokumentiert und committet.
 
 ---
@@ -166,9 +180,9 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ### Phase 09E – Bandbilder für den gesamten Bestand und automatische Bildvorschläge
 
-- [ ] Nach Abnahme und Sicherung von 09D alle Festivaljahre auf fehlende Bandfotos prüfen. Je Band die Quelle, Bildrechte, Namensnennung und den Freigabestand dokumentieren. Ungeklärte Fälle bleiben beim Platzhalter.
-- [ ] Für neu erkannte Bands automatisch Vorschläge für Profil, Spotify und Bildquellen zusammenführen. Mehrdeutige Zuordnungen und Bildrechte vor Veröffentlichung manuell prüfen.
-- [ ] Offline-Verfügbarkeit, Bildwechsel und Widerruf mit wachsendem Datenbestand testen. Archiv-Testdaten getrennt halten.
+- [x] 108 aktive Profile geprüft. 34 neue Bildfreigaben, zwölf dateigebundene Ablehnungen und 33 offene Rechteklärungen dokumentiert.
+- [x] Automatische Vorschläge für Profil, Spotify und Bildquellen, kontrollierter Import und getrennte Paketgrenzen geprüft.
+- [x] Archivfolge #10 bis #14, Offline-Betrieb, Bildnachweise und Erhalt persönlicher Einstellungen und Favoriten unabhängig abgenommen.
 
 ### Phase 09F – Stündliche Prüfung der offiziellen ROCKHARZ-Daten auf GitHub
 
@@ -217,7 +231,7 @@ Den aktuellen Stand, offene Abnahmepunkte und die nächste Phase aus diesem Fahr
 ### Weitere offene Punkte
 - [x] Vollständige Bandrecherche aller Festivaljahre *(in Phase 09B abgeschlossen; offene Einzelfelder & 2027er Running-Order-Zeiten dokumentiert)*.
 - [x] Verifizierung der Spotify-Links *(in Phase 09B abgeschlossen: 164 verifizierte Artist-Links, 3 dokumentierte Suchlink-Fallbacks)*.
-- [ ] Echte Bandbilder, Offline-Verfügbarkeit und Medienrechte *(technische Grundlage + 13 geprüfte Pilotfotos in Phase 09D abgeschlossen & unabhängig abgenommen; Vollimport fehlender Bandbilder für sämtliche Festivaljahre folgt in Phase 09E)*.
+- [ ] Offene redaktionelle Rechtefragen und alternative Motive nach 09E weiterverfolgen. Der aktuelle Stand umfasst 42 von 108 aktiven Profilen.
 - [x] Automatische Recherche und Ergänzung künftig neuer Bands einschließlich neuer Spotify-Zuordnungen per Datenupdate *(in Phase 09C abgeschlossen & manuell abgenommen; ergänzende Geräteprüfung mit nativer Spotify-App vorgemerkt)*.
 - [ ] Produktive Veröffentlichungspipeline und Signaturschlüssel.
 - [ ] GitHub Actions und GitHub Pages in 09F und 09G einrichten und prüfen. Der monatliche Keepalive auf `master` ist bereits aktiv. Nur der Datenchecker hat derzeit einen stündlichen Zeitplan im Entwicklungsbranch. Bandrecherche und Veröffentlichung sind dort als manuelle Workflows vorbereitet.

@@ -44,7 +44,8 @@ sealed class PackageValidationResult {
  * - Verpflichtende SHA-256-Prüfsummen für alle Paketdateien (Manifest-Prüfsumme von extern bereitgestellt, Paketdateien in expectedPackageChecksums).
  * - Strikte UTF-8-Dekodierung ohne stillschweigende Ersatzzeichen (CharacterCodingException bei ungültigen Sequenzen).
  * - Leere oder ausschließlich aus Leerzeichen bestehende JSON-Dateien werden strikt abgelehnt.
- * - Maximale Dateigröße: 10 MB pro Datei; Maximale Paketgröße: 50 MB; Maximale Dateianzahl: 100 Dateien.
+ * - Maximale Dateigröße: 10 MB pro Datei (2 MB je Bilddatei); Maximale Paketgröße: 100 MB;
+ *   Getrennte feste Dateianzahlgrenzen: max. 50 Kern-/JSON-Dateien + max. 500 Medien-Dateien unter `band_images/`, gesamt max. 550 Dateien.
  * - Exakte Pfadübereinstimmung ohne relative Fallbacks oder Path-Traversal (`..`).
  * - Keine symbolischen Links oder verzeichnisexternen Dateien.
  * - Medienisolierung: Ungültige/ungeklärte Bilder werden im Erfolgsfall isoliert bereitgestellt, ohne das Gesamtpaket abzubrechen.
@@ -56,8 +57,10 @@ sealed class PackageValidationResult {
 object FestivalDataPackageValidator {
 
     const val MAX_FILE_SIZE_BYTES: Long = 10 * 1024 * 1024L // 10 Megabyte Limit pro Datei
-    const val MAX_TOTAL_PACKAGE_SIZE_BYTES: Long = 50 * 1024 * 1024L // 50 Megabyte Gesamtlimit
-    const val MAX_PACKAGE_FILE_COUNT: Int = 100 // Max 100 Dateien pro Paket
+    const val MAX_TOTAL_PACKAGE_SIZE_BYTES: Long = 100 * 1024 * 1024L // 100 Megabyte Gesamtlimit (skaliert für 167–500 Bandfotos + Jahresdaten)
+    const val MAX_CORE_PACKAGE_FILE_COUNT: Int = 50 // Max 50 Nicht-Medien-/JSON-Dateien pro Paket
+    const val MAX_MEDIA_FILES_PER_PACKAGE: Int = 500 // Max 500 geprüfte Bilddateien (`band_images/*`) pro Paket
+    const val MAX_PACKAGE_FILE_COUNT: Int = MAX_CORE_PACKAGE_FILE_COUNT + MAX_MEDIA_FILES_PER_PACKAGE // Max 550 Dateien gesamt pro Paket
 
     fun computeSha256(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256")
@@ -112,6 +115,8 @@ object FestivalDataPackageValidator {
 
         var totalSize = 0L
         var fileCount = 0
+        var coreFileCount = 0
+        var mediaFileCount = 0
         var limitExceeded = false
 
         val iterator = packageDir.walkTopDown().onEnter { dir ->
@@ -146,14 +151,29 @@ object FestivalDataPackageValidator {
                     continue
                 }
 
+                val relPath = packageDir.toPath().relativize(filePath).toString().replace('\\', '/')
                 fileCount++
+                if (MediaValidator.isAllowedBinaryMediaPath(relPath)) {
+                    mediaFileCount++
+                    if (mediaFileCount > MAX_MEDIA_FILES_PER_PACKAGE) {
+                        readErrors.add("Die Medien-Dateianzahl im Paket ($mediaFileCount) überschreitet das Maximum von $MAX_MEDIA_FILES_PER_PACKAGE.")
+                        limitExceeded = true
+                        break
+                    }
+                } else {
+                    coreFileCount++
+                    if (coreFileCount > MAX_CORE_PACKAGE_FILE_COUNT) {
+                        readErrors.add("Die Kern-Dateianzahl im Paket ($coreFileCount) überschreitet das Maximum von $MAX_CORE_PACKAGE_FILE_COUNT.")
+                        limitExceeded = true
+                        break
+                    }
+                }
                 if (fileCount > MAX_PACKAGE_FILE_COUNT) {
                     readErrors.add("Die Dateianzahl im Paket ($fileCount) überschreitet das Maximum von $MAX_PACKAGE_FILE_COUNT.")
                     limitExceeded = true
                     break
                 }
 
-                val relPath = packageDir.toPath().relativize(filePath).toString().replace('\\', '/')
                 val outStream = java.io.ByteArrayOutputStream()
                 var currentFileBytesRead = 0L
 
@@ -170,7 +190,8 @@ object FestivalDataPackageValidator {
                             }
                             totalSize += bytesRead
                             if (totalSize > MAX_TOTAL_PACKAGE_SIZE_BYTES) {
-                                readErrors.add("Die Gesamtgröße des Datenpakets ($totalSize Bytes) überschreitet das Limit von 50 MB.")
+                                val maxMb = MAX_TOTAL_PACKAGE_SIZE_BYTES / (1024L * 1024L)
+                                readErrors.add("Die Gesamtgröße des Datenpakets ($totalSize Bytes) überschreitet das Limit von $maxMb MB.")
                                 limitExceeded = true
                                 break
                             }
@@ -206,7 +227,15 @@ object FestivalDataPackageValidator {
         val errors = mutableListOf<String>()
         val warnings = mutableListOf<String>()
 
-        // 1. Paketgrenzen & Pfadsicherheitsprüfungen
+        // 1. Paketgrenzen & Pfadsicherheitsprüfungen (getrennte feste Kern- & Mediengrenzen)
+        val mediaFileCount = fileMap.keys.count { MediaValidator.isAllowedBinaryMediaPath(it) }
+        val coreFileCount = fileMap.size - mediaFileCount
+        if (coreFileCount > MAX_CORE_PACKAGE_FILE_COUNT) {
+            errors.add("Die Kern-Dateianzahl im Paket ($coreFileCount) überschreitet das Maximum von $MAX_CORE_PACKAGE_FILE_COUNT.")
+        }
+        if (mediaFileCount > MAX_MEDIA_FILES_PER_PACKAGE) {
+            errors.add("Die Medien-Dateianzahl im Paket ($mediaFileCount) überschreitet das Maximum von $MAX_MEDIA_FILES_PER_PACKAGE.")
+        }
         if (fileMap.size > MAX_PACKAGE_FILE_COUNT) {
             errors.add("Die Dateianzahl im Paket (${fileMap.size}) überschreitet das Maximum von $MAX_PACKAGE_FILE_COUNT.")
         }

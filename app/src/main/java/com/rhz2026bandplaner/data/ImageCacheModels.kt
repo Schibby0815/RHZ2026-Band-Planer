@@ -173,7 +173,7 @@ object ImageCacheKeyGenerator {
  * - Verifiziert Größe (`<= 2 MB`), Magic Bytes und exakte SHA-256-Prüfsumme VOR dem Speichern und VOR dem Dekodieren.
  * - Atomares Schreiben über `.tmp` + `fd.sync()` + `ATOMIC_MOVE` / `REPLACE_EXISTING`.
  * - Beschädigte oder manipulierte Dateien werden beim Lesen sofort gelöscht und als `Corrupted` gemeldet.
- * - Begrenzte Gesamtgröße (`MAX_OFFLINE_STORAGE_BYTES = 40 MB`) mit LRU-Bereinigung nach Änderungszeit.
+ * - Begrenzte Gesamtgröße (`MAX_OFFLINE_STORAGE_BYTES = 80 MB`) mit LRU-Bereinigung nach Änderungszeit.
  * - Keine symbolischen Links, kein Path-Traversal.
  */
 class BandImageOfflineStore(
@@ -378,6 +378,55 @@ class BandImageOfflineStore(
         storageDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".tmp") }?.sumOf { it.length() } ?: 0L
     }
 
+    /**
+     * Sucht im persistenten Offline-Bildspeicher eine bereits verifizierte Datei mit exakt
+     * passender Größe, gültigen Bild-Magic-Bytes und exaktem SHA-256-Hash (Wiederverwendung
+     * ohne erneuten Netzwerkdownload bei Paketupdates).
+     */
+    fun findVerifiedBytesBySha256(
+        expectedSha256: String,
+        expectedSizeBytes: Long,
+        expectedMimeOrPath: String? = null,
+    ): ByteArray? = synchronized(storeLock) {
+        val cleanSha = expectedSha256.trim().lowercase()
+        if (!MediaValidator.isValidChecksum(cleanSha) || cleanSha.length != 64) return@synchronized null
+        if (expectedSizeBytes <= 0L || expectedSizeBytes > ImageCacheManager.MAX_SINGLE_FILE_BYTES) return@synchronized null
+        if (!storageDir.isDirectory || Files.isSymbolicLink(storageDir.toPath())) return@synchronized null
+
+        val baseCanonical = try {
+            storageDir.canonicalFile.toPath()
+        } catch (_: Exception) {
+            return@synchronized null
+        }
+
+        val candidates = storageDir.listFiles() ?: return@synchronized null
+        for (file in candidates) {
+            if (!file.isFile || file.name.endsWith(".tmp")) continue
+            val p = file.toPath()
+            if (Files.isSymbolicLink(p) || !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)) continue
+            if (file.length() != expectedSizeBytes) continue
+            val canonical = try {
+                file.canonicalFile.toPath()
+            } catch (_: Exception) {
+                continue
+            }
+            if (!canonical.startsWith(baseCanonical)) continue
+
+            val bytes = try {
+                file.readBytes()
+            } catch (_: Exception) {
+                continue
+            }
+            if (bytes.size.toLong() != expectedSizeBytes) continue
+            if (!MediaValidator.isValidImageMagicBytes(bytes, expectedMimeOrPath)) continue
+            val actualSha = FestivalDataPackageValidator.computeSha256(bytes)
+            if (actualSha.equals(cleanSha, ignoreCase = true)) {
+                return@synchronized bytes
+            }
+        }
+        null
+    }
+
     fun clearAll(): Unit = synchronized(storeLock) {
         if (storageDir.exists()) {
             storageDir.deleteRecursively()
@@ -402,7 +451,7 @@ object SafeImageDownloader {
     const val DEFAULT_CONNECT_TIMEOUT_MS = 8_000
     const val DEFAULT_READ_TIMEOUT_MS = 15_000
     const val DEFAULT_MAX_REDIRECTS = 3
-    private const val USER_AGENT = "RHZ-Band-Planer-Android/1.4.0-alpha.13"
+    private const val USER_AGENT = "RHZ-Band-Planer-Android/1.4.0-alpha.14"
 
     val DEFAULT_ALLOWED_IMAGE_HOSTS: Set<String> = setOf(
         "upload.wikimedia.org",
@@ -568,7 +617,7 @@ object SafeImageDownloader {
  * Begrenzter Offline-Bildspeicher & -Cache mit:
  * - RAM LRU-Cache (`MAX_MEMORY_BYTES = 10 MB`)
  * - Temporärem, verdrängbarem Disk-Cache (`cacheDir/band_image_cache`, `MAX_TOTAL_CACHE_BYTES = 10 MB`)
- * - Dediziertem, persistentem Offline-Speicher (`filesDir/band_images_offline`, `MAX_OFFLINE_STORAGE_BYTES = 40 MB`)
+ * - Dediziertem, persistentem Offline-Speicher (`filesDir/band_images_offline`, `MAX_OFFLINE_STORAGE_BYTES = 80 MB`)
  * - Integritätsprüfung (SHA-256 + Magic Bytes + `<= 2 MB` + `inJustDecodeBounds <= 2048 px`) VOR jeder Dekodierung.
  * - Sofortiger Bereinigung widerrufener Bilder (`purgeRevokedImages`).
  */
@@ -576,7 +625,7 @@ object ImageCacheManager {
     const val MAX_MEMORY_BYTES = 10 * 1024 * 1024 // 10 MB Arbeitsspeicher-Limit
     const val MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024L // 2 MB Einzeldateilimit
     const val MAX_TOTAL_CACHE_BYTES = 10 * 1024 * 1024L // 10 MB Gesamt-Temp-Diskcache-Limit
-    const val MAX_OFFLINE_STORAGE_BYTES = 40 * 1024 * 1024L // 40 MB persistenter Offline-Bildspeicher
+    const val MAX_OFFLINE_STORAGE_BYTES = 80 * 1024 * 1024L // 80 MB persistenter Offline-Bildspeicher (ca. 450+ Bandfotos offline)
     const val MAX_IMAGE_DIMENSION = 2048 // Maximale Kantenlänge in Pixeln
     const val MAX_RAW_DECODE_DIMENSION = 16384 // Schutz vor Dekompressionsbomben
     const val TEMP_CACHE_DIR_NAME = "band_image_cache"

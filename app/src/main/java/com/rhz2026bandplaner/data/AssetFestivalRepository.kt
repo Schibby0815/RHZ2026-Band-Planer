@@ -86,7 +86,8 @@ class AssetFestivalRepository(
                         }
                         totalSize += read
                         if (totalSize > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) {
-                            errors.add("Gesamtgröße des Datenpakets überschreitet das Limit von 50 MB ($totalSize Bytes).")
+                            val maxMb = FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES / (1024L * 1024L)
+                            errors.add("Gesamtgröße des Datenpakets überschreitet das Limit von $maxMb MB ($totalSize Bytes).")
                             return null
                         }
                         out.write(buffer, 0, read)
@@ -103,6 +104,17 @@ class AssetFestivalRepository(
                 return null
             }
 
+            val isMedia = MediaValidator.isAllowedBinaryMediaPath(path)
+            val currentMediaCount = fileMap.keys.count { MediaValidator.isAllowedBinaryMediaPath(it) }
+            val currentCoreCount = fileMap.size - currentMediaCount
+            if (isMedia && currentMediaCount + 1 > FestivalDataPackageValidator.MAX_MEDIA_FILES_PER_PACKAGE) {
+                errors.add("Maximale Medien-Dateianzahl im Paket (${FestivalDataPackageValidator.MAX_MEDIA_FILES_PER_PACKAGE}) überschritten.")
+                return null
+            }
+            if (!isMedia && currentCoreCount + 1 > FestivalDataPackageValidator.MAX_CORE_PACKAGE_FILE_COUNT) {
+                errors.add("Maximale Kern-Dateianzahl im Paket (${FestivalDataPackageValidator.MAX_CORE_PACKAGE_FILE_COUNT}) überschritten.")
+                return null
+            }
             if (fileMap.size + 1 > FestivalDataPackageValidator.MAX_PACKAGE_FILE_COUNT) {
                 errors.add("Maximale Dateianzahl im Paket (${FestivalDataPackageValidator.MAX_PACKAGE_FILE_COUNT}) überschritten.")
                 return null

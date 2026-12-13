@@ -7,3 +7,7 @@ app/src/archiveTest/assets/**/*.json text eol=lf
 app/src/archiveTest/resources/online_test_feed/v5_band_profiles/*.json -text
 app/src/archiveTest/resources/online_test_feed/v9_band_images/*.json -text whitespace=cr-at-eol
 app/src/archiveTest/resources/online_test_feed/v10_band_images_verified_timestamps/*.json -text whitespace=cr-at-eol
+app/src/archiveTest/resources/online_test_feed/v11_media_scaling_dedup/** -text whitespace=cr-at-eol
+app/src/archiveTest/resources/online_test_feed/v12_reviewed_media/** -text whitespace=cr-at-eol
+app/src/archiveTest/resources/online_test_feed/v13_reviewed_media/** -text whitespace=cr-at-eol
+app/src/archiveTest/resources/online_test_feed/v14_reviewed_media/** -text whitespace=cr-at-eol

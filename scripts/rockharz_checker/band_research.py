@@ -33,16 +33,19 @@ from .identity import (
     normalize_lookup_key,
 )
 from .validator import (
+    APPROVED_MEDIA_SPDX_LICENSES,
     HEX64_RE,
     ISO_UTC_RE,
     SPOTIFY_ARTIST_ID_RE,
     ValidationReport,
     compute_media_approval_sha256,
+    compute_sha256,
     is_allowed_binary_media_path,
     is_license_complete_for_approval,
     is_plausible_real_utc_timestamp,
     is_safe_image_url,
     is_secure_https_url,
+    is_valid_image_magic_bytes,
     validate_package_directory,
 )
 
@@ -56,13 +59,14 @@ DEFAULT_RESEARCH_BACKOFF_SECONDS = 1.0
 DEFAULT_RESEARCH_MAX_REDIRECTS = 3
 
 RESEARCH_USER_AGENT = (
-    "RHZ-Band-Planer-BandResearch/1.4.0-alpha.12 "
+    "RHZ-Band-Planer-BandResearch/1.4.0-alpha.14 "
     "(+https://github.com/Schibby0815/RHZ2026-Band-Planer; polite-research)"
 )
 
 HOST_POLITE_DELAYS: Dict[str, float] = {
     "musicbrainz.org": 1.15,
     "www.wikidata.org": 0.5,
+    "commons.wikimedia.org": 0.8,
     "open.spotify.com": 0.5,
 }
 DEFAULT_HOST_POLITE_DELAY = 0.5
@@ -919,6 +923,10 @@ def _parse_wikidata_entity(
     official_websites = [u for u in claim_strings("P856") if is_secure_https_url(u)]
     spotify_ids = [sid for sid in claim_strings("P1902") if SPOTIFY_ARTIST_ID_RE.match(sid)]
     mbids = claim_strings("P434")
+    # Phase 09E: P18 (image) & P373 (Commons category) ONLY; NEVER use P154 (logo) as a band photo!
+    image_files = claim_strings("P18")
+    commons_categories = claim_strings("P373")
+    ignored_logo_files = claim_strings("P154")
 
     sitelinks = entity.get("sitelinks") or {}
     dewiki_title = (sitelinks.get("dewiki") or {}).get("title")
@@ -940,6 +948,9 @@ def _parse_wikidata_entity(
         "officialWebsites": official_websites,
         "spotifyIds": spotify_ids,
         "musicBrainzIds": mbids,
+        "imageFiles": image_files,
+        "commonsCategories": commons_categories,
+        "ignoredLogoFiles": ignored_logo_files,
         "dewikiUrl": (
             f"https://de.wikipedia.org/wiki/{urllib.parse.quote(str(dewiki_title).replace(' ', '_'))}"
             if dewiki_title
@@ -959,6 +970,11 @@ def research_single_band(
     fetcher: ResearchFetcher,
     now_iso: Optional[str] = None,
     check_official_website: bool = True,
+    include_image_research: bool = True,
+    allow_commons_search_fallback: bool = False,
+    rejected_image_sources: Optional[Set[str]] = None,
+    revoked_image_sources: Optional[Set[str]] = None,
+    revoked_image_sha256s: Optional[Set[str]] = None,
 ) -> Dict[str, Any]:
     """
     Researches a single unknown band from MusicBrainz, Wikidata, official website, and Spotify oEmbed.
@@ -1098,6 +1114,8 @@ def research_single_band(
     mb_aliases: List[str] = []
     mb_official_urls: List[str] = []
     mb_spotify_ids: List[str] = []
+    mb_commons_files: List[str] = []
+    mb_commons_categories: List[str] = []
     mb_wikidata_qid: Optional[str] = None
     mb_disambiguation: str = ""
 
@@ -1158,6 +1176,17 @@ def research_single_band(
             elif rel_type == "official homepage" and is_secure_https_url(res_url):
                 if res_url not in mb_official_urls:
                     mb_official_urls.append(res_url)
+            elif "commons.wikimedia.org/wiki/" in res_url.lower():
+                parsed_c = urllib.parse.urlsplit(res_url)
+                wiki_part = urllib.parse.unquote(parsed_c.path.split("/wiki/", 1)[-1]).replace("_", " ").strip()
+                if wiki_part.lower().startswith("category:"):
+                    cat_name = wiki_part.split(":", 1)[1].strip()
+                    if cat_name and cat_name not in mb_commons_categories:
+                        mb_commons_categories.append(cat_name)
+                elif wiki_part.lower().startswith("file:"):
+                    file_name = wiki_part.split(":", 1)[1].strip()
+                    if file_name and file_name not in mb_commons_files:
+                        mb_commons_files.append(file_name)
             sp_id = _extract_spotify_id_from_url(res_url)
             if sp_id and sp_id not in mb_spotify_ids:
                 mb_spotify_ids.append(sp_id)
@@ -1532,7 +1561,39 @@ def research_single_band(
     requires_manual = identity_status != "UNIQUE" or len(conflicts) > 0
     status = "MANUAL_REVIEW_REQUIRED" if requires_manual else "PENDING_REVIEW"
 
-    return {
+    # Phase 09E: Automatische Bildkandidaten-Recherche (stets isAutoPublishable = False!)
+    image_research: Optional[Dict[str, Any]] = None
+    if include_image_research:
+        if identity_status != "UNIQUE":
+            image_research = {
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "candidates": [],
+                "rejectedOrSkippedCount": 0,
+                "warnings": [],
+                "notes": [
+                    "Bandidentität ist mehrdeutig oder ungeklärt – keine automatische Bildzuordnung (Schutz gegen Homonyme)."
+                ],
+                "checkedAt": run_ts,
+            }
+        else:
+            wd_p18 = list((wd_parsed or {}).get("imageFiles") or [])
+            wd_p373 = list((wd_parsed or {}).get("commonsCategories") or [])
+            wd_p154 = list((wd_parsed or {}).get("ignoredLogoFiles") or [])
+            image_research = research_image_candidates_for_band(
+                band_id=resolved_band_id,
+                band_name=clean_name,
+                fetcher=fetcher,
+                wikidata_image_files=wd_p18 + mb_commons_files,
+                commons_categories=wd_p373 + mb_commons_categories,
+                ignored_logo_files=wd_p154,
+                allow_commons_search=allow_commons_search_fallback,
+                rejected_source_urls=rejected_image_sources,
+                revoked_source_urls=revoked_image_sources,
+                revoked_sha256s=revoked_image_sha256s,
+                now_iso=run_ts,
+            )
+
+    result_payload: Dict[str, Any] = {
         "bandId": resolved_band_id,
         "bandName": clean_name,
         "status": status,
@@ -1555,6 +1616,9 @@ def research_single_band(
             "note": None,
         },
     }
+    if image_research is not None:
+        result_payload["imageResearch"] = image_research
+    return result_payload
 
 
 def load_proposal_store(store_path: Path) -> Dict[str, Any]:
@@ -1897,12 +1961,26 @@ def discover_unresearched_bands(
     seen: Set[str] = set()
     skipped_protected: List[str] = []
 
+    historical_ids: Set[str] = set()
+    active_ids: Set[str] = set()
+    if candidate_dir is not None:
+        for year_file in (candidate_dir / "json").glob("festival_*.json"):
+            year_data = json.loads(year_file.read_bytes())
+            membership = active_ids if year_data["year"] >= 2026 else historical_ids
+            membership.update(year_data.get("bandIds", []))
+    if curated_research_dir is not None:
+        for path in curated_research_dir.glob("band_profiles_*.json"):
+            year = path.stem.removeprefix("band_profiles_")
+            if year.isdecimal():
+                membership = active_ids if int(year) >= 2026 else historical_ids
+                membership.update(b["bandId"] for b in json.loads(path.read_bytes()))
+    historical_only = historical_ids - active_ids
     if candidate_dir is not None and (candidate_dir / "bands.json").is_file():
         cand_bands = json.loads((candidate_dir / "bands.json").read_text(encoding="utf-8"))
         for b in cand_bands:
             bid = str(b.get("bandId") or "").strip()
             bname = str(b.get("name") or "").strip()
-            if not bid or not bname or bid in seen:
+            if not bid or not bname or bid in seen or bid in historical_only:
                 continue
             is_new_vs_baseline = bid not in baseline_ids
             is_incomplete = not CuratedProfileGuard._looks_curated(b)
@@ -1919,7 +1997,7 @@ def discover_unresearched_bands(
         if not clean:
             continue
         bid = (opt_bid or "").strip() or generate_band_id(clean)
-        if bid in seen:
+        if bid in seen or bid in historical_only:
             continue
         if guard.is_protected(bid) and bid not in force_ids:
             skipped_protected.append(bid)
@@ -2048,6 +2126,27 @@ def render_research_report_markdown(
                 )
             lines.append("")
 
+        img_res = prop.get("imageResearch")
+        if isinstance(img_res, dict):
+            lines.append("### Bildkandidaten (Phase 09E – automatischer Vorschlag, keine Freigabe)")
+            lines.append(f"- **Bildstatus:** `{img_res.get('status')}` (Prüfung: `{img_res.get('checkedAt') or '-'}`)")
+            cands = img_res.get("candidates") or []
+            if cands:
+                for ic in cands:
+                    lines.append(
+                        f"- **{ic.get('title')}** | Autor: {ic.get('author') or '-'} | "
+                        f"Lizenz: `{ic.get('spdxId') or '-'}` ({ic.get('licenseName') or '-'}) | "
+                        f"Quelle: {ic.get('sourceUrl') or '-'} | "
+                        f"`isAutoPublishable={ic.get('isAutoPublishable')}`"
+                    )
+            else:
+                lines.append("- Keine ungeprüften CC-/CC0-Bildkandidaten automatisch ermittelt.")
+            for note in img_res.get("notes") or []:
+                lines.append(f"- Hinweis: {note}")
+            for w in img_res.get("warnings") or []:
+                lines.append(f"- Warnung: {w}")
+            lines.append("")
+
         rev = prop.get("review") or {}
         if rev.get("status") and rev.get("status") != "UNREVIEWED":
             lines.extend([
@@ -2083,6 +2182,9 @@ def run_band_research_batch(
     refresh_pending: bool = False,
     now_iso: Optional[str] = None,
     check_official_website: bool = True,
+    include_image_research: bool = True,
+    allow_commons_search_fallback: bool = False,
+    image_registry_path: Optional[Path] = None,
 ) -> ResearchBatchResult:
     """
     Runs idempotent automatic research for newly detected / requested bands and persists
@@ -2115,6 +2217,14 @@ def run_band_research_batch(
     skipped_existing: List[str] = []
     force_ids = set(force_band_ids or set())
 
+    registry_blocked_by_band: Dict[str, Tuple[Set[str], Set[str], Set[str]]] = {}
+    if image_registry_path is not None and Path(image_registry_path).is_file():
+        reg = load_band_image_registry(Path(image_registry_path))
+        for entry in reg.get("bands") or []:
+            ebid = str(entry.get("bandId") or "").strip()
+            if ebid:
+                registry_blocked_by_band[ebid] = _extract_blocked_media_sets(entry)
+
     for bid, bname in targets:
         existing = proposals.get(bid)
         if existing is not None and bid not in force_ids:
@@ -2126,12 +2236,18 @@ def run_band_research_batch(
                 skipped_existing.append(bid)
                 continue
 
+        rej_urls, rev_urls, rev_shas = registry_blocked_by_band.get(bid, (set(), set(), set()))
         proposal = research_single_band(
             band_name=bname,
             band_id=bid,
             fetcher=active_fetcher,
             now_iso=now_iso,
             check_official_website=check_official_website,
+            include_image_research=include_image_research,
+            allow_commons_search_fallback=allow_commons_search_fallback,
+            rejected_image_sources=rej_urls,
+            revoked_image_sources=rev_urls,
+            revoked_image_sha256s=rev_shas,
         )
         proposals[bid] = proposal
         researched_ids.append(bid)
@@ -2791,3 +2907,1103 @@ def build_revoked_media_entry(
         "revocationReason": revocation_reason.strip(),
     }
     return revoked
+
+
+# ---------------------------------------------------------------------------
+# Phase 09E: Automatische Bildkandidaten-Recherche, Bestands-Backlog &
+# dauerhaftes Bildregister (stets isAutoPublishable = False; niemals Auto-Freigabe)
+# ---------------------------------------------------------------------------
+
+COMMONS_API_URL = "https://commons.wikimedia.org/w/api.php"
+
+BAND_IMAGE_REGISTRY_STATUSES: Tuple[str, ...] = (
+    "VERIFIED",
+    "UNVERIFIED_CANDIDATE",
+    "PENDING_RIGHTS_CLEARANCE",
+    "NO_SOURCE_FOUND",
+    "REJECTED",
+    "REVOKED",
+)
+
+_IMAGE_REJECT_TITLE_TOKENS: Tuple[str, ...] = (
+    "logo",
+    "wordmark",
+    "icon",
+    "emblem",
+    "crest",
+    "coat of arms",
+    "flag",
+    "map",
+    "cover",
+    "album",
+    "poster",
+    "flyer",
+    "ticket",
+    "autograph",
+    "signature",
+    "vinyl",
+    "cd ",
+    "patch",
+    "shirt",
+    "merch",
+    "setlist",
+    "badge",
+    "symbol",
+    "diagram",
+)
+
+_ALLOWED_PHOTO_EXTENSIONS: Tuple[str, ...] = (".jpg", ".jpeg", ".png", ".webp")
+
+_WIKITEXT_RISK_PATTERNS: Tuple[Tuple[str, re.Pattern[str]], ...] = (
+    ("WATERMARK", re.compile(r"\{\{\s*watermark\b|wasserzeichen|watermarked", re.IGNORECASE)),
+    ("COPYVIO", re.compile(r"\{\{\s*(?:copyvio|cv|speedydelete|delete|nld|npd|no permission|no license)\b", re.IGNORECASE)),
+    ("NON_FREE", re.compile(r"non-free|fair\s*use|all rights reserved|nur für wikipedia", re.IGNORECASE)),
+    ("CC_NC_ND", re.compile(r"cc-by-(?:nc|nd)|by-nc|by-nd|noncommercial|noderivs", re.IGNORECASE)),
+    ("LOGO_TEMPLATE", re.compile(r"\{\{\s*(?:pd-textlogo|trademarked|logo)\b", re.IGNORECASE)),
+)
+
+_SPDX_LICENSE_MAP: Dict[str, Tuple[str, str, str]] = {
+    "cc0": ("CC0 1.0", "CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+    "cc0 1.0": ("CC0 1.0", "CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+    "cc-zero": ("CC0 1.0", "CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+    "cc by 2.0": ("CC BY 2.0", "CC-BY-2.0", "https://creativecommons.org/licenses/by/2.0/"),
+    "cc by 2.5": ("CC BY 2.5", "CC-BY-2.5", "https://creativecommons.org/licenses/by/2.5/"),
+    "cc by 3.0": ("CC BY 3.0", "CC-BY-3.0", "https://creativecommons.org/licenses/by/3.0/"),
+    "cc by 4.0": ("CC BY 4.0", "CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/"),
+    "cc by-sa 2.0": ("CC BY-SA 2.0", "CC-BY-SA-2.0", "https://creativecommons.org/licenses/by-sa/2.0/"),
+    "cc by-sa 2.5": ("CC BY-SA 2.5", "CC-BY-SA-2.5", "https://creativecommons.org/licenses/by-sa/2.5/"),
+    "cc by-sa 3.0": ("CC BY-SA 3.0", "CC-BY-SA-3.0", "https://creativecommons.org/licenses/by-sa/3.0/"),
+    "cc by-sa 4.0": ("CC BY-SA 4.0", "CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
+    "cc-by-2.0": ("CC BY 2.0", "CC-BY-2.0", "https://creativecommons.org/licenses/by/2.0/"),
+    "cc-by-2.5": ("CC BY 2.5", "CC-BY-2.5", "https://creativecommons.org/licenses/by/2.5/"),
+    "cc-by-3.0": ("CC BY 3.0", "CC-BY-3.0", "https://creativecommons.org/licenses/by/3.0/"),
+    "cc-by-4.0": ("CC BY 4.0", "CC-BY-4.0", "https://creativecommons.org/licenses/by/4.0/"),
+    "cc-by-sa-2.0": ("CC BY-SA 2.0", "CC-BY-SA-2.0", "https://creativecommons.org/licenses/by-sa/2.0/"),
+    "cc-by-sa-2.5": ("CC BY-SA 2.5", "CC-BY-SA-2.5", "https://creativecommons.org/licenses/by-sa/2.5/"),
+    "cc-by-sa-3.0": ("CC BY-SA 3.0", "CC-BY-SA-3.0", "https://creativecommons.org/licenses/by-sa/3.0/"),
+    "cc-by-sa-4.0": ("CC BY-SA 4.0", "CC-BY-SA-4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
+}
+
+
+def _strip_html_tags(raw: Optional[str]) -> str:
+    if not raw:
+        return ""
+    cleaned = re.sub(r"<[^>]+>", " ", str(raw))
+    cleaned = html.unescape(cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def _strip_utm_query(url: Optional[str]) -> str:
+    if not url:
+        return ""
+    parts = urllib.parse.urlsplit(str(url).strip())
+    if not parts.query:
+        return str(url).strip()
+    filtered_q = [
+        (k, v)
+        for k, v in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        if not k.lower().startswith("utm_")
+    ]
+    return urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, urllib.parse.urlencode(filtered_q), parts.fragment)
+    )
+
+
+def _canonicalize_commons_file_title(title: str) -> str:
+    clean = str(title or "").strip()
+    if not clean:
+        return ""
+    if clean.lower().startswith("file:"):
+        clean = clean[5:].strip()
+    return "File:" + clean.replace("_", " ")
+
+
+def _canonicalize_source_url(url: Optional[str]) -> str:
+    if not url:
+        return ""
+    return _strip_utm_query(url).strip().rstrip("/")
+
+
+def parse_commons_license_to_spdx(
+    raw_license_short: Optional[str],
+    raw_license_url: Optional[str] = None,
+) -> Optional[Tuple[str, str, str]]:
+    """
+    Ordnet Wikimedia-Commons-Lizenzangaben strikt der erlaubten SPDX-Whitelist zu.
+    Lehnt generisches 'Attribution', CC-NC/ND, Fair Use und ungeprüfte PD-Angaben ab.
+    """
+    short = re.sub(r"\s+", " ", (raw_license_short or "").strip()).lower()
+    url_low = (raw_license_url or "").strip().lower()
+
+    if not short and not url_low:
+        return None
+    if short in ("attribution", "pd", "public domain", "fair use", "copyrighted") or "nc" in short or "nd" in short:
+        return None
+    if "/by-nc" in url_low or "/by-nd" in url_low:
+        return None
+
+    mapped = _SPDX_LICENSE_MAP.get(short)
+    if short in ("cc by 3.0 de", "cc by-sa 3.0 de"):
+        base = _SPDX_LICENSE_MAP[short.removesuffix(" de")]
+        mapped = (base[0] + " DE", base[1] + "-DE", base[2] + "de/")
+    if mapped is None or mapped[1] not in APPROVED_MEDIA_SPDX_LICENSES:
+        return None
+    if url_low:
+        parsed = urllib.parse.urlsplit(url_low)
+        if parsed.scheme not in ("http", "https") or parsed.netloc != "creativecommons.org":
+            return None
+        license_path = re.sub(r"/deed\.[a-z-]+$", "", parsed.path).rstrip("/")
+        if license_path != urllib.parse.urlsplit(mapped[2]).path.rstrip("/"):
+            return None
+    return mapped
+
+
+def audit_commons_wikitext(wikitext: str, categories: Sequence[str] = ()) -> List[str]:
+    """Prüft Commons-Wikitext und Kategorien auf Wasserzeichen, Löschanträge, Logos, NC/ND und generisches {{Attribution}}."""
+    flags: List[str] = []
+    text = wikitext or ""
+    for code, pat in _WIKITEXT_RISK_PATTERNS:
+        if pat.search(text):
+            flags.append(code)
+
+    has_generic_attr = bool(re.search(r"\{\{\s*attribution\b", text, re.IGNORECASE))
+    has_standard_cc = bool(re.search(r"\{\{\s*(?:cc-by(?:-sa)?-[234]\.[05]|cc-zero|cc0|self\|[^}]*cc-by)", text, re.IGNORECASE))
+    if has_generic_attr and not has_standard_cc:
+        flags.append("GENERIC_ATTRIBUTION_ONLY")
+
+    for cat in categories or ():
+        cat_low = str(cat or "").lower()
+        if any(tok in cat_low for tok in ("deletion", "copyvio", "watermark", "non-free", "fair use")):
+            flags.append(f"RISKY_CATEGORY:{cat}")
+        if "logo" in cat_low and "photo" not in cat_low:
+            flags.append(f"LOGO_CATEGORY:{cat}")
+
+    return list(dict.fromkeys(flags))
+
+
+def _is_disqualified_photo_title(title: str, ignored_logo_files: Sequence[str] = ()) -> bool:
+    canon = _canonicalize_commons_file_title(title)
+    if not canon:
+        return True
+    low = canon.lower()
+    if not any(low.endswith(ext) for ext in _ALLOWED_PHOTO_EXTENSIONS):
+        return True
+    for logo_name in ignored_logo_files or ():
+        if _canonicalize_commons_file_title(logo_name).lower() == low:
+            return True
+    body = low[5:] if low.startswith("file:") else low
+    return any(tok in body for tok in _IMAGE_REJECT_TITLE_TOKENS)
+
+
+def _extract_blocked_media_sets(registry_entry: Dict[str, Any]) -> Tuple[Set[str], Set[str], Set[str]]:
+    """Extrahiert dauerhaft gesperrte abgelehnte URLs/Titel sowie widerrufene URLs/Titel/SHA-256."""
+    rejected_urls: Set[str] = set()
+    revoked_urls: Set[str] = set()
+    revoked_shas: Set[str] = set()
+
+    for rc in registry_entry.get("rejectedCandidates") or []:
+        if not isinstance(rc, dict):
+            continue
+        preview_sha = str(rc.get("previewSha256") or "").lower()
+        if HEX64_RE.fullmatch(preview_sha):
+            revoked_shas.add(preview_sha)
+        if rc.get("sourceUrl"):
+            rejected_urls.add(_canonicalize_source_url(rc["sourceUrl"]))
+        if rc.get("title"):
+            rejected_urls.add(_canonicalize_commons_file_title(rc["title"]).lower())
+
+    for rv in registry_entry.get("revokedImages") or []:
+        if not isinstance(rv, dict):
+            continue
+        if rv.get("sourceUrl"):
+            revoked_urls.add(_canonicalize_source_url(rv["sourceUrl"]))
+        mver = rv.get("mediaVerification") or {}
+        if mver.get("sourceUrl"):
+            revoked_urls.add(_canonicalize_source_url(mver["sourceUrl"]))
+        if rv.get("title"):
+            revoked_urls.add(_canonicalize_commons_file_title(rv["title"]).lower())
+        for sha_field in (rv.get("checksum"), mver.get("verifiedSha256")):
+            if sha_field and HEX64_RE.match(str(sha_field).strip()):
+                revoked_shas.add(str(sha_field).strip().lower())
+
+    return rejected_urls, revoked_urls, revoked_shas
+
+
+def _build_proposed_image_id(band_id: str, date_str: Optional[str], title: str) -> str:
+    yr = _parse_year(date_str)
+    suffix = str(yr) if yr is not None else hashlib.sha256(title.encode("utf-8")).hexdigest()[:6]
+    base = re.sub(r"[^a-z0-9_]", "_", band_id.lower()).strip("_")
+    if base.startswith("band_"):
+        base = base[5:]
+    return f"img_{base}_commons_{suffix}"
+
+
+def _format_candidate_attribution(author: str, license_name: str) -> str:
+    clean_author = author.strip()
+    clean_license = license_name.strip()
+    if clean_license.lower() in clean_author.lower():
+        return f"{clean_author}, via Wikimedia Commons"
+    return f"{clean_author}, {clean_license}, via Wikimedia Commons"
+
+
+def research_image_candidates_for_band(
+    band_id: str,
+    band_name: str,
+    fetcher: ResearchFetcher,
+    wikidata_image_files: Sequence[str] = (),
+    commons_categories: Sequence[str] = (),
+    ignored_logo_files: Sequence[str] = (),
+    allow_commons_search: bool = True,
+    rejected_source_urls: Optional[Set[str]] = None,
+    revoked_source_urls: Optional[Set[str]] = None,
+    revoked_sha256s: Optional[Set[str]] = None,
+    max_candidates: int = 3,
+    now_iso: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Recherchiert prüfbare CC-/CC0-Bildkandidaten für eine eindeutig identifizierte Band
+    über Wikimedia Commons (Wikidata P18, Commons-Kategorien P373 / MusicBrainz und optional Suche).
+
+    Sicherheitsregeln:
+    - Niemals automatische Freigabe (`isAutoPublishable = False` immer erzwungen).
+    - Schließt Logos (`P154`), `.svg`, unfreie/generische `{{Attribution}}`-Dateien und Wikitext-Risiken aus.
+    - Schließt dauerhaft abgelehnte (`rejected_source_urls`) und widerrufene (`revoked_source_urls`/`revoked_sha256s`)
+      Bilder vollständig aus.
+    - Behandelt Netzwerk- und API-Fehler sicher ohne Abbruch.
+    """
+    run_ts = utc_now_iso(now_iso)
+    rejected_norm = {_canonicalize_source_url(x) for x in (rejected_source_urls or set()) if x} | {
+        x.lower() for x in (rejected_source_urls or set()) if x
+    }
+    revoked_norm = {_canonicalize_source_url(x) for x in (revoked_source_urls or set()) if x} | {
+        x.lower() for x in (revoked_source_urls or set()) if x
+    }
+    revoked_shas_norm = {str(s).strip().lower() for s in (revoked_sha256s or set()) if s}
+
+    warnings: List[str] = []
+    notes: List[str] = []
+    rejected_or_skipped = 0
+    candidate_titles: List[str] = []
+    seen_titles: Set[str] = set()
+
+    def add_title(raw_title: str) -> None:
+        canon = _canonicalize_commons_file_title(raw_title)
+        if not canon:
+            return
+        key = canon.lower()
+        if key in seen_titles:
+            return
+        if _is_disqualified_photo_title(canon, ignored_logo_files):
+            return
+        seen_titles.add(key)
+        candidate_titles.append(canon)
+
+    # 1. Wikidata P18 / MusicBrainz File: Hinweise
+    for fname in wikidata_image_files or ():
+        add_title(fname)
+
+    # 2. Commons-Kategorien (Wikidata P373 / MusicBrainz)
+    for cat in list(dict.fromkeys(c.strip() for c in (commons_categories or ()) if c and c.strip()))[:3]:
+        cat_title = cat if cat.lower().startswith("category:") else f"Category:{cat}"
+        cat_url = (
+            f"{COMMONS_API_URL}?action=query&list=categorymembers&cmtitle={urllib.parse.quote(cat_title)}"
+            "&cmtype=file&cmlimit=12&format=json"
+        )
+        try:
+            _, data = fetcher.fetch_json(cat_url)
+            members = ((data.get("query") or {}).get("categorymembers") or []) if isinstance(data, dict) else []
+            for m in members:
+                if isinstance(m, dict) and m.get("title"):
+                    add_title(str(m["title"]))
+        except (ResearchFetchError, UnsafeResearchUrlError) as exc:
+            warnings.append(f"Commons-Kategorie '{cat_title}' nicht abrufbar: {exc}")
+
+    # 3. Optionaler Wikimedia-Commons-Dateinamens-/Volltext-Fallback
+    if allow_commons_search and len(candidate_titles) < max_candidates:
+        search_q = urllib.parse.quote(f'"{band_name}" band OR concert OR live OR festival')
+        search_url = (
+            f"{COMMONS_API_URL}?action=query&list=search&srnamespace=6"
+            f"&srsearch={search_q}&srlimit=10&format=json"
+        )
+        try:
+            _, data = fetcher.fetch_json(search_url)
+            hits = ((data.get("query") or {}).get("search") or []) if isinstance(data, dict) else []
+            band_key = normalize_lookup_key(band_name)
+            for h in hits:
+                if not isinstance(h, dict) or not h.get("title"):
+                    continue
+                t_str = str(h["title"])
+                if band_key and band_key in normalize_lookup_key(t_str):
+                    add_title(t_str)
+        except (ResearchFetchError, UnsafeResearchUrlError) as exc:
+            warnings.append(f"Commons-Bildsuche für '{band_name}' nicht abrufbar: {exc}")
+
+    if not candidate_titles:
+        status = "NETWORK_ERROR" if warnings else "NO_SOURCE_FOUND"
+        if not warnings:
+            notes.append("Keine geeigneten Wikimedia-Commons-Fotodateien (ohne Logos/SVG) gefunden.")
+        return {
+            "status": status,
+            "candidates": [],
+            "rejectedOrSkippedCount": rejected_or_skipped,
+            "warnings": warnings,
+            "notes": notes,
+            "checkedAt": run_ts,
+        }
+
+    # 4. Metadaten (imageinfo + extmetadata) & Wikitext/Kategorien abrufen
+    accepted_candidates: List[Dict[str, Any]] = []
+    seen_source_urls: Set[str] = set()
+    rights_clearance_found = False
+
+    batch_titles = candidate_titles[:10]
+    info_url = (
+        f"{COMMONS_API_URL}?action=query&titles={urllib.parse.quote('|'.join(batch_titles))}"
+        "&prop=imageinfo|revisions|categories&iiprop=url|size|mime|extmetadata|sha1"
+        "&iiurlwidth=960&rvprop=content&rvslots=main&cllimit=50&format=json"
+    )
+    try:
+        _, info_data = fetcher.fetch_json(info_url)
+    except (ResearchFetchError, UnsafeResearchUrlError) as exc:
+        warnings.append(f"Commons-Metadatenabruf fehlgeschlagen: {exc}")
+        return {
+            "status": "NETWORK_ERROR",
+            "candidates": [],
+            "rejectedOrSkippedCount": rejected_or_skipped,
+            "warnings": warnings,
+            "notes": notes,
+            "checkedAt": run_ts,
+        }
+
+    pages = ((info_data.get("query") or {}).get("pages") or {}) if isinstance(info_data, dict) else {}
+    pages_by_title: Dict[str, Dict[str, Any]] = {}
+    for page in pages.values() if isinstance(pages, dict) else ():
+        if isinstance(page, dict) and page.get("title") and "missing" not in page:
+            pages_by_title[_canonicalize_commons_file_title(str(page["title"])).lower()] = page
+
+    for title in batch_titles:
+        page = pages_by_title.get(title.lower())
+        if not page:
+            continue
+        ii_list = page.get("imageinfo") or []
+        if not ii_list or not isinstance(ii_list[0], dict):
+            continue
+        ii = ii_list[0]
+        mime = str(ii.get("mime") or "").lower()
+        if mime not in ("image/jpeg", "image/png", "image/webp"):
+            rejected_or_skipped += 1
+            continue
+
+        width = int(ii.get("width") or 0)
+        height = int(ii.get("height") or 0)
+        if width < 600 or height < 400:
+            rejected_or_skipped += 1
+            continue
+        aspect = round(width / height, 2) if height > 0 else 0.0
+        if aspect < 0.5 or aspect > 2.8:
+            rejected_or_skipped += 1
+            continue
+
+        source_url = _canonicalize_source_url(
+            ii.get("descriptionurl")
+            or f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(title.replace(' ', '_'))}"
+        )
+        original_url = _strip_utm_query(ii.get("url"))
+        thumb_url = _strip_utm_query(ii.get("thumburl") or original_url)
+        if not is_safe_image_url(source_url) or not is_safe_image_url(thumb_url):
+            rejected_or_skipped += 1
+            continue
+
+        # Dauerhafte Sperre gegen abgelehnte oder widerrufene Bilder!
+        if (
+            source_url in rejected_norm
+            or title.lower() in rejected_norm
+            or source_url in revoked_norm
+            or title.lower() in revoked_norm
+        ):
+            rejected_or_skipped += 1
+            notes.append(f"Bereits abgelehnter/widerrufener Kandidat übersprungen: {title}")
+            continue
+
+        if source_url in seen_source_urls:
+            continue
+
+        ext = ii.get("extmetadata") or {}
+        raw_short = _strip_html_tags((ext.get("LicenseShortName") or {}).get("value"))
+        raw_lic_url = _strip_html_tags((ext.get("LicenseUrl") or {}).get("value"))
+        author = _strip_html_tags((ext.get("Artist") or {}).get("value"))
+        desc = _strip_html_tags((ext.get("ImageDescription") or {}).get("value"))
+        date_orig = _strip_html_tags((ext.get("DateTimeOriginal") or {}).get("value"))
+
+        if raw_short.strip().lower() == "attribution":
+            rights_clearance_found = True
+            rejected_or_skipped += 1
+            continue
+
+        spdx_tuple = parse_commons_license_to_spdx(raw_short, raw_lic_url)
+        if spdx_tuple is None or not author:
+            rejected_or_skipped += 1
+            continue
+        license_name, spdx_id, license_url = spdx_tuple
+
+        # Wikitext- & Kategorienprüfung
+        revs = page.get("revisions") or []
+        wikitext = ""
+        if revs and isinstance(revs[0], dict):
+            slots = revs[0].get("slots") or {}
+            main_slot = slots.get("main") if isinstance(slots, dict) else {}
+            wikitext = str((main_slot or {}).get("*") or revs[0].get("*") or "")
+        cats = [
+            str(c.get("title") or "")
+            for c in (page.get("categories") or [])
+            if isinstance(c, dict)
+        ]
+        wt_flags = audit_commons_wikitext(wikitext, cats)
+        if wt_flags:
+            if "GENERIC_ATTRIBUTION_ONLY" in wt_flags:
+                rights_clearance_found = True
+            rejected_or_skipped += 1
+            continue
+
+        # Strukturelle Vorprüfung über vorhandenes ImageResearchCandidate + evaluate_image_candidate_for_review
+        proposed_image_id = _build_proposed_image_id(band_id, date_orig, title)
+        attribution_text = _format_candidate_attribution(author, license_name)
+        thumb_w = min(width, 960)
+        thumb_h = max(1, int(round(height * (thumb_w / width)))) if width > 0 else min(height, 640)
+        preview_cand = ImageResearchCandidate(
+            band_id=band_id,
+            band_name=band_name,
+            image_id=proposed_image_id,
+            title=title,
+            caption=desc or f"{band_name} (Wikimedia Commons)",
+            author=author,
+            source_url=source_url,
+            image_url=thumb_url,
+            license_name=license_name,
+            spdx_id=spdx_id,
+            license_url=license_url,
+            attribution_text=attribution_text,
+            modification_notice="Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+            local_asset_path=f"band_images/{proposed_image_id}.jpg",
+            checksum_sha256="0" * 64,  # Platzhalter nur für Metadaten-Vorprüfung; echte Freigabe erfordert echte Datei-SHA-256!
+            mime_type=mime,
+            width=thumb_w,
+            height=thumb_h,
+            file_size_bytes=min(int(ii.get("size") or 100000), 2 * 1024 * 1024),
+            focal_bias_y=0.35 if aspect >= 1.2 else 0.25,
+            image_type="PHOTO",
+            is_auto_publishable=False,
+        )
+        ok_meta, meta_issues = evaluate_image_candidate_for_review(preview_cand)
+        if not ok_meta:
+            rejected_or_skipped += 1
+            warnings.append(f"Kandidat '{title}' erfüllt Vorprüfung nicht: {'; '.join(meta_issues)}")
+            continue
+
+        seen_source_urls.add(source_url)
+        accepted_candidates.append({
+            "proposedImageId": proposed_image_id,
+            "imageType": "PHOTO",
+            "title": title,
+            "sourceUrl": source_url,
+            "originalUrl": original_url,
+            "thumbUrl960": thumb_url,
+            "author": author,
+            "licenseName": license_name,
+            "spdxId": spdx_id,
+            "licenseUrl": license_url,
+            "attributionText": attribution_text,
+            "description": desc,
+            "dateOriginal": date_orig,
+            "originalWidth": width,
+            "originalHeight": height,
+            "aspectRatio": aspect,
+            "suggestedFocalBiasY": 0.35 if aspect >= 1.2 else 0.25,
+            "wikitextAuditPassed": True,
+            "wikitextFlags": [],
+            "isAutoPublishable": False,
+        })
+        if len(accepted_candidates) >= max_candidates:
+            break
+
+    if accepted_candidates:
+        status = "UNVERIFIED_CANDIDATE"
+        notes.append(
+            "Automatisch ermittelte CC-/CC0-Kandidaten erfordern zwingend eine manuelle Sicht- und Rechteprüfung "
+            "(keine automatische Freigabe)."
+        )
+    elif rights_clearance_found:
+        status = "PENDING_RIGHTS_CLEARANCE"
+        notes.append(
+            "Nur generische {{Attribution}}-Dateien ohne standardisierte CC-Lizenz gefunden – Rechteklärung ausstehend."
+        )
+    else:
+        status = "NO_SOURCE_FOUND"
+        notes.append("Keine zulässigen CC-/CC0-Fotokandidaten nach Metadaten- und Wikitextprüfung verblieben.")
+
+    # Unused revoked_shas_norm check hook kept for caller symmetry (checked again on download/approval)
+    _ = revoked_shas_norm
+
+    return {
+        "status": status,
+        "candidates": accepted_candidates,
+        "rejectedOrSkippedCount": rejected_or_skipped,
+        "warnings": warnings,
+        "notes": notes,
+        "checkedAt": run_ts,
+    }
+
+
+def _recompute_registry_summary(registry: Dict[str, Any]) -> None:
+    bands = registry.get("bands") or []
+    by_status = {st: 0 for st in BAND_IMAGE_REGISTRY_STATUSES}
+    by_year: Dict[str, Dict[str, int]] = {}
+    for b in bands:
+        st = str(b.get("status") or "NO_SOURCE_FOUND")
+        by_status[st] = by_status.get(st, 0) + 1
+        yr_key = str(b.get("festivalYear") or "unknown")
+        if yr_key not in by_year:
+            by_year[yr_key] = {"total": 0, **{s: 0 for s in BAND_IMAGE_REGISTRY_STATUSES}}
+        by_year[yr_key]["total"] += 1
+        by_year[yr_key][st] = by_year[yr_key].get(st, 0) + 1
+    registry["summary"] = {
+        "totalRegularBands": len(bands),
+        "byStatus": by_status,
+        "byYear": dict(sorted(by_year.items(), key=lambda kv: kv[0], reverse=True)),
+    }
+
+
+def load_band_image_registry(registry_path: Path) -> Dict[str, Any]:
+    path = Path(registry_path)
+    if path.is_file():
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(raw, dict) and isinstance(raw.get("bands"), list):
+            return raw
+    return {
+        "schemaVersion": 1,
+        "phase": "09E",
+        "generatedAtUtc": utc_now_iso(),
+        "supportedStatuses": list(BAND_IMAGE_REGISTRY_STATUSES),
+        "summary": {
+            "totalRegularBands": 0,
+            "byStatus": {st: 0 for st in BAND_IMAGE_REGISTRY_STATUSES},
+            "byYear": {},
+        },
+        "bands": [],
+    }
+
+
+def save_band_image_registry(
+    registry_path: Path,
+    registry: Dict[str, Any],
+    now_iso: Optional[str] = None,
+) -> None:
+    path = Path(registry_path)
+    registry["generatedAtUtc"] = utc_now_iso(now_iso)
+    _recompute_registry_summary(registry)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".band_image_registry_", suffix=".tmp", dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(canonical_json_bytes(registry))
+        os.replace(tmp_path, path)
+    finally:
+        if tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
+@dataclass
+class ImageResearchBatchResult:
+    proposals_path: Path
+    report_path: Path
+    checked_band_ids: List[str] = field(default_factory=list)
+    new_candidate_band_ids: List[str] = field(default_factory=list)
+    changed_candidate_band_ids: List[str] = field(default_factory=list)
+    unchanged_band_ids: List[str] = field(default_factory=list)
+    skipped_verified_band_ids: List[str] = field(default_factory=list)
+    skipped_revoked_band_ids: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    cache_hits: int = 0
+    cache_misses: int = 0
+
+
+def render_image_research_report_markdown(
+    report_payload: Dict[str, Any],
+) -> str:
+    """Erzeugt einen nachvollziehbaren deutschen Markdown-Bericht über neue und geänderte Bildkandidaten."""
+    lines: List[str] = [
+        "# Automatische Bandbild-Recherche – Prüfbericht (Phase 09E)",
+        "",
+        f"- **Laufzeitpunkt (UTC):** `{report_payload.get('generatedAtUtc')}`",
+        f"- **Geprüfte Bands:** {len(report_payload.get('checkedBandIds') or [])}",
+        f"- **Neue Kandidaten:** {len(report_payload.get('newCandidateBandIds') or [])}",
+        f"- **Geänderte Kandidaten:** {len(report_payload.get('changedCandidateBandIds') or [])}",
+        f"- **Unverändert:** {len(report_payload.get('unchangedBandIds') or [])}",
+        f"- **Freigegebene Bestandsbilder geschützt (`VERIFIED`):** {len(report_payload.get('skippedVerifiedBandIds') or [])}",
+        f"- **Widerrufene Bestandsbilder geschützt (`REVOKED`):** {len(report_payload.get('skippedRevokedBandIds') or [])}",
+        f"- **Hinweis:** Alle automatisch ermittelten Kandidaten tragen `isAutoPublishable = false` und werden niemals automatisch freigegeben.",
+        "",
+    ]
+
+    entries = report_payload.get("entries") or []
+    if not entries:
+        lines.append("Keine offenen Bands für diesen Bildrecherche-Lauf ausgewählt.")
+        return "\n".join(lines) + "\n"
+
+    lines.extend([
+        "| Band | Band-ID | Änderung | Bildstatus | Kandidaten | Quelle / Lizenz |",
+        "|---|---|---|---|---|---|",
+    ])
+    for item in entries:
+        cands = item.get("candidates") or []
+        if cands:
+            first = cands[0]
+            src_txt = f"{first.get('title')} ({first.get('spdxId')}, {first.get('author')})"
+        else:
+            src_txt = "*(keine)*"
+        lines.append(
+            f"| {item.get('bandName')} | `{item.get('bandId')}` | `{item.get('changeType')}` "
+            f"| `{item.get('status')}` | {len(cands)} | {src_txt} |"
+        )
+    lines.append("")
+
+    if report_payload.get("warnings"):
+        lines.append("## Warnungen")
+        for w in report_payload["warnings"]:
+            lines.append(f"- {w}")
+        lines.append("")
+
+    return "\n".join(lines) + "\n"
+
+
+def run_image_research_for_backlog(
+    registry_path: Path,
+    output_dir: Path,
+    target_band_ids: Optional[Set[str]] = None,
+    explicit_bands: Optional[Sequence[Tuple[str, Optional[str], Optional[str]]]] = None,
+    include_open_backlog: bool = False,
+    fetcher: Optional[ResearchFetcher] = None,
+    update_registry: bool = False,
+    limit: Optional[int] = None,
+    now_iso: Optional[str] = None,
+) -> ImageResearchBatchResult:
+    """
+    Recherchiert Bildkandidaten gezielt für einzelne bestehende Bands ohne Foto oder für den
+    gesamten offenen Bestand im dauerhaften Bildregister (`docs/band_research/band_image_registry.json`).
+
+    Garantien:
+    - Überschreibt niemals `VERIFIED`-Bestandsbilder.
+    - Stellt niemals `REVOKED`-Bilder automatisch wieder her.
+    - Schlägt niemals `REJECTED`-Kandidaten erneut vor.
+    - Erzeugt bei wiederholten Durchläufen keine doppelten Einträge (Idempotenz über kanonische `sourceUrl`).
+    """
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    proposals_path = output_dir / "image_research_proposals.json"
+    report_path = output_dir / "image_research_report.md"
+    cache_path = output_dir / "image_research_cache.json"
+
+    run_ts = utc_now_iso(now_iso)
+    registry = load_band_image_registry(Path(registry_path))
+    by_id: Dict[str, Dict[str, Any]] = {
+        str(b.get("bandId")): b for b in (registry.get("bands") or []) if isinstance(b, dict) and b.get("bandId")
+    }
+
+    cache = ResearchCache(cache_path=cache_path)
+    active_fetcher: ResearchFetcher = fetcher or SafeResearchHttpFetcher(
+        cache=cache,
+        now_iso_fn=lambda: run_ts,
+    )
+
+    # Zielauswahl: explizite Bands, einzelne Band-IDs oder kompletter offener Bestand
+    work_items: List[Tuple[str, str, Optional[str], Optional[Dict[str, Any]]]] = []
+    seen_work: Set[str] = set()
+    skipped_verified: List[str] = []
+    skipped_revoked: List[str] = []
+
+    def enqueue_from_registry(bid: str, entry: Dict[str, Any]) -> None:
+        if bid in seen_work or (entry.get("festivalYear") or 2026) < 2026:
+            return
+        st = str(entry.get("status") or "")
+        if st == "VERIFIED" or (entry.get("approvedImages") or []):
+            skipped_verified.append(bid)
+            return
+        if st == "REVOKED" and not target_band_ids:
+            skipped_revoked.append(bid)
+            return
+        seen_work.add(bid)
+        work_items.append((bid, str(entry.get("bandName") or bid), entry.get("wikidataId"), entry))
+
+    if target_band_ids:
+        for bid in sorted(target_band_ids):
+            entry = by_id.get(bid)
+            if entry is None:
+                raise ResearchError(f"Band-ID '{bid}' wurde im Bildregister '{registry_path}' nicht gefunden.")
+            enqueue_from_registry(bid, entry)
+
+    for bname, opt_bid, opt_qid in explicit_bands or []:
+        clean = normalize_band_display_name(bname)
+        bid = (opt_bid or "").strip() or generate_band_id(clean)
+        if bid in seen_work:
+            continue
+        entry = by_id.get(bid)
+        if entry is not None:
+            enqueue_from_registry(bid, entry)
+        else:
+            seen_work.add(bid)
+            work_items.append((bid, clean, opt_qid, None))
+
+    if include_open_backlog:
+        for entry in registry.get("bands") or []:
+            bid = str(entry.get("bandId") or "")
+            if not bid:
+                continue
+            enqueue_from_registry(bid, entry)
+
+    if limit is not None and limit > 0:
+        work_items = work_items[:limit]
+
+    checked_ids: List[str] = []
+    new_cand_ids: List[str] = []
+    changed_cand_ids: List[str] = []
+    unchanged_ids: List[str] = []
+    all_warnings: List[str] = []
+    report_entries: List[Dict[str, Any]] = []
+
+    for bid, bname, qid, reg_entry in work_items:
+        checked_ids.append(bid)
+        rej_urls, rev_urls, rev_shas = _extract_blocked_media_sets(reg_entry or {})
+
+        # Wikidata P18/P373 auflösen, falls QID vorhanden
+        wd_p18: List[str] = []
+        wd_p373: List[str] = []
+        wd_p154: List[str] = []
+        if qid:
+            wd_url = f"https://www.wikidata.org/wiki/Special:EntityData/{qid}.json"
+            try:
+                wd_resp, wd_data = active_fetcher.fetch_json(wd_url)
+                ent = ((wd_data.get("entities") or {}).get(qid)) if isinstance(wd_data, dict) else None
+                if isinstance(ent, dict):
+                    parsed_wd = _parse_wikidata_entity(qid, ent, wd_resp.fetched_at)
+                    wd_p18 = list(parsed_wd.get("imageFiles") or [])
+                    wd_p373 = list(parsed_wd.get("commonsCategories") or [])
+                    wd_p154 = list(parsed_wd.get("ignoredLogoFiles") or [])
+            except (ResearchFetchError, UnsafeResearchUrlError) as exc:
+                all_warnings.append(f"{bid}: Wikidata {qid} nicht abrufbar: {exc}")
+
+        res = research_image_candidates_for_band(
+            band_id=bid,
+            band_name=bname,
+            fetcher=active_fetcher,
+            wikidata_image_files=wd_p18,
+            commons_categories=wd_p373,
+            ignored_logo_files=wd_p154,
+            allow_commons_search=True,
+            rejected_source_urls=rej_urls,
+            revoked_source_urls=rev_urls,
+            revoked_sha256s=rev_shas,
+            now_iso=run_ts,
+        )
+        all_warnings.extend(f"{bid}: {w}" for w in (res.get("warnings") or []))
+
+        # Idempotentes Zusammenführen ohne doppelte Kandidaten
+        existing_cands = list((reg_entry or {}).get("candidates") or [])
+        existing_by_url = {
+            _canonicalize_source_url(c.get("sourceUrl")): c
+            for c in existing_cands
+            if isinstance(c, dict) and c.get("sourceUrl")
+        }
+        merged_cands: List[Dict[str, Any]] = list(existing_cands)
+        added_any = False
+        changed_any = False
+
+        for cand in res.get("candidates") or []:
+            c_url = _canonicalize_source_url(cand.get("sourceUrl"))
+            if not c_url:
+                continue
+            if c_url not in existing_by_url:
+                merged_cands.append(cand)
+                existing_by_url[c_url] = cand
+                added_any = True
+            else:
+                prev = existing_by_url[c_url]
+                if (
+                    prev.get("licenseName") != cand.get("licenseName")
+                    or prev.get("spdxId") != cand.get("spdxId")
+                    or prev.get("author") != cand.get("author")
+                ):
+                    prev.update({
+                        "licenseName": cand["licenseName"],
+                        "spdxId": cand["spdxId"],
+                        "licenseUrl": cand["licenseUrl"],
+                        "author": cand["author"],
+                        "attributionText": cand["attributionText"],
+                    })
+                    changed_any = True
+
+        if added_any:
+            change_type = "NEW_CANDIDATE"
+            new_cand_ids.append(bid)
+        elif changed_any:
+            change_type = "UPDATED_CANDIDATE"
+            changed_cand_ids.append(bid)
+        else:
+            change_type = "UNCHANGED"
+            unchanged_ids.append(bid)
+
+        eff_status = str((reg_entry or {}).get("status") or res["status"])
+        if merged_cands and eff_status in ("NO_SOURCE_FOUND", "PENDING_RIGHTS_CLEARANCE", "REJECTED"):
+            eff_status = "UNVERIFIED_CANDIDATE"
+        elif not merged_cands and reg_entry is None:
+            eff_status = res["status"]
+
+        if update_registry and reg_entry is not None:
+            reg_entry["candidates"] = merged_cands
+            if reg_entry.get("status") != "REVOKED":
+                reg_entry["status"] = eff_status
+            reg_entry["lastCheckedAtUtc"] = run_ts
+
+        report_entries.append({
+            "bandId": bid,
+            "bandName": bname,
+            "wikidataId": qid,
+            "changeType": change_type,
+            "status": eff_status,
+            "candidates": merged_cands,
+            "notes": res.get("notes") or [],
+            "warnings": res.get("warnings") or [],
+            "checkedAtUtc": run_ts,
+        })
+
+    if fetcher is None:
+        cache.save()
+
+    if update_registry:
+        save_band_image_registry(Path(registry_path), registry, now_iso=run_ts)
+
+    proposal_payload = {
+        "schemaVersion": 1,
+        "phase": "09E",
+        "generatedAtUtc": run_ts,
+        "registryPath": str(registry_path),
+        "checkedBandIds": checked_ids,
+        "newCandidateBandIds": new_cand_ids,
+        "changedCandidateBandIds": changed_cand_ids,
+        "unchangedBandIds": unchanged_ids,
+        "skippedVerifiedBandIds": skipped_verified,
+        "skippedRevokedBandIds": skipped_revoked,
+        "warnings": all_warnings,
+        "entries": report_entries,
+    }
+    proposals_path.write_bytes(canonical_json_bytes(proposal_payload))
+    report_path.write_bytes(render_image_research_report_markdown(proposal_payload).encode("utf-8"))
+
+    return ImageResearchBatchResult(
+        proposals_path=proposals_path,
+        report_path=report_path,
+        checked_band_ids=checked_ids,
+        new_candidate_band_ids=new_cand_ids,
+        changed_candidate_band_ids=changed_cand_ids,
+        unchanged_band_ids=unchanged_ids,
+        skipped_verified_band_ids=skipped_verified,
+        skipped_revoked_band_ids=skipped_revoked,
+        warnings=all_warnings,
+        cache_hits=cache.hits,
+        cache_misses=cache.misses,
+    )
+
+
+def approve_image_candidate_in_registry(
+    registry_path: Path,
+    band_id: str,
+    candidate_source_url: str,
+    image_bytes: bytes,
+    local_asset_path: str,
+    width: int,
+    height: int,
+    mime_type: str,
+    reviewer: str,
+    caption: Optional[str] = None,
+    focal_bias_y: Optional[float] = None,
+    verified_at: Optional[str] = None,
+    scope: str = "bundled_main_and_archive",
+    allow_future_override: bool = False,
+) -> Dict[str, Any]:
+    """
+    Führt nach echter manueller Sicht- und Rechteprüfung die kontrollierte Freigabe eines
+    Bildkandidaten im dauerhaften Bildregister über `ImageResearchCandidate`,
+    `evaluate_image_candidate_for_review` und `build_verified_media_entry` durch.
+    """
+    if not reviewer or not reviewer.strip():
+        raise ProposalApprovalError("Bildfreigabe erfordert einen gültigen Prüfernamen (--reviewer).")
+    if not is_valid_image_magic_bytes(image_bytes, mime_type):
+        raise ProposalApprovalError("Bilddatei besitzt keinen gültigen Magic-Byte-Header für das angegebene Format.")
+
+    registry = load_band_image_registry(Path(registry_path))
+    entry = next((b for b in (registry.get("bands") or []) if b.get("bandId") == band_id), None)
+    if entry is None:
+        raise ResearchError(f"Band '{band_id}' nicht im Bildregister vorhanden.")
+
+    canon_target = _canonicalize_source_url(candidate_source_url)
+    rej_urls, rev_urls, rev_shas = _extract_blocked_media_sets(entry)
+    img_sha = compute_sha256(image_bytes)
+    if canon_target in rev_urls or img_sha in rev_shas:
+        raise ProposalApprovalError(
+            f"Abgelehntes oder widerrufenes Bild darf nicht erneut freigegeben werden ('{canon_target}' / {img_sha[:12]})."
+        )
+    if canon_target in rej_urls:
+        raise ProposalApprovalError(
+            f"Abgelehnter Bildkandidat darf nicht ohne neue Rechtsgrundlage freigegeben werden ('{canon_target}')."
+        )
+
+    cand = next(
+        (c for c in (entry.get("candidates") or []) if _canonicalize_source_url(c.get("sourceUrl")) == canon_target),
+        None,
+    )
+    if cand is None:
+        raise ResearchError(f"Kandidat '{candidate_source_url}' für '{band_id}' nicht im Bildregister gefunden.")
+
+    candidate_obj = ImageResearchCandidate(
+        band_id=band_id,
+        band_name=str(entry.get("bandName") or band_id),
+        image_id=str(cand.get("proposedImageId") or _build_proposed_image_id(band_id, cand.get("dateOriginal"), str(cand.get("title") or ""))),
+        title=str(cand.get("title") or ""),
+        caption=(caption or cand.get("description") or f"{entry.get('bandName')} live").strip(),
+        author=str(cand.get("author") or ""),
+        source_url=canon_target,
+        image_url=str(cand.get("thumbUrl960") or cand.get("originalUrl") or ""),
+        license_name=str(cand.get("licenseName") or ""),
+        spdx_id=str(cand.get("spdxId") or ""),
+        license_url=str(cand.get("licenseUrl") or ""),
+        attribution_text=str(cand.get("attributionText") or ""),
+        modification_notice="Skalierte Vorschaudatei (max. 960 px) über Wikimedia Commons ohne inhaltliche Veränderung.",
+        local_asset_path=local_asset_path,
+        checksum_sha256=img_sha,
+        mime_type=mime_type,
+        width=width,
+        height=height,
+        file_size_bytes=len(image_bytes),
+        focal_bias_y=focal_bias_y if focal_bias_y is not None else cand.get("suggestedFocalBiasY", 0.3),
+        image_type="PHOTO",
+        is_auto_publishable=False,
+    )
+    verified_entry = build_verified_media_entry(
+        candidate=candidate_obj,
+        verified_at=verified_at,
+        allow_future_override=allow_future_override,
+    )
+    verified_entry["scope"] = scope
+    verified_entry["reviewedBy"] = reviewer.strip()
+
+    entry["approvedImages"] = [verified_entry]
+    entry["candidates"] = [
+        c for c in (entry.get("candidates") or []) if _canonicalize_source_url(c.get("sourceUrl")) != canon_target
+    ]
+    entry["status"] = "VERIFIED"
+    entry["openChecks"] = []
+    entry["missingReason"] = None
+    entry["lastCheckedAtUtc"] = verified_entry["mediaVerification"]["verifiedAt"]
+
+    save_band_image_registry(Path(registry_path), registry, now_iso=verified_entry["mediaVerification"]["verifiedAt"])
+    return verified_entry
+
+
+def reject_image_candidate_in_registry(
+    registry_path: Path,
+    band_id: str,
+    candidate_source_url: str,
+    reviewer: str,
+    reason: str,
+    now_iso: Optional[str] = None,
+    preview_sha256: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Lehnt einen Bildkandidaten dauerhaft im Bildregister ab, sodass spätere Läufe ihn nie erneut vorschlagen."""
+    if not reviewer or not reviewer.strip():
+        raise ProposalApprovalError("Ablehnung erfordert einen gültigen Prüfernamen (--reviewer).")
+    if not reason or not reason.strip():
+        raise ProposalApprovalError("Ablehnung erfordert eine Begründung (--reason).")
+
+    ts = utc_now_iso(now_iso)
+    registry = load_band_image_registry(Path(registry_path))
+    entry = next((b for b in (registry.get("bands") or []) if b.get("bandId") == band_id), None)
+    if entry is None:
+        raise ResearchError(f"Band '{band_id}' nicht im Bildregister vorhanden.")
+
+    canon_target = _canonicalize_source_url(candidate_source_url)
+    remaining: List[Dict[str, Any]] = []
+    removed_cand: Optional[Dict[str, Any]] = None
+    for c in entry.get("candidates") or []:
+        if _canonicalize_source_url(c.get("sourceUrl")) == canon_target:
+            removed_cand = c
+        else:
+            remaining.append(c)
+
+    rejected_record = {
+        "title": (removed_cand or {}).get("title") or canon_target,
+        "sourceUrl": canon_target,
+        "author": (removed_cand or {}).get("author"),
+        "rawLicenseShort": (removed_cand or {}).get("licenseName"),
+        "reason": reason.strip(),
+        "rejectedBy": reviewer.strip(),
+        "rejectedAtUtc": ts,
+    }
+    if preview_sha256:
+        rejected_record["previewSha256"] = preview_sha256
+    existing_rej = list(entry.get("rejectedCandidates") or [])
+    if not any(_canonicalize_source_url(r.get("sourceUrl")) == canon_target for r in existing_rej):
+        existing_rej.append(rejected_record)
+    entry["rejectedCandidates"] = existing_rej
+    entry["candidates"] = remaining
+    if not (entry.get("approvedImages") or []):
+        entry["status"] = "UNVERIFIED_CANDIDATE" if remaining else "REJECTED"
+        if not remaining:
+            entry["missingReason"] = f"Kandidat abgelehnt ({reason.strip()})."
+    entry["lastCheckedAtUtc"] = ts
+
+    save_band_image_registry(Path(registry_path), registry, now_iso=ts)
+    return rejected_record
+
+
+def revoke_verified_image_in_registry(
+    registry_path: Path,
+    band_id: str,
+    image_id: str,
+    revocation_reason: str,
+    revoked_at: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Widerruft ein zuvor freigegebenes Bild verbindlich via `build_revoked_media_entry` und sperrt jede Wiederherstellung."""
+    ts = utc_now_iso(revoked_at)
+    registry = load_band_image_registry(Path(registry_path))
+    entry = next((b for b in (registry.get("bands") or []) if b.get("bandId") == band_id), None)
+    if entry is None:
+        raise ResearchError(f"Band '{band_id}' nicht im Bildregister vorhanden.")
+
+    approved = list(entry.get("approvedImages") or [])
+    target_img = next((img for img in approved if img.get("imageId") == image_id), None)
+    if target_img is None:
+        raise ResearchError(f"Freigegebenes Bild '{image_id}' für '{band_id}' nicht im Bildregister gefunden.")
+
+    revoked_entry = build_revoked_media_entry(
+        existing_image=target_img,
+        band_id=band_id,
+        revocation_reason=revocation_reason,
+        revoked_at=ts,
+    )
+    remaining_approved = [img for img in approved if img.get("imageId") != image_id]
+    entry["approvedImages"] = remaining_approved
+    rev_list = list(entry.get("revokedImages") or [])
+    rev_list.append(revoked_entry)
+    entry["revokedImages"] = rev_list
+
+    if not remaining_approved:
+        entry["status"] = "REVOKED"
+        entry["missingReason"] = f"Freigegebenes Bild widerrufen: {revocation_reason.strip()}"
+        entry["openChecks"] = ["Widerrufenes Bild dauerhaft gesperrt; nur neuer rechtlich geklärter Kandidat zulässig."]
+    entry["lastCheckedAtUtc"] = ts
+
+    save_band_image_registry(Path(registry_path), registry, now_iso=ts)
+    return revoked_entry

@@ -102,7 +102,7 @@ class Phase09BBandResearchAndSpotifyTest {
         assertEquals(listOf(2027, 2026, 2025), archivePkg.manifest.years.map { it.year })
         assertEquals(167, archivePkg.bands.size)
         assertEquals(
-            "a6b7c256dbdd291e8c804cda8c51990451629bea26ef9991603134c573eeea31",
+            "d43c5f5d1d5a88acf43ebde86d340bbf5edf7bb98f00e3d806de1a6da290d64b",
             archiveChecksums.getValue("bands.json"),
         )
 
@@ -123,6 +123,8 @@ class Phase09BBandResearchAndSpotifyTest {
         // Vollständigkeits- & Qualitätsprüfung für alle 167 Bandprofile
         var verifiedSpotifyInAssets = 0
         var fallbackSpotifyInAssets = 0
+        val expectedPhotos = com.rhz2026bandplaner.generator.FestivalDataPackageGenerator
+            .loadVerifiedBandImagesFromRegistry(setOf("bundled_main_and_archive", "bundled_archive_only"))
         for (band in archivePkg.bands) {
             val bid = band.bandId
             assertFalse("Land fehlt für $bid", band.country.isNullOrBlank())
@@ -154,18 +156,8 @@ class Phase09BBandResearchAndSpotifyTest {
                 assertTrue("Unsichere Quell-URL für $bid: ${src.url}", src.url?.startsWith("https://") == true)
                 assertFalse("fetchedAt fehlt für $bid", src.fetchedAt.isNullOrBlank())
             }
-            // Ab Phase 09D: Nur die 11 geprüften Pilotbands haben verifizierte Fotos, alle anderen bleiben leer; keine Logos
-            val expectedPilotImageBands = setOf(
-                "band_heavysaurus", "band_feuerschwanz", "band_kreator", "band_doro",
-                "band_arch_enemy", "band_accept", "band_gutalax", "band_coppelius",
-                "band_apocalyptica", "band_aephanemer", "band_powerwolf",
-            )
-            if (bid in expectedPilotImageBands) {
-                assertEquals("Geprüfte Pilotband $bid muss genau 1 freigegebenes Foto besitzen", 1, band.images.size)
-                assertTrue("Pilotbild für $bid muss nach Paketprüfung freigegeben sein", band.images.first().isApproved)
-            } else {
-                assertTrue("Nicht-Pilotband $bid muss weiterhin bildfrei sein", band.images.isEmpty())
-            }
+            assertEquals(expectedPhotos[bid].orEmpty().map { it.getString("imageId") }, band.images.map { it.imageId })
+            assertTrue(band.images.all { it.isApproved })
             assertNull("logoUrl muss weiterhin null sein für $bid", band.logoUrl)
 
             if (bid in expectedFallbackBandIds) {

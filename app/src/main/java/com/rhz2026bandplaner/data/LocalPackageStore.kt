@@ -86,6 +86,7 @@ class LocalPackageStore(
 
     private val stagingRootDir: File get() = File(rootDir, "staging")
     private val packagesRootDir: File get() = File(rootDir, "packages")
+    private val mediaBlobsDir: File get() = File(rootDir, "media_blobs")
     private val activeStateFile: File get() = File(rootDir, "active_state.json")
     private val securityFloorFile: File get() = File(rootDir, "security_floor.json")
 
@@ -94,6 +95,7 @@ class LocalPackageStore(
         private const val INDEX_FILE = "package_index.json"
         private const val SIG_FILE = "package_index.json.sig"
         private const val BACKUP_PREFS_NAME = "rockharz_online_update_prefs"
+        private val HEX64_REGEX = Regex("^[a-fA-F0-9]{64}$")
         const val KEY_SECURITY_FLOOR_BACKUP_JSON = "package_security_floor_backup_json"
 
         fun buildAlarmSyncTargetKey(sequence: Int, indexSha256: String, isFallback: Boolean = false): String {
@@ -138,22 +140,89 @@ class LocalPackageStore(
 
     /**
      * Löst sicher eine binäre Medien-Datei (`band_images/...`) aus dem aktuell aktiven
-     * signierten Online-Paket auf (kein Path-Traversal, keine Symlinks).
+     * signierten Online-Paket auf (zuerst direkt im Paketordner für Abwärtskompatibilität,
+     * danach über den inhaltsadressierten `media_blobs/<sha256>.blob`-Speicher; kein Path-Traversal, keine Symlinks).
      */
     fun resolveActivePackageMediaFile(relativePath: String): File? = synchronized(storeLock) {
         if (!MediaValidator.isAllowedBinaryMediaPath(relativePath)) return@synchronized null
         val state = readActiveStateLocked() ?: return@synchronized null
         val activeDir = File(packagesRootDir, state.activeDirName)
         if (!activeDir.isDirectory || Files.isSymbolicLink(activeDir.toPath())) return@synchronized null
-        val target = File(activeDir, relativePath)
-        if (!target.isFile || Files.isSymbolicLink(target.toPath())) return@synchronized null
-        return@synchronized try {
-            val baseCanonical = activeDir.canonicalFile.toPath()
-            val targetCanonical = target.canonicalFile.toPath()
-            if (targetCanonical.startsWith(baseCanonical)) target else null
-        } catch (_: Exception) {
-            null
+
+        // 1. Direkte Paketdatei (Abwärtskompatibilität mit älteren lokalen Paketen #1–#10)
+        val inlineTarget = File(activeDir, relativePath)
+        if (inlineTarget.isFile && !Files.isSymbolicLink(inlineTarget.toPath())) {
+            val safeInline = try {
+                val baseCanonical = activeDir.canonicalFile.toPath()
+                val targetCanonical = inlineTarget.canonicalFile.toPath()
+                if (targetCanonical.startsWith(baseCanonical)) inlineTarget else null
+            } catch (_: Exception) {
+                null
+            }
+            if (safeInline != null) return@synchronized safeInline
         }
+
+        // 2. Inhaltsadressierter, deduplizierter Blob über signierten package_index.json
+        val index = parseIndexInDirLocked(activeDir) ?: return@synchronized null
+        val binding = index.files.firstOrNull { it.path == relativePath } ?: return@synchronized null
+        return@synchronized resolveSafeMediaBlobFileLocked(binding.sha256)
+    }
+
+    /**
+     * Liest bereits lokal vorhandene, verifizierte Binärdaten für eine Bilddatei anhand
+     * ihres erwarteten SHA-256-Hashes (ohne erneuten Netzwerkabruf bei Paketupdates).
+     */
+    fun readVerifiedMediaBlobBySha256(
+        expectedSha256: String,
+        expectedSizeBytes: Long,
+        relativePath: String,
+    ): ByteArray? = synchronized(storeLock) {
+        val cleanSha = expectedSha256.trim().lowercase()
+        if (!HEX64_REGEX.matches(cleanSha)) return@synchronized null
+        if (!MediaValidator.isAllowedBinaryMediaPath(relativePath)) return@synchronized null
+        if (expectedSizeBytes <= 0L || expectedSizeBytes > ImageCacheManager.MAX_SINGLE_FILE_BYTES) return@synchronized null
+
+        // 1. Direktzugriff über inhaltsadressierten media_blobs-Pool
+        val blobFile = resolveSafeMediaBlobFileLocked(cleanSha)
+        if (blobFile != null) {
+            val bytes = readAndVerifyMediaFileBytes(blobFile, cleanSha, expectedSizeBytes, relativePath)
+            if (bytes != null) return@synchronized bytes
+        }
+
+        // 2. Abwärtskompatibler Fallback: Inline-Datei in aktivem/vorherigem Paketordner
+        val state = readActiveStateLocked() ?: return@synchronized null
+        for (dirName in listOfNotNull(state.activeDirName, state.previousDirName)) {
+            val pkgDir = File(packagesRootDir, dirName)
+            if (!pkgDir.isDirectory || Files.isSymbolicLink(pkgDir.toPath())) continue
+            val index = parseIndexInDirLocked(pkgDir) ?: continue
+            val matchingBinding = index.files.firstOrNull {
+                MediaValidator.isAllowedBinaryMediaPath(it.path) &&
+                    it.sha256.equals(cleanSha, ignoreCase = true) &&
+                    it.sizeBytes == expectedSizeBytes
+            } ?: continue
+            val inlineFile = File(pkgDir, matchingBinding.path)
+            if (!inlineFile.isFile || Files.isSymbolicLink(inlineFile.toPath())) continue
+            val inDir = try {
+                inlineFile.canonicalFile.toPath().startsWith(pkgDir.canonicalFile.toPath())
+            } catch (_: Exception) {
+                false
+            }
+            if (!inDir) continue
+            val bytes = readAndVerifyMediaFileBytes(inlineFile, cleanSha, expectedSizeBytes, relativePath)
+            if (bytes != null) return@synchronized bytes
+        }
+
+        null
+    }
+
+    fun mediaBlobCount(): Int = synchronized(storeLock) {
+        if (!mediaBlobsDir.isDirectory) return@synchronized 0
+        mediaBlobsDir.listFiles()?.count { it.isFile && it.name.endsWith(".blob") } ?: 0
+    }
+
+    fun totalMediaBlobBytes(): Long = synchronized(storeLock) {
+        if (!mediaBlobsDir.isDirectory) return@synchronized 0L
+        mediaBlobsDir.listFiles()?.filter { it.isFile && it.name.endsWith(".blob") }?.sumOf { it.length() } ?: 0L
     }
 
     /**
@@ -630,19 +699,27 @@ class LocalPackageStore(
         try {
             stageDir.mkdirs()
 
-            // 1. Alle Dateien sicher mit fsync in den isolierten Staging-Bereich schreiben
+            // 1. Kerndateien sicher mit fsync in den isolierten Staging-Bereich schreiben;
+            //    binäre Bandbilder inhaltsadressiert & dedupliziert in `media_blobs/<sha256>.blob` ablegen.
             writeBytesWithSync(File(stageDir, INDEX_FILE), verified.indexBytes)
             writeBytesWithSync(File(stageDir, SIG_FILE), verified.signatureText.toByteArray(Charsets.UTF_8))
+            val boundByPath = verified.index.files.associateBy { it.path }
             for ((relPath, bytes) in verified.fileBytesMap) {
                 if (!SignedPackageIndexParser.isSafePackageRelativePath(relPath)) {
                     throw IllegalArgumentException("Unzulässiger Dateipfad im Staging: '$relPath'")
                 }
-                val outFile = File(stageDir, relPath)
-                if (!outFile.canonicalPath.startsWith(stageDir.canonicalPath)) {
-                    throw SecurityException("Path-Traversal im Staging blockiert: '$relPath'")
+                if (MediaValidator.isAllowedBinaryMediaPath(relPath)) {
+                    val expectedBinding = boundByPath[relPath]
+                        ?: throw IllegalArgumentException("Ungebundene Bilddatei im Staging: '$relPath'")
+                    writeMediaBlobAtomicLocked(expectedBinding.sha256, bytes, relPath)
+                } else {
+                    val outFile = File(stageDir, relPath)
+                    if (!outFile.canonicalPath.startsWith(stageDir.canonicalPath)) {
+                        throw SecurityException("Path-Traversal im Staging blockiert: '$relPath'")
+                    }
+                    outFile.parentFile?.mkdirs()
+                    writeBytesWithSync(outFile, bytes)
                 }
-                outFile.parentFile?.mkdirs()
-                writeBytesWithSync(outFile, bytes)
             }
 
             // 2. Vollständige erneute Prüfung direkt aus dem Staging-Verzeichnis inkl. Sicherheitsgrenze
@@ -827,9 +904,20 @@ class LocalPackageStore(
             return null
         }
 
+        val (parsedIndex, parseErrors) = try {
+            val (decodedIdx, utf8Err) = OnlinePackageVerifier.decodeStrictUtf8(indexBytes, INDEX_FILE)
+            if (utf8Err != null || decodedIdx == null) return null
+            SignedPackageIndexParser.parseStrict(decodedIdx)
+        } catch (_: Exception) {
+            return null
+        }
+        if (parseErrors.isNotEmpty() || parsedIndex == null) return null
+
         val baseCanonical = packageDir.canonicalFile.toPath()
         val fileBytesMap = mutableMapOf<String, ByteArray>()
         var totalSize = 0L
+        var coreFileCount = 0
+        var mediaFileCount = 0
 
         try {
             val allFiles = packageDir.walkTopDown().onEnter { dir ->
@@ -847,11 +935,35 @@ class LocalPackageStore(
 
                 val len = file.length()
                 if (len <= 0L || len > FestivalDataPackageValidator.MAX_FILE_SIZE_BYTES) return null
+                if (MediaValidator.isAllowedBinaryMediaPath(rel)) {
+                    mediaFileCount++
+                    if (mediaFileCount > FestivalDataPackageValidator.MAX_MEDIA_FILES_PER_PACKAGE) return null
+                    if (len > ImageCacheManager.MAX_SINGLE_FILE_BYTES) return null
+                } else {
+                    coreFileCount++
+                    if (coreFileCount > FestivalDataPackageValidator.MAX_CORE_PACKAGE_FILE_COUNT) return null
+                }
                 totalSize += len
                 if (totalSize > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) return null
                 if (fileBytesMap.size + 1 > FestivalDataPackageValidator.MAX_PACKAGE_FILE_COUNT) return null
 
                 fileBytesMap[rel] = file.readBytes()
+            }
+
+            // Deduplizierte Medien-Blobs für alle noch nicht inline geladenen `band_images/`-Bindings nachladen
+            for (binding in parsedIndex.files) {
+                if (!MediaValidator.isAllowedBinaryMediaPath(binding.path)) continue
+                if (fileBytesMap.containsKey(binding.path)) continue
+                val blobFile = resolveSafeMediaBlobFileLocked(binding.sha256) ?: return null
+                val len = blobFile.length()
+                if (len <= 0L || len != binding.sizeBytes || len > ImageCacheManager.MAX_SINGLE_FILE_BYTES) return null
+                mediaFileCount++
+                if (mediaFileCount > FestivalDataPackageValidator.MAX_MEDIA_FILES_PER_PACKAGE) return null
+                totalSize += len
+                if (totalSize > FestivalDataPackageValidator.MAX_TOTAL_PACKAGE_SIZE_BYTES) return null
+                if (fileBytesMap.size + 1 > FestivalDataPackageValidator.MAX_PACKAGE_FILE_COUNT) return null
+
+                fileBytesMap[binding.path] = blobFile.readBytes()
             }
         } catch (_: Exception) {
             return null
@@ -872,11 +984,136 @@ class LocalPackageStore(
         return verification as? VerifiedOnlinePackageResult.Valid
     }
 
+    private fun parseIndexInDirLocked(packageDir: File): SignedPackageIndex? {
+        val indexFile = File(packageDir, INDEX_FILE)
+        if (!indexFile.isFile || Files.isSymbolicLink(indexFile.toPath())) return null
+        if (indexFile.length() <= 0L || indexFile.length() > SafeOnlineHttpClient.MAX_INDEX_BYTES) return null
+        return try {
+            val bytes = indexFile.readBytes()
+            val (decoded, utf8Err) = OnlinePackageVerifier.decodeStrictUtf8(bytes, INDEX_FILE)
+            if (utf8Err != null || decoded == null) return null
+            val (parsed, errs) = SignedPackageIndexParser.parseStrict(decoded)
+            if (errs.isEmpty()) parsed else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun resolveSafeMediaBlobFileLocked(sha256: String): File? {
+        val clean = sha256.trim().lowercase()
+        if (!HEX64_REGEX.matches(clean)) return null
+        if (!mediaBlobsDir.isDirectory || Files.isSymbolicLink(mediaBlobsDir.toPath())) return null
+        val candidate = File(mediaBlobsDir, "$clean.blob")
+        val p = candidate.toPath()
+        if (!candidate.isFile || Files.isSymbolicLink(p) || !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)) {
+            return null
+        }
+        return try {
+            val baseCanonical = mediaBlobsDir.canonicalFile.toPath()
+            val candCanonical = candidate.canonicalFile.toPath()
+            if (candCanonical.startsWith(baseCanonical)) candidate else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun readAndVerifyMediaFileBytes(
+        file: File,
+        expectedSha256: String,
+        expectedSizeBytes: Long,
+        relativePath: String,
+    ): ByteArray? {
+        return try {
+            if (file.length() != expectedSizeBytes) return null
+            val bytes = file.readBytes()
+            if (bytes.size.toLong() != expectedSizeBytes) return null
+            if (!MediaValidator.isValidImageMagicBytes(bytes, relativePath)) return null
+            val actualSha = FestivalDataPackageValidator.computeSha256(bytes)
+            if (actualSha.equals(expectedSha256, ignoreCase = true)) bytes else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun writeMediaBlobAtomicLocked(expectedSha256: String, bytes: ByteArray, relPath: String) {
+        val cleanSha = expectedSha256.trim().lowercase()
+        if (!HEX64_REGEX.matches(cleanSha)) {
+            throw IllegalArgumentException("Ungültiger SHA-256 für Medien-Blob '$relPath'.")
+        }
+        if (bytes.isEmpty() || bytes.size.toLong() > ImageCacheManager.MAX_SINGLE_FILE_BYTES) {
+            throw IllegalArgumentException("Medien-Blob '$relPath' überschreitet das 2-MB-Limit.")
+        }
+        if (!MediaValidator.isValidImageMagicBytes(bytes, relPath)) {
+            throw IllegalArgumentException("Medien-Blob '$relPath' enthält ungültige Bild-Header.")
+        }
+        val actualSha = FestivalDataPackageValidator.computeSha256(bytes)
+        if (!actualSha.equals(cleanSha, ignoreCase = true)) {
+            throw SecurityException("SHA-256-Abweichung beim Schreiben von Medien-Blob '$relPath'.")
+        }
+
+        mediaBlobsDir.mkdirs()
+        if (Files.isSymbolicLink(mediaBlobsDir.toPath())) {
+            throw SecurityException("Symbolischer Link als media_blobs-Verzeichnis blockiert.")
+        }
+        val targetFile = File(mediaBlobsDir, "$cleanSha.blob")
+        if (targetFile.isFile && !Files.isSymbolicLink(targetFile.toPath())) {
+            val existing = readAndVerifyMediaFileBytes(targetFile, cleanSha, bytes.size.toLong(), relPath)
+            if (existing != null) return // Bereits unverändert & verifiziert vorhanden -> 0 redundante Schreibvorgänge!
+        }
+
+        val tmpFile = File(mediaBlobsDir, "$cleanSha.${UUID.randomUUID().toString().take(8)}.tmp")
+        try {
+            writeBytesWithSync(tmpFile, bytes)
+            try {
+                Files.move(
+                    tmpFile.toPath(),
+                    targetFile.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            } catch (_: Exception) {
+                Files.move(
+                    tmpFile.toPath(),
+                    targetFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
+        } catch (e: Exception) {
+            tmpFile.delete()
+            throw e
+        }
+    }
+
     private fun cleanupObsoleteDirectoriesLocked(keepPackageNames: Set<String>) {
         stagingRootDir.listFiles()?.forEach { it.deleteRecursively() }
         packagesRootDir.listFiles()?.forEach { child ->
             if (child.name !in keepPackageNames) {
                 child.deleteRecursively()
+            }
+        }
+        cleanupUnreferencedMediaBlobsLocked(keepPackageNames)
+    }
+
+    private fun cleanupUnreferencedMediaBlobsLocked(keepPackageNames: Set<String>) {
+        if (!mediaBlobsDir.isDirectory || Files.isSymbolicLink(mediaBlobsDir.toPath())) return
+        val referencedShas = mutableSetOf<String>()
+        for (dirName in keepPackageNames) {
+            val pkgDir = File(packagesRootDir, dirName)
+            val idx = parseIndexInDirLocked(pkgDir) ?: continue
+            for (binding in idx.files) {
+                if (MediaValidator.isAllowedBinaryMediaPath(binding.path)) {
+                    referencedShas.add(binding.sha256.lowercase())
+                }
+            }
+        }
+        mediaBlobsDir.listFiles()?.forEach { f ->
+            if (f.name.endsWith(".tmp")) {
+                f.delete()
+            } else if (f.isFile && f.name.endsWith(".blob")) {
+                val sha = f.name.removeSuffix(".blob").lowercase()
+                if (sha !in referencedShas) {
+                    f.delete()
+                }
             }
         }
     }
