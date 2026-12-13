@@ -10,6 +10,8 @@ veröffentlicht niemals automatisch.
 from __future__ import annotations
 
 import argparse
+import json
+from xml.etree import ElementTree
 import sys
 from pathlib import Path
 
@@ -111,6 +113,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optionaler Ausgabeordner für Bandrecherche-Vorschläge und Prüfbericht.",
     )
+    parser.add_argument("--research-seconds", type=int, choices=range(0, 241), default=0, metavar="0..240",
+                        help="Separates Zeitbudget für ergänzende Recherche auf Linux-Runnern.")
+    parser.add_argument("--source-inventory", action="store_true", help="Startseite, WP-Index und RSS zusätzlich prüfen.")
     return parser
 
 
@@ -137,7 +142,31 @@ def main(argv: list[str] | None = None) -> int:
         published_baseline_dir=args.published_baseline_dir,
         research_new_bands=args.research_new_bands,
         research_dir=args.research_dir,
+        research_seconds=args.research_seconds,
     )
+
+    if args.source_inventory and not args.fixture_dir and result.report_json_path:
+        from rockharz_checker.config import BASE_URL, RSS_FEED_URL, ROBOTS_TXT_URL
+        from rockharz_checker.http_client import FetchError, SafeHttpFetcher
+        fetcher = SafeHttpFetcher(config)
+        inventory = []
+        for url in (ROBOTS_TXT_URL, BASE_URL + "/", BASE_URL + "/wp-json/", RSS_FEED_URL):
+            row = {"url": url}
+            try:
+                response = fetcher.fetch_text(url)
+                row.update(status=response.status_code, mime=response.content_type, finalUrl=response.final_url)
+                if url == RSS_FEED_URL:
+                    row["feedItems"] = len(ElementTree.fromstring(response.body_text).findall("./channel/item"))
+                elif url.endswith("wp-json/"):
+                    row["wordpressV2"] = "wp/v2" in json.loads(response.body_text).get("namespaces", [])
+                elif url == ROBOTS_TXT_URL:
+                    row["rules"] = response.body_text[:2000]
+            except (FetchError, ValueError, ElementTree.ParseError) as exc:
+                row["error"] = str(exc)
+            inventory.append(row)
+        (args.output_dir / "source_inventory.json").write_text(json.dumps({
+            "checkedAt": result.status.last_check_at, "sources": inventory
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print("=== ROCKHARZ Datenchecker Ergebnis ===")
     print(f"Status:       {result.status.last_result}")

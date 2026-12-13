@@ -106,6 +106,7 @@ class OfficialSnapshot:
     cancellations: List[ParsedCancellationProof]
     sources_checked: List[Dict[str, Any]]
     review_hints: List[ReviewHint] = field(default_factory=list)
+    newest_news_id: Optional[int] = None
 
 
 @dataclass(frozen=True)
@@ -214,6 +215,7 @@ class CheckerStatus:
     last_successful_check_at: Optional[str] = None
     last_data_change_at: Optional[str] = None
     last_published_at: Optional[str] = None
+    newest_news_id: Optional[int] = None
     last_result: str = "UNKNOWN"
     target_year: Optional[int] = None
     baseline_data_version: Optional[int] = None
@@ -222,8 +224,16 @@ class CheckerStatus:
     # Maps deterministic unpublished changeId/changeKey -> original firstDetectedAt UTC timestamp
     pending_change_detected_at: Dict[str, str] = field(default_factory=dict)
 
+    observations: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    last_successful_snapshot: Dict[str, Any] = field(default_factory=dict)
+    last_failed_check: Dict[str, Any] = field(default_factory=dict)
+
     def to_dict(self) -> Dict[str, Any]:
         return {
+            "observations": self.observations,
+            "newestNewsId": self.newest_news_id,
+            "lastSuccessfulSnapshot": self.last_successful_snapshot,
+            "lastFailedCheck": self.last_failed_check,
             "lastCheckAt": self.last_check_at,
             "lastSuccessfulCheckAt": self.last_successful_check_at,
             "lastDataChangeAt": self.last_data_change_at,
@@ -245,6 +255,10 @@ class CheckerStatus:
             else {}
         )
         return cls(
+            observations=dict(data.get("observations", {})),
+            newest_news_id=data.get("newestNewsId"),
+            last_successful_snapshot=dict(data.get("lastSuccessfulSnapshot", {})),
+            last_failed_check=dict(data.get("lastFailedCheck", {})),
             last_check_at=data.get("lastCheckAt"),
             last_successful_check_at=data.get("lastSuccessfulCheckAt"),
             last_data_change_at=data.get("lastDataChangeAt"),

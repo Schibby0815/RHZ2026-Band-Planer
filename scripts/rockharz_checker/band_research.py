@@ -674,8 +674,7 @@ class CuratedProfileGuard:
                 self._curated_band_ids.add(bid)
 
         if curated_research_dir is not None and curated_research_dir.is_dir():
-            for fname in ("band_profiles_2025.json", "band_profiles_2026.json", "band_profiles_2027.json"):
-                fpath = curated_research_dir / fname
+            for fpath in sorted(curated_research_dir.glob("band_profiles_[0-9][0-9][0-9][0-9].json")):
                 if fpath.is_file():
                     try:
                         arr = json.loads(fpath.read_text(encoding="utf-8"))
@@ -1634,6 +1633,7 @@ def load_proposal_store(store_path: Path) -> Dict[str, Any]:
 
 
 def save_proposal_store(store_path: Path, store: Dict[str, Any], now_iso: Optional[str] = None) -> None:
+    store = dict(store)
     store["schemaVersion"] = RESEARCH_SCHEMA_VERSION
     store["updatedAt"] = utc_now_iso(now_iso)
     store["proposals"] = dict(sorted((store.get("proposals") or {}).items()))
@@ -2185,6 +2185,7 @@ def run_band_research_batch(
     include_image_research: bool = True,
     allow_commons_search_fallback: bool = False,
     image_registry_path: Optional[Path] = None,
+    retry_incomplete: bool = False,
 ) -> ResearchBatchResult:
     """
     Runs idempotent automatic research for newly detected / requested bands and persists
@@ -2227,12 +2228,22 @@ def run_band_research_batch(
 
     for bid, bname in targets:
         existing = proposals.get(bid)
+        retry_due = False
         if existing is not None and bid not in force_ids:
             ex_status = str(existing.get("status") or "")
             if ex_status in ("APPROVED", "REJECTED", "APPLIED"):
                 skipped_existing.append(bid)
                 continue
-            if not refresh_pending and ex_status in ("PENDING_REVIEW", "MANUAL_REVIEW_REQUIRED"):
+            attempts = existing.get("researchAttempts", 1)
+            if (retry_incomplete and attempts < 3 and existing.get("review", {}).get("status") == "UNREVIEWED"
+                    and existing.get("lastUpdatedAt", existing.get("researchedAt")) == existing.get("researchedAt")
+                    and not existing.get("retryProtected")
+                    and not existing.get("review", {}).get("note")
+                    and (existing.get("identityStatus") == "NETWORK_ERROR"
+                         or (existing.get("imageResearch") or {}).get("status") == "NETWORK_ERROR")):
+                last_attempt = datetime.fromisoformat(existing.get("lastAttemptAt") or existing["researchedAt"])
+                retry_due = datetime.fromisoformat(utc_now_iso(now_iso)) - last_attempt >= timedelta(days=attempts)
+            if not refresh_pending and not retry_due and ex_status in ("PENDING_REVIEW", "MANUAL_REVIEW_REQUIRED"):
                 skipped_existing.append(bid)
                 continue
 
@@ -2249,13 +2260,20 @@ def run_band_research_batch(
             revoked_image_sources=rev_urls,
             revoked_image_sha256s=rev_shas,
         )
+        if retry_due and existing.get("identityStatus") == "UNIQUE" and proposal.get("identityStatus") != "UNIQUE":
+            # A transient lookup failure must not discard a previously established artist identity.
+            proposal = dict(existing)
+        proposal["lastAttemptAt"] = utc_now_iso(now_iso)
+        proposal["researchAttempts"] = existing.get("researchAttempts", 1) + 1 if existing else 1
         proposals[bid] = proposal
         researched_ids.append(bid)
+        save_proposal_store(store_path, store, now_iso=now_iso)
 
     if fetcher is None:
         cache.save()
 
-    save_proposal_store(store_path, store, now_iso=now_iso)
+    if not store_path.is_file():
+        save_proposal_store(store_path, store, now_iso=now_iso)
     md = render_research_report_markdown(
         store=store,
         skipped_protected=skipped_protected,
@@ -3407,6 +3425,7 @@ def research_image_candidates_for_band(
             "title": title,
             "sourceUrl": source_url,
             "originalUrl": original_url,
+            "commonsPageId": page.get("pageid"),
             "thumbUrl960": thumb_url,
             "author": author,
             "licenseName": license_name,

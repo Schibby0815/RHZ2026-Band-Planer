@@ -1,32 +1,26 @@
-# GitHub Actions, Hosting-Analyse & Sicherheitskonzept (Stand Phase 09C / 1.4.0-alpha.12)
+# GitHub Actions, Festivalüberwachung und Datenbereitstellung
 
 Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für den ROCKHARZ-Datenchecker, die automatische Bandrecherche (Phase 09C) und die vorbereitete Veröffentlichungs-/Signierpipeline, die tatsächlich geprüften Repository-Parameter und Kontingente, kostenfreie Bereitstellungsoptionen sowie das in Phase 08 implementierte Ed25519-Vertrauensmodell.
 
 ---
 
-## 1. Vorbereiteter Workflow (`.github/workflows/rockharz-data-check.yml`)
+## Festivalüberwachung auf dem Standardbranch
 
-Der Workflow ist vollständig vorbereitet und lokal geprüft, greift aber noch **nicht** in Repository-Einstellungen, GitHub Pages oder den Standardbranch (`master`) ein:
+1. Den lokalen Prüfstand unabhängig kontrollieren. `python scripts/prepare_monitor_distribution.py` erzeugt unter `build/phase09f/master-preview` den Übernahmebaum und vergleicht jede Kopie per SHA-256. Die [Dateiliste](phase09f-master-files.txt) nennt jeden Quellpfad. Der Workflow behält seinen Pfad, alle übrigen Dateien erhalten auf master das Präfix `automation/rockharz-09f/`. Dieser Unterordner enthält auch die eigene geprüfte Baseline. Laufzeitwerkzeuge sind Python 3.12, OpenSSL, Bash, jq und die GitHub CLI auf ubuntu-latest.
+2. Nach Freigabe genau diesen Baum gezielt prüfen und auf master übernehmen. Das bestehende monatliche Keepalive bleibt separat. Den SHA des Keepalive vor und nach der Übernahme festhalten. Die Distributionsdateien ausschließlich aus dem geprüften Arbeitsstand übernehmen.
+3. Ein normales Issue mit Titel `ROCKHARZ 09F – Maschinenzustand` und dem exakten Text `RHZ09F-INITIALIZE-v1` einmalig anlegen und die Unterhaltung sperren. Die Issue-Nummer in der Actions-Variable `ROCKHARZ_STATE_ISSUE` hinterlegen. Die Initialisierung ist nur für ein neues, leeres Register vorgesehen. Bei einem Defekt das letzte gültige Register wiederherstellen.
+4. `ROCKHARZ_MONITOR_ENABLED` zunächst auf `manual` setzen. Den Workflow auf master per Dispatch ohne Jahresparameter starten. Lauf-ID, Jahr, Quellen, Paketstatus, Zustandsindex, Bericht und Artefakt prüfen. Einen zweiten manuellen Lauf mit demselben Zustands-Issue starten. Beide Lauf-IDs, die Wiedererkennung und die Anzahl neuer Kommentare festhalten. Fehler beim Speichern machen den Lauf rot.
+5. Erst nach unabhängiger Kontrolle der manuellen Läufe und separater Freigabe die Variable auf `true` setzen. Den ersten Lauf mit Ereignis `schedule` abwarten, Bericht und Zustandsabgleich prüfen und die Lauf-URL dokumentieren. Geplant ist Minute 17 UTC jeder Stunde. GitHub kann zeitgesteuerte Läufe verzögern. Zur Unterbrechung die Variable deaktivieren. Den Registerinhalt behalten. [GitHub-Zeitpläne](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
-- **Zeitplan:** `cron: "17 * * * *"` (stündlich zur Minute 17, um Spitzenlast zur vollen Stunde zu vermeiden).
-- **Manueller Start:** `workflow_dispatch` mit optionalem Eingabeparameter `year` (z. B. `2027`).
-  - **Wichtig (GitHub-Voraussetzung):** Sowohl zeitgesteuerte Läufe (`schedule`) **als auch** manuelle Starts (`workflow_dispatch`) setzen bei GitHub voraus, dass die Workflow-Datei zunächst auf dem **Standardbranch (`master`)** vorhanden ist. Erst nach einem Merge nach `master` erscheint der Workflow unter **Actions** und kann manuell (dann auch gegen wählbare Branches) oder stündlich (auf `master`) gestartet werden.
-- **Ressourcen- & Kostenminimierung:**
-  - Läuft auf leichtgewichtigem `ubuntu-latest` **ohne** Java/Android-SDK und **ohne** Gradle-Builds.
-  - Verwendet ausschließlich **Python 3.12** mit reiner Standardbibliothek (keine `pip`-Downloads; Kompatibilität aller Skripte über Python-3.12-AST-Audit verifiziert).
-  - `timeout-minutes: 5` (tatsächliche Laufzeit typischerweise unter 15 Sekunden).
-  - `concurrency: { group: rockharz-data-checker, cancel-in-progress: false }` verhindert parallele Prüfläufe.
-- **Sicherheit, Supply-Chain-Härtung & Prinzip der minimalen Rechte:**
-  - `permissions: { contents: read }` (keinerlei Schreibrechte auf Repository oder Pages).
-  - **Festes Commit-SHA-Pinning** für alle verwendeten offiziellen GitHub Actions:
-    - `actions/checkout@11d5960a326750d5838078e36cf38b85af677262` (`v4`) mit `persist-credentials: false` und `fetch-depth: 1`
-    - `actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065` (`v5`)
-    - `actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02` (`v4`)
-  - Keine Zugangsdaten oder Secrets im Repository.
-  - Führt zunächst die kompletten Python-Unit- und Regressionstests aus (`scripts/tests/test_*.py`), bevor der Dry-Run startet.
-  - Modus in Phase 07/07A strikt `--dry-run`: erzeugt Änderungsbericht (`change_report.md`, `change_report.json`), Statusdatei (`checker_status.json`) sowie ggf. einen validierten, unveröffentlichten Datenpaket-Kandidaten (`candidate_package/` mit `publishedAt: null`) ausschließlich als zeitlich begrenztes Workflow-Artefakt (`rockharz-checker-report-<run_id>`, `retention-days: 7`) und zeigt den Bericht im `GITHUB_STEP_SUMMARY`. Bei einem Fehlerlauf werden eventuell vorhandene alte Kandidaten vorab entfernt. Keine automatische Veröffentlichung.
+### Lauf und dauerhafte Daten
 
----
+Der Workflow serialisiert manuelle und zeitgesteuerte Prüfungen. Die drei Actions sind auf Commit-SHAs festgelegt. Checkout speichert keine Git-Zugangsdaten. Das Token wird nur für die zwei Zustandsschritte als `GH_TOKEN` übergeben. Der Job verwendet `contents: read` und `issues: write`. Das Issue muss für die Actions-Identität beschreibbar sein. Vor der Freigabe müssen Issues und Actions im Repository verfügbar sein. Der zuständige Maintainer benötigt die Rechte zum gezielten Übernehmen auf master, Sperren des Issues, Setzen der beiden Repository-Variablen und Auslösen des Workflows. Organisationsrichtlinien müssen dem Job die genannten Rechte erlauben. Ein 403 oder 404 bei der Zustands-API stoppt den Lauf. Die Issue-Nummer und effektiven Rechte werden bei der Aktivierung geprüft. [Berechtigungen zum Bearbeiten des Issues](https://docs.github.com/en/rest/issues/issues#update-an-issue) · [Berechtigungen für Kommentare](https://docs.github.com/en/rest/issues/comments#create-an-issue-comment)
+
+Das gesperrte Issue ist öffentlich lesbar. Vor jedem Schreibvorgang wird eine eigene Darstellung aus typgeprüften Feldern erzeugt. Sie umfasst maschinelle Beobachtungs-IDs, Erstsichtung, Jahresbezug, Entscheidung, Prüfsummen, Zähler und Laufzeiten. Für die Recherche bleiben Band-ID, Bearbeitungsstatus, Versuche, öffentliche Katalog-IDs, Länderkennung, Gründungsjahr sowie Quellenfingerprint, Commons-Seiten-ID und standardisierte Lizenzkennung verfügbar, soweit belegt. Aus der Seiten-ID lässt sich die Quelle über Wikimedia Commons Special:Redirect/page wiederfinden. Freitexte, Bearbeiternamen, Fehlermeldungen, rohe URLs, Zugangsdaten, persönliche Prüflisten und Bildbytes sind keine Felder des öffentlichen Speicherformats. Der ausführliche Vorschlag steht im lokalen Recherchebestand bzw. im zeitlich begrenzten Laufartefakt. Private Notizen und Zugangsdaten gehören außerhalb dieses Speichers. [GitHub Issues API](https://docs.github.com/en/rest/issues/issues#update-an-issue)
+
+Der Issue-Text enthält den aktuellen Index. Kleine Zustände liegen direkt darin. Größere JSON-Inhalte liegen in SHA-256-geprüften, wiederverwendbaren Blöcken in Kommentaren des Actions-Bots. Erst nach vollständigem Schreiben wechselt der Index. Der vor dem Lauf gelesene Index muss noch aktuell sein. Der v2-Index und jeder Block werden per SHA-256 geprüft. Ein frischer Runner übernimmt den vollständig geprüften Zustand in einem Schritt. Bei einem abgebrochenen Indexwechsel bleibt der letzte gültige Index lesbar. Die letzten zwei Kommentarseiten werden bei Bedarf auf wiederverwendbare Blöcke geprüft. Die Grenze von 1.500 Kommentaren pro Issue umfasst auch verwaiste Blöcke. Der Lauf stoppt vor einer weiteren Anlage. Dann Zeitplan pausieren, den letzten gültigen Stand kontrolliert exportieren und in einen neuen, gesperrten Speicher migrieren. Niemals den laufenden Index mit dem Initialisierungstext überschreiben. Bei beschädigtem Register stoppt der Checker. Der Workflow erstellt keine Repository-Commits. Die redaktionellen Entscheidungen in `scripts/rockharz_checker/editorial.json` werden unabhängig vom Maschinenzustand versioniert. Die freigegebene Baseline und ihr Prüfsummenbestand bleiben ebenfalls versioniert. Berichte und neue Kandidaten werden sieben Tage aufbewahrt. Identische Kandidaten werden im Zeitplan anhand der Prüfsummen erkannt. Ein manueller Lauf stellt einen weiter gültigen Kandidaten bei Bedarf erneut als Artefakt bereit.
+
+Bei manueller Prüfung die ID aus `changes`, `metadataChanges` oder `openReviewIds` übernehmen. Im Entscheidungsregister darf je ID ausschließlich `APPROVED` oder `REJECTED` stehen. Eine Ablehnung einer enthaltenen Programmänderung sperrt den gesamten betroffenen Kandidaten. Eine redaktionelle Zustimmung veröffentlicht kein Paket. Für 09G bleibt eine separate, ausdrücklich bestätigte Übergabe erforderlich.
 
 ## 2. Geprüfte Repository-Parameter & GitHub-Kontingente
 
@@ -113,12 +107,9 @@ python scripts/check_rockharz_data.py \
   --dry-run
 ```
 
-### Schritt 2: Voraussetzung für manuellen Start (`workflow_dispatch`) und Zeitplan (`schedule`)
-1. **Wichtig:** Bei GitHub benötigen **sowohl** `workflow_dispatch` **als auch** `schedule` (`cron: "17 * * * *"`), dass `.github/workflows/rockharz-data-check.yml`, `.github/workflows/rockharz-data-publish.yml` und `.github/workflows/rockharz-band-research.yml` (zusammen mit `scripts/`) auf dem **Standardbranch (`master`)** vorhanden sind. *(Hinweis: `.github/workflows/keepalive.yml` liegt bereits unabhängig auf `master` und ist aktiv; beim späteren Merge darf dieser Workflow nicht überschrieben werden.)*
-2. Erst nach dem späteren Merge in `master` im Repository `Schibby0815/RHZ2026-Band-Planer` den Reiter **Actions** öffnen.
-3. Links den Workflow **„ROCKHARZ Data Checker (Dry-Run)“** (bzw. **„ROCKHARZ Band Research (Manual)“** für die manuelle Bandrecherche aus Phase 09C) auswählen und prüfen, ob er aktiviert ist (*Enable workflow*, falls pausiert).
-4. Für einen manuellen Testlauf auf **Run workflow** klicken, optional den Branch und das Zieljahr (z. B. `2027`, oder leer für automatische Erkennung) wählen und starten.
-5. Ergebnis im **Job Summary** prüfen und bei Bedarf das Artefakt `rockharz-checker-report-<run_id>` (bzw. `rockharz-band-research-<run_id>`, Aufbewahrung 7 Tage) herunterladen.
+### Freischaltung von 09F
+
+Für die kontrollierte Freischaltung gilt der Ablauf oben. Der erste manuelle Test findet auf dem Standardbranch im Modus `manual` statt. Der Zeitplan wird in einem eigenen Schritt freigegeben.
 
 ### Schritt 3: Vorbereitete Bandrecherche & Veröffentlichungs-/Signierpipeline
 *(Technisch vorbereitet in Phase 08 & Phase 09C; **bewusst noch nicht aktiviert**, keine Produktionsschlüssel erzeugt, kein GitHub Pages eingeschaltet, keine Veröffentlichung erfolgt.)*

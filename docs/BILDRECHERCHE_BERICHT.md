@@ -1,5 +1,9 @@
 # Vollständiger Bandbild-Recherchebericht (Phase 09E)
 
+## Bildvorschläge aus Phase 09F
+
+Die Festivalüberwachung nutzt das 09E-Register bei der Recherche neuer offizieller Bands. Mögliche Bilder, Quellen und Lizenzangaben bleiben Vorschläge. Der Stand der redaktionellen Entscheidungen beträgt weiterhin zwölf abgelehnte Motive und 33 offene Rechteklärungen. Freigegebene Mediendateien werden anhand ihrer Prüfsummen in den Paketkandidaten übernommen.
+
 ## Übernahmestand vom 13. Dezember 2026
 
 Die aktive Auswahl beginnt 2026. Die Auszählung bezieht sich auf Bandprofile mit einem verifizierten Foto in den Paketdaten. Die unabhängige Abnahme auf dem Pixel 10 bestätigte ausgewählte JPEGs und PNGs, Bildnachweise, Platzhalter und Offline-Anzeige. Die vollständige technische Wiederverwendungsprüfung umfasste alle 46 Archivbilder.

@@ -1,4 +1,33 @@
-# Offizielle ROCKHARZ-Datenquellen, Analyse & technische Grenzen (Phase 07)
+# Offizielle ROCKHARZ-Datenquellen
+
+## Live-Prüfung am 13. Dezember 2026
+
+Alle folgenden Abrufe lieferten HTTP 200. Die maschinenlesbaren Laufberichte enthalten die vollständigen URLs einschließlich der angeforderten WordPress-Felder, HTTP-Status, UTC-Prüfzeit und erkannte Einträge.
+
+| Quelle | Tatsächliche Beobachtung und Auswertung |
+| --- | --- |
+| [Startseite](https://www.rockharz-festival.com/) | HTML erreichbar. Für strukturierte Vergleiche werden die redaktionellen WordPress-Inhalte verwendet. |
+| [robots.txt](https://www.rockharz-festival.com/robots.txt) | Für den Checker sind die öffentlichen Inhaltsendpunkte zugänglich. Der Veranstalter sperrt unter anderem wp-admin und wp-login.php. Der Datenchecker prüft die Regeln vor dem Abruf, verwendet HTTPS und begrenzt Antwortgröße, Versuche und Umleitungen. |
+| [WordPress-Index](https://www.rockharz-festival.com/wp-json/) | Namespace wp/v2 erreichbar. Die API liefert strukturierte Seiten- und Beitragsmetadaten. Das Programm selbst wird überwiegend als redaktionelles HTML geliefert. |
+| [Bandübersicht](https://www.rockharz-festival.com/wp-json/wp/v2/pages?slug=bands) | 50 erkennbare Namen im Line-up 2027. Die Überschrift bestimmt das Zieljahr, Bandanker und Identitätsregister bestimmen die Zuordnung. |
+| [Veranstaltermeldungen](https://www.rockharz-festival.com/wp-json/wp/v2/posts?per_page=40) | 40 Beiträge gelesen. Quelle für Ankündigungen, Korrekturen, Absagen und Ersatz. Eindeutige Belege können Änderungen erzeugen. Freitext, widersprüchliche Meldungen und unklare Umbenennungen erfordern redaktionelle Prüfung. |
+| [Tagesaufteilung 2027](https://www.rockharz-festival.com/tagesaufteilung-und-tagestickets-fuer-das-rockharz-2027) | Beitrag 85254 enthält 50 Bandzuordnungen. Datum und Festivaltag sind aus den Tagesüberschriften lesbar. |
+| [Festival-ABC](https://www.rockharz-festival.com/wp-json/wp/v2/pages?slug=festival-abc) | Zeitraum 7. bis 10. Juli 2027. Weitere Festivaljahre benötigen eigene eindeutige offizielle Belege. |
+| [Running-Order-Suche](https://www.rockharz-festival.com/wp-json/wp/v2/pages?search=running-order&per_page=10) | Ein Seitentreffer. Für 2027 keine bestätigten Spielzeiten oder Bühnen aus Seite und aktuellen Nachrichten. Unterstützt sind Textzeilen, Tabellen und explizite MusicEvent-Daten. Bild- oder PDF-Veröffentlichungen führen zur manuellen Sichtung. |
+| [Autogrammstunden](https://www.rockharz-festival.com/infos/autogrammstunden) | Die über die WordPress-Seite mit Slug autogrammstunden gelesenen Termine gehören zu 2026. Keine Termine für 2027 übernommen. |
+| [RSS](https://www.rockharz-festival.com/feed/) | 100 Einträge. Als zusätzliche Quelle für die Gegenprüfung geeignet. Die stündliche Abfrage verwendet das JSON derselben Redaktion und einen gespeicherten Nachrichten-Anschluss. |
+
+Die drei Nachrichten zur ersten, weiteren und letzten Bandwelle 2027 sind redaktionelle Prüfpunkte. Die letzte festgestellte Fassung jeder Meldung ist für die Wiedererkennung an einen Inhalts-Hash gebunden. Ein fehlender Listeneintrag reicht für eine Absage nicht aus. [Erste Bandwelle](https://www.rockharz-festival.com/erste-bandwelle-fuer-das-rockharz-2027) · [Zehn neue Bands](https://www.rockharz-festival.com/10-neue-bands-fuer-das-rockharz-2027) · [Letzte Bandwelle](https://www.rockharz-festival.com/letzte-bandwelle-fuer-das-rockharz-2027)
+
+### Tagesgrenzen und zusätzliche Programme
+
+Eine datierte Überschrift, ein eindeutig datierter Seitentitel oder eine eindeutige Programmüberschrift liefert den Jahreskontext für verkürzte Tagesangaben. Kalenderdatum und genannter Wochentag müssen zusammenpassen. Ein neuer Tagesabschnitt beendet die bisherige Bühnenzuordnung. Unklare oder ungültige Tage verhindern die Kandidatenerzeugung.
+
+Die Autogrammseite und die Running Order werden auch bei vorhandenen Textterminen auf relevante PDF- und Grafikverweise geprüft. Ein Jahr im Upload-Verzeichnis allein belegt keine Festivalausgabe. Dateiname, Linktext, Abschnitt und Seitentitel helfen bei der Zuordnung. Klar historische Dateien und bekannte dekorative Motive werden gefiltert. Ein aktueller oder unklarer Programmverweis erzeugt eine manuelle Prüfung.
+
+Für bis zu zwölf verschiedene relevante URLs pro Lauf versucht der Checker einen HEAD-Abruf unter denselben Host-, robots.txt- und Zeitgrenzen. Aus ETag oder Last-Modified zusammen mit der verfügbaren Länge entsteht eine Versionskennung. Der Dateikörper wird dabei nicht übertragen. Bei fehlenden Kennungen oder nicht unterstütztem HEAD bleibt die letzte bekannte Kennung erhalten. Ein gleich adressierter Austausch mit unveränderten Serverkennungen ist weiterhin nur durch Sichtung oder separaten inhaltlichen Vergleich nachweisbar. Ein geänderter Seitenfuß allein öffnet die Datei nicht erneut. [HTTP-Semantik für HEAD](https://www.rfc-editor.org/rfc/rfc9110.html#name-head)
+
+## Frühere Quellenanalyse vom 10. Dezember 2026
 
 Dieses Dokument hält die tatsächlich am **10.12.2026** untersuchte Struktur der offiziellen ROCKHARZ-Webseite (`https://www.rockharz-festival.com/`), die rechtlichen/technischen Rahmenbedingungen (`robots.txt`, Impressum) sowie die bewusst dokumentierten technischen Grenzen des automatischen Datencheckers fest. Es werden keine Endpunkte, Daten oder Zeiten erfunden.
 
@@ -62,5 +91,5 @@ Der Identitätsauflöser (`scripts/rockharz_checker/identity.py`) arbeitet strik
 1. **Keine native strukturierte API für Running Order, Absagen oder Ersatzbands:** Die WP REST API liefert lediglich den HTML-Quelltext der redaktionellen Beiträge (`content.rendered`). Strukturelle Layout-Änderungen (z. B. Wechsel von `<div class="band_item">` oder Umstellung auf reine PDF-/Bild-Grafiken für die Running Order) können eine Anpassung der Parser in `scripts/rockharz_checker/parsers.py` erfordern. In diesem Fall schlägt die Struktur- bzw. Plausibilitätsprüfung kontrolliert fehl und erhält den letzten gültigen Datenbestand unverändert.
 2. **PDF-/Bild-only Running Order:** Sollte der Veranstalter eine Running Order vorübergehend ausschließlich als JPG/PDF-Grafik ohne HTML-Text veröffentlichen, erkennt der Datenchecker keine künstlichen Zeiten, sondern weist per Prüfhinweis auf die manuelle Sichtung hin (bewusst keine unzuverlässige OCR-Automatik).
 3. **Freitext-Prosa bei Absagen und Ersatzbands:** Da Absagen als deutschsprachiger Fließtext erscheinen, werden undatierte (`UNDATED_CANCELLATION_POST`), historische/mehrjährige (`HISTORICAL_OR_MULTIYEAR_CANCELLATION_POST`), mehrdeutige (`AMBIGUOUS_CANCELLATION_POST`, `AMBIGUOUS_REPLACEMENT_PAIRING`) sowie zu den aktuellen Line-up-Seiten widersprüchliche Meldungen (`CONTRADICTORY_CANCELLATION_VS_LINEUP`, `CONFLICTING_CANCELLATION_NOTICE`) **niemals** automatisch angewendet, sondern ausschließlich als `MANUAL_REVIEW`-Prüfhinweis ausgegeben. Gleiches gilt bei bloßem Fehlen einer Band ohne Nachweis (`MISSING_WITHOUT_CANCELLATION_PROOF`).
-4. **Standarddauer von Autogrammstunden:** Die offizielle Autogrammstunden-Seite nennt üblicherweise nur Beginn-Uhrzeiten (z. B. `15:30 BANDNAME`) ohne Endzeit. Analog zum bestehenden 2026er Datenbestand setzt der Datenchecker für Einträge ohne explizite Endzeit `endTime = startTime + 30 Minuten` auf `Signing Area`.
-5. **Keine automatische Anreicherung redaktioneller Bandprofile:** Neu erkannte Bands werden sauber mit stabiler `bandId`, leerer Bilderliste und offizieller Quellenangabe angelegt; Biografien, Herkunftsland, Gründungsjahr, Trivia, Spotify-IDs und rechtlich freigegebene Bandbilder bleiben manueller redaktioneller Pflege vorbehalten.
+4. **Autogrammstunden ohne Endzeit.** Neue Kandidaten führen ausschließlich den veröffentlichten Beginn. Bei identischem Beginn bleibt eine bereits belegte Endzeit erhalten.
+5. **Bandprofile.** Der 09F-Lauf ruft die Recherche bei neu erkannten Bands und Ersatzbands auf. Jeder Vorschlag bleibt von den freigegebenen Profilen getrennt. [Rechercheablauf](BAND_RECHERCHE_AUTOMATIK.md)

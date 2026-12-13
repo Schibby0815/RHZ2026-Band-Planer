@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import ssl
 import time
@@ -83,9 +84,10 @@ def validate_official_url(url: str) -> urllib.parse.ParseResult:
 
 
 class _AllowlistedRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def __init__(self, max_redirects: int) -> None:
+    def __init__(self, max_redirects: int, check_redirect=None) -> None:
         super().__init__()
         self._max_redirects = max_redirects
+        self._check_redirect = check_redirect
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         redirect_count = getattr(req, "_rhz_redirect_count", 0) + 1
@@ -95,10 +97,43 @@ class _AllowlistedRedirectHandler(urllib.request.HTTPRedirectHandler):
             )
         resolved = urllib.parse.urljoin(req.full_url, newurl)
         validate_official_url(resolved)
+        if self._check_redirect is not None:
+            self._check_redirect(resolved)
         new_req = super().redirect_request(req, fp, code, msg, headers, resolved)
         if new_req is not None:
+            if req.get_method() == "HEAD":
+                new_req.method = "HEAD"
             new_req._rhz_redirect_count = redirect_count
         return new_req
+
+
+class CheckedSources:
+    """Track requests independently of parsing so failures retain their source URL."""
+
+    def __init__(self, fetcher: Fetcher):
+        self.fetcher = fetcher
+        self.requests: list[dict] = []
+
+    def fetch_json(self, url: str) -> tuple[FetchResponse, Any]:
+        try:
+            response, rows = self.fetcher.fetch_json(url)
+            if not isinstance(rows, list) or any(
+                not isinstance(row, dict)
+                or not isinstance(row.get("content"), dict)
+                or not isinstance(row["content"].get("rendered"), str)
+                or not isinstance(row.get("title"), dict)
+                or not isinstance(row["title"].get("rendered"), str)
+                for row in rows
+            ):
+                raise FetchError(f"Unerwartete WordPress-Datenstruktur bei {url}")
+            for row in rows:
+                if row.get("link"):
+                    validate_official_url(row["link"])
+        except (FetchError, ValueError, TypeError) as exc:
+            self.requests.append({"url": url, "error": str(exc)})
+            raise FetchError(f"{url}: {exc}") from exc
+        self.requests.append({"url": response.final_url, "status": response.status_code})
+        return response, rows
 
 
 class SafeHttpFetcher:
@@ -113,7 +148,7 @@ class SafeHttpFetcher:
         self._sleep = sleep_fn
         self._ssl_ctx = ssl.create_default_context()
         self._opener = urllib.request.build_opener(
-            _AllowlistedRedirectHandler(config.max_redirects),
+            _AllowlistedRedirectHandler(config.max_redirects, self._check_robots),
             urllib.request.HTTPSHandler(context=self._ssl_ctx),
         )
         self._last_request_monotonic: Optional[float] = None
@@ -169,6 +204,23 @@ class SafeHttpFetcher:
                 )
             chunks.append(chunk)
         return b"".join(chunks)
+
+    def attachment_revision(self, url: str) -> Optional[str]:
+        validate_official_url(url)
+        self._check_robots(url)
+        self._polite_wait()
+        request = urllib.request.Request(url, method="HEAD", headers={"User-Agent": self._config.user_agent})
+        try:
+            with self._opener.open(request, timeout=self._config.timeout_seconds) as response:
+                validate_official_url(response.geturl())
+                etag = response.headers.get("ETag")
+                modified = response.headers.get("Last-Modified")
+                if not etag and not modified:
+                    return None
+                validators = (etag, modified, response.headers.get("Content-Length"))
+                return hashlib.sha256(json.dumps(validators).encode()).hexdigest()
+        except (urllib.error.URLError, OSError) as exc:
+            raise FetchError("Anhang-Metadaten nicht abrufbar.") from exc
 
     def _fetch_raw(self, url: str, skip_robots: bool = False) -> FetchResponse:
         validate_official_url(url)
@@ -278,7 +330,7 @@ class FixtureFetcher:
         rel_file = entry["file"] if isinstance(entry, dict) else str(entry)
         target = (self._fixture_dir / rel_file).resolve()
         base = self._fixture_dir.resolve()
-        if not str(target).startswith(str(base)):
+        if not target.is_relative_to(base):
             raise FetchError(f"Ungültiger Fixture-Pfad außerhalb des Verzeichnisses: {rel_file}")
         raw = target.read_bytes()
         if len(raw) > self._config.max_response_bytes:

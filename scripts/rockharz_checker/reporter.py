@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import html
 import json
+from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -70,6 +72,22 @@ def build_report_payload(
 
 
 def render_markdown_report(payload: Dict[str, Any]) -> str:
+    def display(value, key=""):
+        if isinstance(value, dict):
+            return {k: display(v, k) for k, v in value.items()}
+        if isinstance(value, list):
+            return [display(v) for v in value]
+        if isinstance(value, str):
+            if key in ("url", "sourceUrl"):
+                u = urlsplit(value)
+                if u.scheme != "https" or u.hostname != "www.rockharz-festival.com":
+                    return None
+                return value.replace("(", "%28").replace(")", "%29")
+            value = html.escape(" ".join(value.splitlines()))
+            return "".join(f"&#{ord(c)};" if c in "|[]()*`@!" else c for c in value)
+        return value
+
+    payload = display(payload)
     lines: List[str] = []
     ts = payload["timestamps"]
     lines.append("# ROCKHARZ Datenchecker – Prüf- und Änderungsbericht")
@@ -120,7 +138,12 @@ def render_markdown_report(payload: Dict[str, Any]) -> str:
     lines.append(f"## Erkannte Programmänderungen ({len(changes)})")
     lines.append("")
     if not changes:
-        lines.append("Keine Event-/Band-Änderungen gegenüber dem letzten gültigen Datenbestand erkannt.")
+        if payload.get("error"):
+            lines.append("Änderungen konnten nicht verlässlich ermittelt werden.")
+        elif payload["status"]["lastResult"] == "MANUAL_SOURCE_REVIEW":
+            lines.append("Veröffentlichte Quelle muss redaktionell geprüft werden.")
+        else:
+            lines.append("Keine automatisch zuordenbare Programmänderung erkannt.")
         lines.append("")
     else:
         lines.append("| Kategorie | Typ | Band / Event | Alt | Neu | Quelle | Erkannt am |")
@@ -161,6 +184,25 @@ def render_markdown_report(payload: Dict[str, Any]) -> str:
             src_part = f" ([Quelle]({h['sourceUrl']}))" if h.get("sourceUrl") else ""
             lines.append(f"- **[{h['severity']}] `{h['code']}`:** {h['message']}{src_part}")
         lines.append("")
+
+    lines.append("## Vergleich und redaktionelle Prüfung")
+    lines.append("")
+    lines.append(f"- Bekannte Bands im Zieljahr: {payload.get('knownBandCount', 'unbekannt')}")
+    lines.append(f"- Aktuell auf der Bandseite erkannt: {payload.get('observedBandCount', 'unbekannt')}")
+    lines.append(f"- Neue Beobachtungen: {len(payload.get('newObservationIds', []))}")
+    lines.append(f"- Offene Entscheidungen im aktuellen Befund: {len(payload.get('openReviewIds', []))}")
+    if payload.get("candidateBlockedBy"):
+        lines.append("- Paket wegen einer redaktionell abgelehnten Änderung gesperrt.")
+    for request in payload.get("sourceRequests", []):
+        if request.get("error"):
+            lines.append(f"- Quelle fehlgeschlagen: {request['url']} – {request['error']}")
+    research = payload.get("bandResearch") or {}
+    if research:
+        lines.append(f"- Recherchevorschläge: {', '.join(research.get('researchedBandIds', [])) or 'keine neuen'}")
+        lines.append(f"- Vorliegende Vorschläge: {', '.join(research.get('skippedExistingBandIds', [])) or 'keine'}")
+        if research.get("warning"):
+            lines.append(f"- Recherche offen: {research['warning']}")
+    lines.append("")
 
     checksums = payload.get("candidateChecksumsSha256") or {}
     if checksums:

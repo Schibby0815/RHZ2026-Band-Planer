@@ -4,7 +4,7 @@
 
 Die unabhängige Geräteabnahme für 09E ist bestanden. Der aktive Band-Planer beginnt 2026. Das Jahr 2025 bleibt historische Testgrundlage.
 
-09F ist als nächster separater Auftrag vorgesehen. Vor der Oberflächenumsetzung für 09G werden Ist-Zustand und Entwürfe auf demselben schmalen Gerät gemeinsam verglichen.
+09F hat die unabhängige lokale Nachprüfung bestanden. Es folgen die kontrollierte manuelle GitHub-Einrichtung und ihre unabhängige Kontrolle. Der Stundenbetrieb erfordert eine separate Freigabe. Vor der Oberflächenumsetzung für 09G werden Ist-Zustand und Entwürfe auf demselben schmalen Gerät gemeinsam verglichen.
 
 Für diesen Vergleich sind folgende Änderungen vorgemerkt:
 
@@ -186,11 +186,14 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ### Phase 09F – Stündliche Prüfung der offiziellen ROCKHARZ-Daten auf GitHub
 
-- [ ] Den Datenchecker mit den benötigten Dateien auf dem Standardbranch bereitstellen. Den monatlichen Keepalive erhalten. Einen manuellen und einen tatsächlich zeitgesteuerten Lauf gegen die offiziellen Quellen nachweisen.
-- [ ] Neue Bands, Tageszuordnungen, Spielzeiten, Bühnen, Verschiebungen und Absagen mit dem zuletzt freigegebenen Stand vergleichen. Auch Autogrammstunden und künftige Festivaljahre berücksichtigen.
-- [ ] HTML-Tabellen und Text mit realen Daten prüfen. Veröffentlichungen nur als PDF oder Grafik erkennen und bei unsicherer Auswertung zur Prüfung vorlegen. Fehlende Angaben oder ein Quellenausfall dürfen keine Absage auslösen.
-- [ ] Die Bandrecherche aus 09C und die Bildvorschläge aus 09E an neue Bands anbinden. Änderungen, Konflikte und fehlgeschlagene Prüfungen nachvollziehbar melden. Wiederholte Läufe ohne Änderungen dürfen keine doppelten Vorschläge erzeugen.
-- [ ] Prüfbericht und validiertes Kandidatenpaket erzeugen. In 09F bleibt die Veröffentlichung ausgeschaltet.
+- [ ] Erneute unabhängige Codex-Kontrolle der korrigierten Parser, Recherche und Zustandsverwaltung.
+- [ ] Separate Freigabe für die GitHub-Sicherung. Anschließend die inventarisierten Dateien kontrolliert auf master übernehmen und den bestehenden monatlichen Keepalive vergleichen.
+- [ ] Gesperrtes Zustands-Issue und Variablen konfigurieren. Zwei manuelle Actions-Läufe mit demselben Zustand auswerten.
+- [ ] Erst anschließend den stündlichen Lauf aktivieren. Einen echten Lauf mit Ereignis `schedule` anhand von Lauf-ID, Bericht und Checkpoint nachweisen.
+- [x] Neue Bands, Tageszuordnungen, Spielzeiten, Bühnen, Verschiebungen und Absagen mit dem zuletzt freigegebenen Stand vergleichen. Auch Autogrammstunden und künftige Festivaljahre berücksichtigen.
+- [ ] Neue Spielpläne nach ihrer Veröffentlichung zusätzlich gegen die echten HTML-Zeilen und Zeiten abgleichen. Veröffentlichungen nur als PDF oder Grafik erkennen und bei unsicherer Auswertung zur Prüfung vorlegen. Fehlende Angaben oder ein Quellenausfall dürfen keine Absage auslösen.
+- [x] Die Bandrecherche aus 09C und die Bildvorschläge aus 09E an neue Bands anbinden. Änderungen, Konflikte und fehlgeschlagene Prüfungen nachvollziehbar melden. Wiederholte Läufe ohne Änderungen dürfen keine doppelten Vorschläge erzeugen.
+- [x] Prüfbericht und validiertes Kandidatenpaket erzeugen. In 09F bleibt die Veröffentlichung ausgeschaltet.
 
 ### Phase 09G – Signierte Datenveröffentlichung und automatische Update-Erkennung in der App
 

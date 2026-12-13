@@ -1,6 +1,12 @@
 # Technischer Übergabebericht: RHZ2026-Band-Planer
 
-## Aktueller Übergabestand 09E vom 13. Dezember 2026
+## Übergabe zur manuellen GitHub-Einrichtung von 09F
+
+Der Korrekturlauf betrifft Datums- und Bühnenkontext, gemischte Programmquellen, unabhängige Bandrecherche und die öffentliche Darstellung des Checkpoints. Die unabhängige Nachprüfung bestätigte am 13. Dezember 2026 alle 25 Prüfszenarien. Die GitHub-Abnahme ist offen. Aktueller Lieferstand, Belegpfade und offene Aktivierungsschritte stehen im [Prüfbericht](PHASE_09F_PRUEFBERICHT.md).
+
+Arbeitsbranch `feature/festival-years-dynamic-data`, Bezug `62c30fadd0cb70a6bb1dbbf426bc10c2ff18ad03`. Einstieg über den [09F-Prüfbericht](PHASE_09F_PRUEFBERICHT.md), die [Dateiliste für master](phase09f-master-files.txt) und die [Aktivierungsanleitung](GITHUB_ACTIONS_EINRICHTUNG.md). Lokale Änderungen zuerst mit diesem Bezug vergleichen. Der Zeitplan benötigt nach der unabhängigen Kontrolle eine eigene Freigabe.
+
+## Übergabestand zum Abschluss von 09E vom 13. Dezember 2026
 
 **Unabhängig technisch und manuell abgenommen am 13. Dezember 2026.** Branch `feature/festival-years-dynamic-data`, Ausgangscommit `b602a78`, Arbeitsversion `1.4.0-alpha.14` (28).
 
@@ -12,7 +18,7 @@ Vor der ersten Änderung wurden 16 geänderte Dateien, 26 unversionierte Dateien
 - Der lokale Import läuft über `scripts/research_new_bands.py import-review --decisions "<externe gefilterte JSON>" --expected-sha256 c0b6eaaeaff434b4870d2ab66dcd31050b5f2cd67b155b0f3cc5b89c7421e1a0`. Dazu werden die gesicherten Quellmetadaten und Arbeitsvorschauen aus `build/band_image_review` benötigt. Bei fehlender Arbeitsvorschau wird die zum Export gehörende Sicherung geprüft. Der letzte Wiederholungslauf erkannte 34 vorhandene Freigaben und zwölf Ablehnungen. Für 33 offene Fälle meldet die CLI erwartungsgemäß einen von null verschiedenen Rückgabewert. Das Register blieb beim Wiederholungslauf vor Ergänzung des Abnahmevermerks byteidentisch, SHA-256 `c6338b6f7d6cc05fb8f0aa8fd7fc3cda5c8b55ec922ca1a219de4f0a67996365`.
 - Die Recherche für neue Bands erzeugt kombinierte Vorschläge für Profil, Spotify und Bildquellen. Gesperrte Quellen und bekannte Prüfsummen werden bei Recherche bzw. Freigabe berücksichtigt. Die Bestandsrecherche überspringt rein historische Jahre. Manuskripte, Prüfliste und nicht freigegebene Vorschaubilder gehören nicht zu den APK-Assets.
 - Signierte Testpakete #1–#10 sind gegenüber Git unverändert. Alle 22 Dateien von #11 stimmen bytegenau mit der Sicherung überein. #12 ergänzt 32 Fotos. #13 ergänzt Necrotted und Annisokay nach Abgleich der lokalisierten CC-Lizenzlinks. #14 korrigiert die Metadaten unskalierter Originaldateien, darunter die tatsächlichen 700 × 467 Pixel bei Jinjer. Die früher signierten Stände bleiben erhalten. Neue Testschlüssel wurden nach dem bestehenden Archivverfahren im Speicher erzeugt. In der Archiv-Test-App liegen die öffentlichen Prüfschlüssel.
-- Der nächste Entwicklungsauftrag ist 09F. Die unabhängige [Geräteabnahme](TESTPLAN.md) bestätigte den Erhalt aller 17 ursprünglichen Favoriten und der persönlichen Einstellungen. Die Beobachtungen zur Oberfläche sind im [Fahrplan](ENTWICKLUNGSFAHRPLAN.md) vorgemerkt.
+- Stand am Ende von 09E war 09F als nächste Phase vorgesehen. Die unabhängige [Geräteabnahme](TESTPLAN.md) bestätigte den Erhalt aller 17 ursprünglichen Favoriten und der persönlichen Einstellungen. Die Beobachtungen zur Oberfläche sind im [Fahrplan](ENTWICKLUNGSFAHRPLAN.md) vorgemerkt.
 
 ### Automatisierter Nachweis
 

@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
+import json
+from urllib.parse import unquote, urljoin, urlsplit
 import re
 from datetime import date, datetime, timedelta
 from html.parser import HTMLParser
 from typing import Any, Dict, List, Optional, Tuple
 
 from .config import (
-    DEFAULT_SIGNING_DURATION_MINUTES,
     FESTIVAL_DAY_BOUNDARY_HOUR,
     WP_BANDS_PAGE_URL,
     WP_FESTIVAL_ABC_PAGE_URL,
@@ -17,7 +19,7 @@ from .config import (
     WP_RUNNING_ORDER_PAGES_SEARCH_URL,
     WP_SIGNINGS_PAGE_URL,
 )
-from .http_client import FetchError, Fetcher
+from .http_client import FetchError, Fetcher, validate_official_url
 from .models import (
     OfficialSnapshot,
     ParsedBandMention,
@@ -89,43 +91,52 @@ def strip_html_to_lines(fragment: str) -> List[str]:
     return lines
 
 
+_WEEKDAYS = ("montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag")
+_WEEKDAY = r"(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|mo|di|mi|do|fr|sa|so)"
+_DAY = re.compile(
+    rf"^(?:(?P<weekday>{_WEEKDAY})\.?\s*[,:\-]?\s*)?(?P<day>\d{{1,2}})\.\s*"
+    r"(?:(?P<number>\d{1,2})\.(?:\s*(?P<numyear>20\d{2}))?|"
+    r"(?P<month>[A-Za-zÄÖÜäöüß]+)\.?(?:\s+(?P<wordyear>20\d{2}))?)\s*[:.]?$", re.I)
+_DAY_START = re.compile(rf"^(?:{_WEEKDAY}\b|\d{{1,2}}\.\s*(?:\d{{1,2}}\.|[A-Za-zÄÖÜäöüß]))", re.I)
+
+
 def parse_german_date(text: str, default_year: Optional[int] = None) -> Optional[str]:
-    """Parses German date expressions like 'Mittwoch, 7. Juli 2027' or '01.07.2026' into YYYY-MM-DD."""
-    # Format 1: DD.MM.YYYY
-    m_num = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(20\d{2})\b", text)
-    if m_num:
-        d, mo, y = int(m_num.group(1)), int(m_num.group(2)), int(m_num.group(3))
-        try:
-            return date(y, mo, d).isoformat()
-        except ValueError:
-            return None
+    match = _DAY.fullmatch(text.strip())
+    if not match:
+        return None
+    year = match["numyear"] or match["wordyear"] or default_year
+    month = int(match["number"]) if match["number"] else GERMAN_MONTHS.get(match["month"].lower())
+    if not year or not month:
+        return None
+    try:
+        value = date(int(year), month, int(match["day"]))
+    except ValueError:
+        return None
+    if match["weekday"] and not _WEEKDAYS[value.weekday()].startswith(match["weekday"].lower()):
+        return None
+    return value.isoformat()
 
-    # Format 2: D. Monat YYYY
-    m_word = re.search(
-        r"\b(\d{1,2})\.\s*([A-Za-zÄÖÜäöüß]+)\s+(20\d{2})\b",
-        text,
-    )
-    if m_word:
-        d = int(m_word.group(1))
-        month_name = m_word.group(2).lower()
-        y = int(m_word.group(3))
-        mo = GERMAN_MONTHS.get(month_name)
-        if mo:
-            try:
-                return date(y, mo, d).isoformat()
-            except ValueError:
-                return None
 
-    # Format 3: DD.MM. with default_year
-    if default_year is not None:
-        m_short = re.search(r"\b(\d{1,2})\.(\d{1,2})\.(?!\d)", text)
-        if m_short:
-            d, mo = int(m_short.group(1)), int(m_short.group(2))
-            try:
-                return date(default_year, mo, d).isoformat()
-            except ValueError:
-                return None
-    return None
+def program_lines(lines, edition=None):
+    """Emit context boundaries separately, including edition-only headings."""
+    previous_day = None
+    for line in lines:
+        if _DAY_START.match(line) or re.match(r"^(?:Festivaltag|Tag)\s+\d+\b", line, re.I):
+            day = parse_german_date(line, edition)
+            if day is None:
+                raise StructureParseError(f"Unklarer oder widersprüchlicher Festivaltag: {line[:120]}")
+            if previous_day and previous_day[5:7] == "12" and day[5:7] == "01" and not re.search(r"20\d{2}", line):
+                raise StructureParseError("Jahreswechsel ohne explizites Jahr.")
+            previous_day = day
+            edition = int(day[:4])
+            yield line, True, day
+        elif re.fullmatch(r"(?:autogrammstunden|spielplan|spielzeiten|running[ -]?order|tagesaufteilung|rockharz)"
+                          r"\s+(?:rockharz\s+)?20\d{2}\s*:?", line, re.I):
+            previous_day = None
+            edition = int(re.search(r"20\d{2}", line)[0])
+            yield line, True, None
+        else:
+            yield line, False, None
 
 
 def normalize_stage(raw_stage: Optional[str]) -> Optional[str]:
@@ -160,6 +171,8 @@ def resolve_slot_datetimes(
         candidate_end = datetime(end_calendar_day.year, end_calendar_day.month, end_calendar_day.day, eh, em)
         if candidate_end <= start_dt:
             candidate_end += timedelta(days=1)
+        if candidate_end - start_dt > timedelta(hours=8):
+            raise StructureParseError("Unplausibles Zeitfenster über acht Stunden.")
         end_dt = candidate_end
     elif default_duration_minutes is not None:
         end_dt = start_dt + timedelta(minutes=default_duration_minutes)
@@ -261,25 +274,17 @@ def parse_daily_split_html(
     current_day: Optional[str] = None
     in_section = False
 
-    weekday_re = re.compile(
-        r"^(?:Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)\s*,?\s+(.+)$",
-        re.IGNORECASE,
-    )
-
-    for line in lines:
+    for line, boundary, day in program_lines(lines, target_year):
+        if boundary:
+            current_day = day if day and int(day[:4]) == target_year else None
+            if current_day:
+                in_section = True
+                if current_day not in dates_found:
+                    dates_found.append(current_day)
+            continue
         if "tagesaufteilung" in line.lower() and len(line) < 60:
             in_section = True
             continue
-
-        m_day = weekday_re.match(line)
-        if m_day:
-            parsed_d = parse_german_date(line, default_year=target_year)
-            if parsed_d and parsed_d.startswith(f"{target_year}-"):
-                in_section = True
-                current_day = parsed_d
-                if parsed_d not in dates_found:
-                    dates_found.append(parsed_d)
-                continue
 
         if in_section and current_day:
             # Stop if we hit ticket/footer prose after the daily split
@@ -321,6 +326,7 @@ def parse_running_order_html(
     content_html: str,
     target_year: int,
     source: SourceRef,
+    edition: Optional[int] = None,
 ) -> Tuple[Optional[int], List[ParsedScheduleSlot]]:
     """
     Parses an official ROCKHARZ Running Order page/post.
@@ -350,15 +356,14 @@ def parse_running_order_html(
         re.IGNORECASE,
     )
 
-    for line in lines:
-        parsed_d = parse_german_date(line)
-        if parsed_d:
-            yr = int(parsed_d[:4])
-            detected_years.add(yr)
-            if yr == target_year:
-                current_day = parsed_d
-            else:
-                current_day = None
+    for line, boundary, day in program_lines(lines, edition):
+        if boundary:
+            current_day = None
+            current_stage = None
+            if day:
+                detected_years.add(int(day[:4]))
+                if int(day[:4]) == target_year:
+                    current_day = day
             continue
 
         # Standalone stage subheading
@@ -371,6 +376,8 @@ def parse_running_order_html(
 
         m_time = time_range_re.match(line)
         if not m_time:
+            if re.match(r"^\d{1,2}[:.]\d{2}", line):
+                raise StructureParseError(f"Unvollständige Spielzeit: {line[:120]}")
             continue
 
         start_raw = m_time.group("start").replace(".", ":")
@@ -411,6 +418,8 @@ def parse_running_order_html(
                 band_name = rest
                 stage = current_stage
 
+        if stage not in ("Rock Stage", "Dark Stage"):
+            raise StructureParseError(f"Unbekannte oder fehlende Bühne in der Running Order: {line[:160]}")
         if not band_name or len(band_name) < 2:
             continue
 
@@ -431,7 +440,7 @@ def parse_running_order_html(
             )
         )
 
-    inferred_year = max(detected_years) if detected_years else None
+    inferred_year = target_year if slots else max(detected_years, default=None)
     return inferred_year, slots
 
 
@@ -439,6 +448,7 @@ def parse_signings_page_html(
     content_html: str,
     target_year: int,
     source: SourceRef,
+    edition: Optional[int] = None,
 ) -> Tuple[Optional[int], List[ParsedScheduleSlot]]:
     """
     Parses official /infos/autogrammstunden page HTML.
@@ -458,12 +468,13 @@ def parse_signings_page_html(
         re.IGNORECASE,
     )
 
-    for line in lines:
-        parsed_d = parse_german_date(line)
-        if parsed_d:
-            yr = int(parsed_d[:4])
-            detected_years.add(yr)
-            current_day = parsed_d if yr == target_year else None
+    for line, boundary, day in program_lines(lines, edition):
+        if boundary:
+            current_day = None
+            if day:
+                detected_years.add(int(day[:4]))
+                if int(day[:4]) == target_year:
+                    current_day = day
             continue
 
         if current_day is None:
@@ -485,7 +496,6 @@ def parse_signings_page_html(
             festival_day_iso=current_day,
             start_hhmm=start_raw,
             end_hhmm=end_raw,
-            default_duration_minutes=None if end_raw else DEFAULT_SIGNING_DURATION_MINUTES,
         )
         slots.append(
             ParsedScheduleSlot(
@@ -499,7 +509,7 @@ def parse_signings_page_html(
             )
         )
 
-    inferred_year = max(detected_years) if detected_years else None
+    inferred_year = target_year if slots else max(detected_years, default=None)
     return inferred_year, slots
 
 
@@ -787,11 +797,124 @@ def determine_target_year(
     return baseline_latest_year, "Fallback auf manifest.json latestYear"
 
 
+class ScheduleAttachments(HTMLParser):
+    """Keep the original file, visible label and nearest section heading together."""
+
+    def __init__(self, base: str):
+        super().__init__()
+        self.base = base
+        self.media = []
+        self.anchor = None
+        self.heading = ""
+        self.in_heading = False
+        self.blocks = []
+        self.in_json = False
+
+    def media_entry(self, raw, label):
+        link = urljoin(self.base, raw or "").partition("#")[0]
+        if not raw or not urlsplit(link).path.lower().endswith((".pdf", ".jpg", ".jpeg", ".png", ".webp", ".svg", ".avif", ".gif")):
+            return None
+        try:
+            validate_official_url(link)
+        except FetchError:
+            return None
+        entry = [link, label, self.heading]
+        self.media.append(entry)
+        return entry
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        label = " ".join(values.get(k) or "" for k in ("alt", "title", "class", "aria-label"))
+        if re.fullmatch(r"h[1-6]", tag):
+            self.heading = ""
+            self.in_heading = True
+        if tag == "script":
+            self.in_json = values.get("type") == "application/ld+json"
+        if tag == "a":
+            self.anchor = self.media_entry(values.get("href"), label)
+        if tag == "img":
+            if self.anchor is not None:
+                self.anchor[1] += " " + label
+            else:
+                self.media_entry(values.get("src"), label)
+
+    def handle_endtag(self, tag):
+        if re.fullmatch(r"h[1-6]", tag):
+            self.in_heading = False
+        if tag == "script":
+            self.in_json = False
+        if tag == "a":
+            self.anchor = None
+
+    def handle_data(self, data):
+        if self.in_json:
+            self.blocks.append(json.loads(data))
+        elif self.in_heading:
+            self.heading += data
+        elif self.anchor is not None:
+            self.anchor[1] += " " + data
+
+    def program_files(self, year, page_label):
+        urls = {entry[0] for entry in self.media}
+        found = set()
+        for url, label, heading in self.media:
+            filename = unquote(urlsplit(url).path.rsplit("/", 1)[-1])
+            text = f"{filename} {label}".lower()
+            if re.search(r"logo|sponsor|social[-_ ]?media|favicon|banner|ticket|portrait|werbung|plakat|anfahrt|lageplan|parkplan|impressum|datenschutz|pressefoto", text):
+                continue
+            if not re.search(r"autogramm|signing|running[-_ ]?order|spiel(plan|zeiten)|schedule|timetable|programm|zeitplan|vollst.ndig|(?:^|[\W_])plan(?:[\W_]|$)", text):
+                schedule_context = re.search(r"autogramm|running[ -]?order|spiel(plan|zeiten)", heading + " " + page_label, re.I)
+                if not (filename.lower().endswith(".pdf") and schedule_context
+                        and re.search(r"download|programm|plan|pdf", label, re.I)):
+                    continue
+            years = set(re.findall(r"(?<!\d)20\d{2}(?!\d)", text))
+            if not years:
+                years = set(re.findall(r"(?<!\d)20\d{2}(?!\d)", heading or "")) or set(
+                    re.findall(r"(?<!\d)20\d{2}(?!\d)", page_label))
+            if years and str(year) not in years:
+                continue
+            full = re.sub(r"-\d{2,4}x\d{2,4}(?=\.[a-z]+(?:\?|$))", "", url, flags=re.I)
+            if url == full or full not in urls:
+                found.add(url)
+        return sorted(found)
+
+    def schedule_slots(self, year, source):
+        slots = []
+        for block in self.blocks:
+            nodes = block if isinstance(block, list) else block.get("@graph", [block]) if isinstance(block, dict) else []
+            for node in nodes:
+                if not isinstance(node, dict) or node.get("@type") != "MusicEvent":
+                    continue
+                performer = node.get("performer")
+                location = node.get("location")
+                if not isinstance(performer, dict) or not isinstance(location, dict):
+                    continue
+                stage = normalize_stage(location.get("name"))
+                name = performer.get("name")
+                if not isinstance(name, str) or not name.strip() or stage not in ("Rock Stage", "Dark Stage"):
+                    raise StructureParseError("JSON-LD-Konzert ohne eindeutige Band oder Bühne.")
+                start, end = [datetime.fromisoformat(node.get(k) or "") for k in ("startDate", "endDate")]
+                # Only accept local festival summer time with explicit offset; never infer a running time.
+                if start.year != year:
+                    continue
+                if any(t.utcoffset() != timedelta(hours=2) or t.month not in (6, 7, 8)
+                       or t.second or t.microsecond for t in (start, end)):
+                    raise StructureParseError("JSON-LD-Zeitzone oder Zeitpräzision redaktionell prüfen.")
+                if not timedelta(0) < end - start <= timedelta(hours=8):
+                    raise StructureParseError("Unplausibles JSON-LD-Zeitfenster.")
+                day = start.date() - timedelta(days=int(start.hour < FESTIVAL_DAY_BOUNDARY_HOUR))
+                slots.append(ParsedScheduleSlot(name, "BAND", day.isoformat(),
+                    start.replace(tzinfo=None).isoformat(timespec="minutes"),
+                    end.replace(tzinfo=None).isoformat(timespec="minutes"), stage, source))
+        return slots
+
+
 def fetch_official_snapshot(
     fetcher: Fetcher,
     baseline_latest_year: int,
     fetched_at: str,
     explicit_year: Optional[int] = None,
+    previous_news_id: Optional[int] = None,
 ) -> OfficialSnapshot:
     """Fetches and normalizes all official ROCKHARZ sources via structured WP REST API."""
     sources_checked: List[Dict[str, Any]] = []
@@ -831,6 +954,21 @@ def fetch_official_snapshot(
         "itemsParsed": len(posts_data),
     })
 
+    newest_id = posts_data[0].get("id") if posts_data else None
+    if previous_news_id and not any(p.get("id") == previous_news_id for p in posts_data):
+        for page_number in range(2, 6):
+            if len(posts_data) < 40 * (page_number - 1):
+                break
+            paged_url = f"{WP_RECENT_POSTS_URL}&page={page_number}"
+            response, more = fetcher.fetch_json(paged_url)
+            sources_checked.append({"name": f"Nachrichtenarchiv Seite {page_number}",
+                                    "url": response.final_url, "status": response.status_code,
+                                    "itemsParsed": len(more)})
+            posts_data.extend(more)
+            if any(p.get("id") == previous_news_id for p in more):
+                break
+        if not any(p.get("id") == previous_news_id for p in posts_data):
+            raise StructureParseError("Lücke im Nachrichtenverlauf. Letzten Prüfstand und offizielle Meldungen abgleichen.")
     # 3. Determine active target year dynamically (or honor manual override)
     target_year, year_source = determine_target_year(
         explicit_year=explicit_year,
@@ -862,6 +1000,8 @@ def fetch_official_snapshot(
         title = html.unescape(post.get("title", {}).get("rendered", ""))
         if "tagesaufteilung" in slug or "tagesaufteilung" in title.lower():
             if str(target_year) in slug or str(target_year) in title:
+                if set(re.findall(r"(?<!\d)20\d{2}(?!\d)", slug + " " + title)) != {str(target_year)}:
+                    raise StructureParseError("Tagesaufteilung mit mehrdeutigem Jahreskontext.")
                 post_link = str(post.get("link") or "")
                 ds_source = SourceRef(
                     source_id=f"src_rhz_{target_year}_daily_split",
@@ -874,6 +1014,8 @@ def fetch_official_snapshot(
                     target_year=target_year,
                     source=ds_source,
                 )
+                if not daily_split_mentions:
+                    raise StructureParseError(f"Tagesaufteilung konnte nicht gelesen werden: {post_link}")
                 sources_checked.append({
                     "name": f"Tagesaufteilung {target_year} (Post #{post.get('id')})",
                     "url": post_link,
@@ -883,17 +1025,35 @@ def fetch_official_snapshot(
                 })
                 break
 
+    abc_pages, sig_pages = [], []
     # 5. Fetch Festival-ABC for festival dates if still missing
     try:
         abc_resp, abc_pages = fetcher.fetch_json(WP_FESTIVAL_ABC_PAGE_URL)
         if isinstance(abc_pages, list) and abc_pages:
             abc_page = abc_pages[0]
+            date_sources = [(abc_page.get("link", WP_FESTIVAL_ABC_PAGE_URL), abc_page["content"]["rendered"])]
+            date_sources.extend((p.get("link"), p["content"]["rendered"]) for p in posts_data
+                                if "rockharz" in p["title"]["rendered"].lower())
+            for date_url, fragment in date_sources:
+                if "rockharz" not in fragment.lower():
+                    continue
+                for year_text in sorted(set(re.findall(r"(?<!\d)20\d{2}(?!\d)", fragment))):
+                    future = int(year_text)
+                    if future <= target_year:
+                        continue
+                    first, last = extract_festival_dates_from_abc(fragment, future)
+                    if first and last and first <= last:
+                        review_hints.append(ReviewHint("FUTURE_FESTIVAL_DATES", "MANUAL_REVIEW",
+                            f"Offiziellen Zeitraum für ROCKHARZ {future} redaktionell zuordnen.", date_url,
+                            details={"year": future, "startDate": first, "endDate": last}))
             abc_start, abc_end = extract_festival_dates_from_abc(
                 str(abc_page.get("content", {}).get("rendered", "")),
                 target_year=target_year,
             )
-            start_date = start_date or abc_start
-            end_date = end_date or abc_end
+            if (start_date and abc_start and start_date < abc_start) or (end_date and abc_end and end_date > abc_end):
+                raise StructureParseError("Tagesaufteilung liegt außerhalb des offiziellen Festivalzeitraums.")
+            start_date = abc_start or start_date
+            end_date = abc_end or end_date
             sources_checked.append({
                 "name": "Festival-ABC (/wp-json/wp/v2/pages?slug=festival-abc)",
                 "url": abc_resp.final_url,
@@ -914,88 +1074,44 @@ def fetch_official_snapshot(
     # 6. Check Running Order page/posts for target_year
     running_order_available = False
     running_order_slots: List[ParsedScheduleSlot] = []
-    try:
-        ro_resp, ro_pages = fetcher.fetch_json(WP_RUNNING_ORDER_PAGES_SEARCH_URL)
-        sources_checked.append({
-            "name": "Running-Order-Seitensuche (/wp-json/wp/v2/pages?search=running-order)",
-            "url": ro_resp.final_url,
-            "status": ro_resp.status_code,
-            "itemsParsed": len(ro_pages) if isinstance(ro_pages, list) else 0,
-        })
-        if isinstance(ro_pages, list):
-            for page in ro_pages:
-                p_slug = str(page.get("slug", "")).lower()
-                p_title = html.unescape(page.get("title", {}).get("rendered", ""))
-                if "running" not in p_slug and "running" not in p_title.lower():
-                    continue
-                p_link = str(page.get("link") or "")
-                ro_src = SourceRef(
-                    source_id=f"src_rhz_{target_year}_running_order",
-                    source_name=f"ROCKHARZ Festival - Running Order {target_year}",
-                    url=p_link or None,
-                    fetched_at=fetched_at,
-                )
-                ro_year, slots = parse_running_order_html(
-                    str(page.get("content", {}).get("rendered", "")),
-                    target_year=target_year,
-                    source=ro_src,
-                )
-                if ro_year == target_year and slots:
-                    running_order_available = True
-                    running_order_slots = slots
-                    sources_checked.append({
-                        "name": f"Running Order {target_year} ({p_slug})",
-                        "url": p_link,
-                        "status": 200,
-                        "modifiedGmt": page.get("modified_gmt"),
-                        "itemsParsed": len(slots),
-                    })
-                    break
-    except FetchError as exc:
-        review_hints.append(
-            ReviewHint(
-                code="RUNNING_ORDER_SEARCH_UNAVAILABLE",
-                severity="INFO",
-                message=f"Running-Order-Suche nicht erreichbar: {exc}",
-                source_url=WP_RUNNING_ORDER_PAGES_SEARCH_URL,
-            )
-        )
-
-    # Also check if a Running Order post for target_year contains schedule slots directly
-    if not running_order_available:
-        for post in posts_data:
-            p_slug = str(post.get("slug", "")).lower()
-            p_title = html.unescape(post.get("title", {}).get("rendered", ""))
-            if "running-order" in p_slug or "running order" in p_title.lower():
-                if str(target_year) in p_slug or str(target_year) in p_title:
-                    p_link = str(post.get("link") or "")
-                    ro_src = SourceRef(
-                        source_id=f"src_rhz_{target_year}_running_order_post",
-                        source_name=f"ROCKHARZ Festival - Running Order {target_year}",
-                        url=p_link or None,
-                        fetched_at=fetched_at,
-                    )
-                    ro_year, slots = parse_running_order_html(
-                        str(post.get("content", {}).get("rendered", "")),
-                        target_year=target_year,
-                        source=ro_src,
-                    )
-                    if ro_year == target_year and slots:
-                        running_order_available = True
-                        running_order_slots = slots
-                        break
-
-    if not running_order_available:
-        review_hints.append(
-            ReviewHint(
-                code="RUNNING_ORDER_NOT_PUBLISHED",
-                severity="INFO",
-                message=(
-                    f"Running Order für ROCKHARZ {target_year} ist noch nicht veröffentlicht. "
-                    "Es werden keine künstlichen Auftrittszeiten oder Bühnen erzeugt."
-                ),
-            )
-        )
+    ro_resp, ro_pages = fetcher.fetch_json(WP_RUNNING_ORDER_PAGES_SEARCH_URL)
+    sources_checked.append({"name": "Running-Order-Seitensuche", "url": ro_resp.final_url,
+                            "status": ro_resp.status_code, "itemsParsed": len(ro_pages)})
+    schedules = []
+    for page in [*ro_pages, *posts_data]:
+        label = f"{page.get('slug', '')} {page['title']['rendered']}".lower()
+        if not re.search(r"running[ -]?order|spielplan|spielzeiten", label):
+            continue
+        years = set(re.findall(r"(?<!\d)20\d{2}(?!\d)", label))
+        link = page.get("link") or ro_resp.final_url
+        src = SourceRef(f"src_rhz_{target_year}_running_order", "ROCKHARZ Festival - Running Order", link, fetched_at)
+        fragment = page["content"]["rendered"]
+        page_edition = int(next(iter(years))) if len(years) == 1 else None
+        ro_year, slots = parse_running_order_html(fragment, target_year, src, page_edition)
+        attachments = ScheduleAttachments(link)
+        attachments.feed(fragment)
+        structured = attachments.schedule_slots(target_year, src)
+        if structured:
+            schedules.append(structured)
+        if ro_year == target_year and slots:
+            schedules.append(slots)
+        files = attachments.program_files(target_year, label)
+        for url in files:
+            review_hints.append(ReviewHint("RUNNING_ORDER_MANUAL", "MANUAL_REVIEW",
+                "Offiziellen Spielplan-Anhang redaktionell prüfen.", url, details={"attachment": True}))
+        if not attachments.media and not slots and not structured and (str(target_year) in years or ro_year == target_year):
+            review_hints.append(ReviewHint("RUNNING_ORDER_MANUAL", "MANUAL_REVIEW",
+                "Spielplan ohne auswertbare Termine redaktionell prüfen.", link))
+    if schedules:
+        def signature(schedule):
+            return sorted((s.raw_name.casefold(), s.day_date, s.start_time, s.end_time, s.stage) for s in schedule)
+        if any(signature(schedule) != signature(schedules[0]) for schedule in schedules[1:]):
+            raise StructureParseError("Widersprüchliche offizielle Running Orders. Quellen manuell vergleichen.")
+        running_order_slots = schedules[0]
+        running_order_available = True
+    elif not any(h.code == "RUNNING_ORDER_MANUAL" for h in review_hints):
+        review_hints.append(ReviewHint("RUNNING_ORDER_NOT_PUBLISHED", "INFO",
+            f"Keine auswertbare offizielle Running Order für {target_year} gefunden."))
 
     # 7. Fetch Autogrammstunden page
     signings_available = False
@@ -1011,8 +1127,18 @@ def fetch_official_snapshot(
                 url=sig_link,
                 fetched_at=fetched_at,
             )
+            fragment = sig_page["content"]["rendered"]
+            title = sig_page["title"]["rendered"]
+            editions = set(re.findall(r"(?<!\d)20\d{2}(?!\d)", title))
+            attachments = ScheduleAttachments(sig_link)
+            attachments.feed(fragment)
+            files = attachments.program_files(target_year, title)
+            for url in files:
+                review_hints.append(ReviewHint("SIGNING_MANUAL", "MANUAL_REVIEW",
+                    "Offiziellen Autogramm-Anhang redaktionell prüfen.", url, details={"attachment": True}))
             sig_year, sig_slots = parse_signings_page_html(
-                str(sig_page.get("content", {}).get("rendered", "")),
+                fragment,
+                edition=int(next(iter(editions))) if len(editions) == 1 else None,
                 target_year=target_year,
                 source=sig_src,
             )
@@ -1024,10 +1150,13 @@ def fetch_official_snapshot(
                 "detectedYear": sig_year,
                 "itemsParsed": len(sig_slots),
             })
+            if sig_year == target_year and not sig_slots and not files:
+                review_hints.append(ReviewHint("SIGNING_MANUAL", "MANUAL_REVIEW",
+                    "Autogrammseite für das Zieljahr ohne auswertbare Uhrzeiten.", sig_link))
             if sig_year == target_year and sig_slots:
                 signings_available = True
                 signing_slots = sig_slots
-            else:
+            elif sig_year != target_year and not files:
                 review_hints.append(
                     ReviewHint(
                         code="SIGNINGS_NOT_PUBLISHED_FOR_YEAR",
@@ -1049,6 +1178,35 @@ def fetch_official_snapshot(
             )
         )
 
+    if not any(h.code.endswith("UNAVAILABLE") for h in review_hints) and (not abc_pages or not sig_pages):
+        raise StructureParseError("Erwartete Festival-ABC- oder Autogrammseite fehlt.")
+    if bands_page_year is None and bands_page_mentions:
+        raise StructureParseError("Bandübersicht ohne eindeutiges Festivaljahr.")
+    if not 2026 <= target_year <= 2099:
+        raise StructureParseError("Zieljahr außerhalb des aktiven Festivalbestands.")
+    for post in posts_data:
+        label = f"{post.get('slug', '')} {post['title']['rendered']}".lower()
+        if set(re.findall(r"(?<!\d)20\d{2}(?!\d)", label)) != {str(target_year)}:
+            continue
+        news_source = SourceRef(f"src_rhz_{target_year}_news_{post.get('id', 0)}",
+                                "ROCKHARZ Festival - Bandankündigung", post.get("link"), fetched_at)
+        mentions = []
+        for line in strip_html_to_lines(post["content"]["rendered"]):
+            rename = re.fullmatch(r"(.{2,85}?) (?:heißt|heisst|heißen) (?:jetzt|ab sofort) (.{2,85}?)\.?$", line, re.I)
+            if rename:
+                review_hints.append(ReviewHint("BAND_NAME_CHANGE", "MANUAL_REVIEW",
+                    "Offiziell gemeldete Namensänderung. Bestehende Band-ID redaktionell zuordnen.",
+                    post.get("link"), raw_name=rename[2], details={"oldName": rename[1], "newName": rename[2]}))
+            announcement = re.fullmatch(r"(?:Neu bestätigt|Bestätigte Band)\s*:\s*([^:;!?<>]{2,85})", line, re.I)
+            if announcement:
+                mentions.append(ParsedBandMention(announcement[1].strip(), news_source))
+        if mentions:
+            bands_page_mentions.extend(mentions)
+        elif str(target_year) in label and re.search(r"bandwelle|bandbestätigung|neue[ -]bands|umbenannt|namensänderung", label):
+            review_hints.append(ReviewHint("BAND_NEWS_REVIEW", "MANUAL_REVIEW",
+                "Ankündigung mit der offiziellen Bandliste und bestehenden Identitäten abgleichen.", post.get("link"),
+                details={"postContentSha256": hashlib.sha256(post["content"]["rendered"].encode()).hexdigest()}))
+
     # 8. Parse explicit cancellations & replacement announcements from news posts
     cancellations, post_hints = parse_cancellation_and_replacement_posts(
         posts=posts_data,
@@ -1060,6 +1218,7 @@ def fetch_official_snapshot(
     return OfficialSnapshot(
         target_year=target_year,
         year_source=year_source,
+        newest_news_id=newest_id,
         fetched_at=fetched_at,
         start_date=start_date,
         end_date=end_date,

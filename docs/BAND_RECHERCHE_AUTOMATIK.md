@@ -1,5 +1,9 @@
 # Automatische Bandrecherche & Dynamische Spotify-Links (Phase 09C)
 
+## Anbindung an die stündliche Festivalüberwachung
+
+Jeder neue Band- oder Ersatzbandeintrag wird anhand seiner eigenen Änderungs-ID geprüft. Auch bei einem gesperrten Gesamtpaket läuft die Recherche für unabhängig offene Bands. Abgelehnte Vorschläge und redaktionell geschützte Bandprofile bleiben gesperrt. Unbearbeitete Vorschläge mit technischem Netzwerkfehler bei Identität oder Bildrecherche dürfen nach einem Tag und nach einem weiteren Abstand von zwei Tagen erneut geprüft werden. Nach drei Versuchen oder bei manueller Bearbeitung ist eine redaktionelle Entscheidung erforderlich. Geschützte Bandprofile und vorhandene Entscheidungen werden berücksichtigt. Jeder fertige Vorschlag wird einzeln gespeichert. Quellenfehler, nicht eindeutige Künstler und fehlende Rechte bleiben im Prüfbericht sichtbar. Im Workflow führt die Wiederherstellung des Vorschlagsspeichers die Recherche über frische Runner hinweg fort. [Betriebsanleitung](GITHUB_ACTIONS_EINRICHTUNG.md)
+
 Diese Anleitung beschreibt den dauerhaften, reproduzierbaren Ablauf zur automatischen Recherche neu erkannter Bands, zur redaktionellen Prüfung und inhaltsgebundenen Freigabe sowie zur sicheren Auslieferung verifizierter Spotify-Links über signierte Datenpakete – ohne kostenpflichtige KI-APIs und ohne neuen App-Build ab Version `1.4.0-alpha.12` (`versionCode = 26`).
 
 ---

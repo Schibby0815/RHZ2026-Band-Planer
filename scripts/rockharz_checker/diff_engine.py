@@ -269,10 +269,15 @@ def run_diff_and_build_candidate(
         if e.get("type") == "BAND" and e.get("status") != "CANCELLED"
     }
     primary_band_count = max(
-        len(snapshot.bands_page_bands),
-        len(snapshot.daily_split_bands),
+        len({s.raw_name.casefold() for s in snapshot.bands_page_bands}),
+        len({s.raw_name.casefold() for s in snapshot.daily_split_bands}),
         len({s.raw_name.lower() for s in snapshot.running_order_slots}),
     )
+    if existing_active_band_ids and snapshot.bands_page_bands and (
+        len({m.raw_name.casefold() for m in snapshot.bands_page_bands})
+        < len(existing_active_band_ids) * (1 - config.max_unexplained_drop_ratio)
+    ):
+        raise PlausibilityError("Unvollständige Daten: unplausibler Datenschwund in der offiziellen Bandübersicht.")
     if existing_active_band_ids and primary_band_count < config.min_plausible_band_count:
         raise PlausibilityError(
             f"Unvollständige Daten: Nur {primary_band_count} Bands erkannt "
@@ -339,6 +344,13 @@ def run_diff_and_build_candidate(
         if not clean:
             return None, False
 
+        for hint in snapshot.review_hints:
+            if hint.code == "BAND_NAME_CHANGE" and str(hint.raw_name).casefold() == clean.casefold():
+                old = resolver.resolve_detailed(hint.details["oldName"]).match
+                current = resolver.resolve_detailed(clean).match
+                if old and (current is None or current.band_id == old.band_id):
+                    return old.band_id, False
+                return None, False
         res = resolver.resolve_detailed(clean)
         if res.match is not None:
             if res.match.match_kind == "VERIFIED_ALIAS":
@@ -870,6 +882,8 @@ def run_diff_and_build_candidate(
             continue
         observed_live_band_ids.add(bid)
         if mention.day_date:
+            if bid in daily_day_by_band and daily_day_by_band[bid][0] != mention.day_date:
+                raise PlausibilityError(f"Mehrere Tageszuordnungen für {bid}. Auftrittsidentitäten manuell prüfen.")
             daily_day_by_band[bid] = (mention.day_date, mention.source)
 
     bands_page_by_id: Dict[str, ParsedBandMention] = {}
@@ -985,7 +999,7 @@ def run_diff_and_build_candidate(
 
                 if day_changed:
                     last_stable_src = record_change(
-                        category_de="Geänderter Auftrittstag",
+                        category_de="Geänderter Auftrittstag" if evt.get("dayDate") else "Erstmals veröffentlichter Auftrittstag",
                         change_type="DAY_SHIFT",
                         band_id=bid,
                         event_id=evt["eventId"],
@@ -997,7 +1011,7 @@ def run_diff_and_build_candidate(
 
                 if time_changed:
                     last_stable_src = record_change(
-                        category_de="Geänderte Auftrittszeit",
+                        category_de="Geänderte Auftrittszeit" if evt.get("startTime") else "Erstmals veröffentlichte Spielzeit",
                         change_type="TIME_SHIFT",
                         band_id=bid,
                         event_id=evt["eventId"],
@@ -1010,7 +1024,7 @@ def run_diff_and_build_candidate(
 
                 if stage_changed:
                     last_stable_src = record_change(
-                        category_de="Geänderte Bühne",
+                        category_de="Geänderte Bühne" if evt.get("stage") else "Erstmals veröffentlichte Bühne",
                         change_type="STAGE_SHIFT",
                         band_id=bid,
                         event_id=evt["eventId"],
@@ -1072,7 +1086,7 @@ def run_diff_and_build_candidate(
             if new_day is not None and evt.get("dayDate") != new_day:
                 if evt.get("startTime") is None:
                     stable_src = record_change(
-                        category_de="Geänderter Auftrittstag",
+                        category_de="Geänderter Auftrittstag" if evt.get("dayDate") else "Erstmals veröffentlichter Auftrittstag",
                         change_type="DAY_SHIFT",
                         band_id=bid,
                         event_id=evt["eventId"],
@@ -1190,9 +1204,12 @@ def run_diff_and_build_candidate(
                     continue
 
                 day_changed = evt.get("dayDate") != slot.day_date
+                end_time = slot.end_time
+                if end_time is None and evt.get("startTime") == slot.start_time:
+                    end_time = evt.get("endTime")
                 old_tr = _format_time_range(evt.get("startTime"), evt.get("endTime"))
-                new_tr = _format_time_range(slot.start_time, slot.end_time)
-                time_changed = (evt.get("startTime") != slot.start_time) or (evt.get("endTime") != slot.end_time)
+                new_tr = _format_time_range(slot.start_time, end_time)
+                time_changed = old_tr != new_tr
                 target_stage = slot.stage or "Signing Area"
                 stage_changed = evt.get("stage") != target_stage
                 last_sig_src = slot.source
@@ -1219,7 +1236,7 @@ def run_diff_and_build_candidate(
                         source=slot.source,
                     )
                     evt["startTime"] = slot.start_time
-                    evt["endTime"] = slot.end_time
+                    evt["endTime"] = end_time
                 if stage_changed:
                     last_sig_src = record_change(
                         category_de="Neue oder geänderte Autogrammstunde",

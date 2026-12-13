@@ -398,7 +398,7 @@ class RockharzDataCheckerTest(unittest.TestCase):
         self.assertEqual(sig_ae["type"], "SIGNING")
         self.assertEqual(sig_ae["stage"], "Signing Area")
         self.assertEqual(sig_ae["startTime"], "2027-07-07T16:00")
-        self.assertEqual(sig_ae["endTime"], "2027-07-07T16:30")  # default 30m
+        self.assertIsNone(sig_ae["endTime"])  # Official source only states the start.
 
         sig_aa = ev_map["evt_rhz_2027_band_amon_amarth_sig_1"]
         self.assertEqual(sig_aa["startTime"], "2027-07-10T18:00")
@@ -650,6 +650,8 @@ class RockharzDataCheckerTest(unittest.TestCase):
     # 14. GitHub Actions Workflow Sicherheits- & Kostenprüfung (inkl. SHA-Pinning & persist-credentials)
     def test_14_github_actions_workflow_configuration(self) -> None:
         wf_path = _REPO_ROOT / ".github" / "workflows" / "rockharz-data-check.yml"
+        if _REPO_ROOT.parts[-2:] == ("automation", "rockharz-09f"):
+            wf_path = _REPO_ROOT.parents[1] / ".github" / "workflows" / wf_path.name
         self.assertTrue(wf_path.is_file(), "GitHub Actions Workflow muss existieren.")
         content = wf_path.read_text(encoding="utf-8")
         self.assertIn('cron: "17 * * * *"', content)
@@ -773,8 +775,8 @@ class RockharzDataCheckerTest(unittest.TestCase):
         ch = res2.report_payload["changes"][0]
         self.assertEqual(ch["type"], "TIME_SHIFT")
         self.assertEqual(ch["eventId"], "evt_rhz_2027_band_arch_enemy_sig_1")
-        self.assertEqual(ch["oldValue"], "2027-07-07T16:00 - 2027-07-07T16:30")
-        self.assertEqual(ch["newValue"], "2027-07-07T16:45 - 2027-07-07T17:15")
+        self.assertEqual(ch["oldValue"], "2027-07-07T16:00")
+        self.assertEqual(ch["newValue"], "2027-07-07T16:45")
 
     # 18. HTTP-Redirect-Allowlist, robots.txt-Sperre & Response-Größenlimit
     def test_18_http_redirect_robots_and_size_guards(self) -> None:

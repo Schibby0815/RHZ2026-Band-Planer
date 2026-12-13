@@ -1,5 +1,9 @@
 # Entwicklungsstatus: RHZ Band Planer
 
+## Phase 09F – unabhängige lokale Nachprüfung bestanden
+
+Ausgangscommit `62c30fa`, App-Version 1.4.0-alpha.14 (28). Der Datenchecker vergleicht die offiziellen Quellen, speichert Beobachtungen und bindet Profil-, Spotify- und Bildvorschläge ein. Der isolierte Übernahmeumfang für den Standardbranch steht fest. Die unabhängige Erstprüfung ergab drei Korrekturen. Die unabhängige lokale Nachprüfung ist bestanden und die GitHub-Sicherung ist freigegeben. Die unabhängige GitHub-Abnahme steht aus. Danach folgen gezielte Übernahme, zwei manuelle Actions-Läufe und der Nachweis des Zeitplans. [Technischer Prüfbericht](PHASE_09F_PRUEFBERICHT.md)
+
 ## Phase 09E – technisch und manuell abgenommen (13. Dezember 2026)
 
 Version `1.4.0-alpha.14`, Code 28. Technische Regression und alle vier APK-Builds sind abgeschlossen. Die regulären Daten enthalten 42 Fotos für 108 Profile, davon 20 für 2026 und 22 für 2027. Von 67 positiven Sichtentscheidungen führten 34 zur Medienfreigabe. 33 Motive bleiben wegen Quellhinweisen zu Persönlichkeitsrechten zurückgestellt. Zwölf Ablehnungen sind dateigebunden dokumentiert.
@@ -116,7 +120,7 @@ Dieses Dokument dient als lebender Entwicklungsbericht und wird nach jeder abges
 
 ### Nächster konkreter Entwicklungsschritt
 - **Phase 09D (`1.4.0-alpha.13` / `versionCode = 27`) ist abgeschlossen, unabhängig abgenommen und auf GitHub (`feature/festival-years-dynamic-data`) gesichert.**
-- **Nächster Auftrag nach Sicherung von 09E:** Phase 09F gemäß Entwicklungsfahrplan.
+- **Aktueller Prüfauftrag:** Unabhängige Kontrolle der lokalen Phase 09F gemäß Entwicklungsfahrplan.
 
 ---
 

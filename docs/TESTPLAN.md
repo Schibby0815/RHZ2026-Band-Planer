@@ -1,5 +1,17 @@
 # Testplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
+## Unabhängige Prüfung der Festivalüberwachung
+
+Lokaler Referenzstand nach dem Korrekturlauf sind 87 bestandene Python-Tests und 58 bestandene Tests im isolierten Übernahmebaum unter CPython 3.12.10. Die 58 Tests sind in den 87 enthalten. Alle 25 zusätzlich gelieferten Szenarien wurden aus einer Kopie im Build-Verzeichnis wiederholt. [Messwerte und Live-Belege](PHASE_09F_PRUEFBERICHT.md)
+
+1. Im Arbeitsbranch Git-Diff einschließlich unversionierter Dateien prüfen. App-Daten, Archivpakete und Keepalive mit dem Ausgangsstand vergleichen.
+2. Unter Python 3.12 `python -m unittest discover -s scripts/tests -p "test_*.py" -v` ausführen. Die Änderungen an Bandlisten, Daten, Spielzeiten und Ankündigungen in den Monitor-Tests sind lokale Simulationen.
+3. Das isolierte Inventar mit `python scripts/prepare_monitor_distribution.py --name unabhaengig` in einem neuen Ausgabeverzeichnis erzeugen. Im Unterordner `automation/rockharz-09f` die Tests mit Muster `test_rockharz_checker*.py` ausführen. Besonders Zeitverschiebung um zehn Minuten, Mitternacht, unvollständige Quellen, Rechte- und Archivschutz vergleichen.
+4. Die 25 Szenarien des unabhängigen Prüfskripts in einer Arbeitskopie unter build ausführen. Datumswechsel und ungültigen Tag in den Event-Einträgen prüfen. Bei `signing-file`, `signing-old-and-new`, `order-mixed` und `order-fullplan` die konkreten Anhang-URLs vergleichen. Bei `with-rejection` muss das Paket gesperrt bleiben und nur die zweite Band einen Recherchevorschlag erhalten. Den abschließenden Baseline-Hashvergleich prüfen. Das externe Originalskript schreibt neben seine eigene Datei und muss deshalb für einen Prüflauf zuerst in ein separates Ausgabeverzeichnis kopiert werden.
+5. Zwei echte Läufe aus dem isolierten Verzeichnis starten, mit verschiedenen Berichtspfaden und derselben Statusdatei. Bandidentitäten, neue und offene Prüfaufträge, Anhänge mit belegter Festivalausgabe und Kandidatenstatus vergleichen. Bei unveränderten Quellen dürfen keine neuen Prüfaufträge hinzukommen.
+6. Den Test für ausgetauschte Anhangversionen mit unveränderter URL, HEAD-Ausfall und Wiederanlauf ausführen. Die öffentlichen Checkpoint-Felder, Grenzen, Erhalt bereits recherchierter Identitäten und Wiederverwendung verwaister Blöcke nach einem Schreibabbruch prüfen.
+7. Nach separater Freigabe zur GitHub-Sicherung genau den inventarisierten Teilbaum übernehmen. Den monatlichen Keepalive vergleichen, den öffentlichen Zustandsspeicher konfigurieren und zwei manuelle Läufe dokumentieren. Erst danach den stündlichen Lauf aktivieren und einen echten Lauf mit Ereignis `schedule` nachweisen. [Aktivierungsablauf](GITHUB_ACTIONS_EINRICHTUNG.md)
+
 ## Ergebnis der unabhängigen Pixel-10-Abnahme vom 13. Dezember 2026
 
 Beide vorhandenen Installationen wurden auf API 37 von Alpha 13 (27) auf Alpha 14 (28) aktualisiert. Die Archiv-Test-App übernahm #10 → #11 → #12 → #13 → #14. Bei #12 kamen 32 Fotos hinzu, bei #13 zwei weitere. Bei #14 änderten sich Bildangaben. Für alle 46 Bilddateien stimmten Prüfsummen, Dateinummern, Größen und Änderungszeiten vor und nach der Übernahme sowie nach dem Offline-Neustart überein. Das übertragene Datenvolumen wurde nicht gemessen.
