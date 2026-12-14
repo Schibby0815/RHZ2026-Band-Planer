@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from copy import deepcopy
 import json
 import os
 import shutil
@@ -14,6 +15,9 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Optional
 
 from .config import CheckerConfig
+from .identity import BandIdentityResolver
+from .news import review_key
+from .editorial import load_decisions, record_observations, validate_article_register
 from .diff_engine import DiffOutcome, ManualOverrides, PlausibilityError, run_diff_and_build_candidate
 from .http_client import CheckedSources, FetchError, Fetcher, FixtureFetcher, SafeHttpFetcher
 from .models import CheckerStatus, OfficialSnapshot
@@ -322,6 +326,7 @@ def execute_check(
         payload = build_report_payload(status, dry_run, error_message=status.last_error)
         json_p, md_p, _ = write_reports(output_dir, payload, status)
         return RunResult(1, status, payload, json_p, md_p, None)
+    previous_status = deepcopy(status)
     requests = None
     status.last_check_at = check_time
     status.last_error = None
@@ -359,6 +364,14 @@ def execute_check(
         # Early archived-year guard before making network requests
         _check_early_archived_year_protection(baseline_dir, explicit_year)
 
+        # Validate editorial input before network work or candidate creation.
+        decisions = load_decisions(editorial_file or Path(__file__).with_name("editorial.json"), status.observations)
+        articles = status.last_successful_snapshot.get("newsArticles", {})
+        article_cursor = status.last_successful_snapshot.get("articleRecheckCursor", 0)
+        validate_article_register(articles, article_cursor)
+        news_resolver = BandIdentityResolver(
+            json.loads((baseline_dir / "bands.json").read_bytes()),
+            json.loads((baseline_dir / "id_registry.json").read_bytes())["bands"])
         # 2. Fetch official data
         active_fetcher: Fetcher
         if fetcher is not None:
@@ -375,6 +388,9 @@ def execute_check(
             fetched_at=check_time,
             explicit_year=explicit_year,
             previous_news_id=status.newest_news_id,
+            news_resolver=news_resolver,
+            previous_articles=articles,
+            previous_article_cursor=article_cursor,
         )
 
         if any("error" in req for req in requests.requests):
@@ -386,12 +402,6 @@ def execute_check(
         year_entry = next((y for y in baseline_manifest["years"] if y["year"] == snapshot.target_year), None)
         year_data = json.loads((baseline_dir / year_entry["dataUrl"]).read_bytes()) if year_entry else {}
         status.last_published_at = year_data.get("publishedAt")
-        decisions = json.loads((editorial_file or Path(__file__).with_name("editorial.json")).read_bytes())
-        if decisions.get("schemaVersion") != 1 or not isinstance(decisions.get("decisions"), dict):
-            raise ValueError("Ungültiges redaktionelles Entscheidungsregister.")
-        decisions = decisions["decisions"]
-        if any(value not in ("APPROVED", "REJECTED") for value in decisions.values()):
-            raise ValueError("Unbekannte redaktionelle Entscheidung.")
 
         prior_revisions = status.last_successful_snapshot.get("attachmentRevisions", {})
         revisions = {}
@@ -485,19 +495,14 @@ def execute_check(
         for hint in diff_outcome.review_hints:
             if hint.severity != "INFO":
                 row = hint.to_dict()
-                key = hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()
-                entries.append({**row, "changeKey": f"hint_{snapshot.target_year}_{key}"})
-        previously_seen = set(status.observations)
-        seen = set()
-        for row in entries:
-            key = row.get("changeId") or row["changeKey"]
-            seen.add(key)
-            record = status.observations.setdefault(key, {"firstSeen": check_time, "year": snapshot.target_year})
-            record.update({"present": True, "decision": decisions.get(key, "PENDING"), "item": row})
-        for key, record in status.observations.items():
-            if record["year"] == snapshot.target_year and key not in seen:
-                record["present"] = False
-            record["decision"] = decisions.get(key, "PENDING")
+                entries.append({**row, "changeKey": review_key(hint, snapshot.target_year)})
+        current_keys = {row.get("changeId") or row["changeKey"] for row in entries}
+        tracked_news_keys = {f"hint_{row['year']}_{row['revision']}"
+                             for row in snapshot.news_articles.values() if row["year"] == snapshot.target_year}
+        retained_keys = {key for key in tracked_news_keys - current_keys
+                         if status.observations.get(key, {}).get("present") is True}
+        seen, new_keys, migrations = record_observations(
+            status, entries, decisions, snapshot.target_year, check_time, retained_keys)
         status.newest_news_id = snapshot.newest_news_id or status.newest_news_id
         if not rejected and any(h.code in ("RUNNING_ORDER_MANUAL", "SIGNING_MANUAL") for h in diff_outcome.review_hints) and not final_candidate_dir:
             status.last_result = "MANUAL_SOURCE_REVIEW"
@@ -526,7 +531,14 @@ def execute_check(
         payload["approvedYearChecksum"] = year_entry["checksumSha256"] if year_entry else None
         payload["observedBandCount"] = next(s["itemsParsed"] for s in snapshot.sources_checked if s["name"].startswith("Bandübersicht"))
         payload["openReviewIds"] = sorted(k for k in seen if decisions.get(k) is None)
-        payload["newObservationIds"] = sorted(seen - previously_seen)
+        payload["newObservationIds"] = sorted(new_keys)
+        payload["observationMigrations"] = migrations
+        payload["retainedObservationIds"] = sorted(retained_keys)
+        for hint, row in zip(diff_outcome.review_hints, payload["reviewHints"], strict=True):
+            if hint.severity != "INFO":
+                key = review_key(hint, snapshot.target_year)
+                row["observationId"] = key
+                row["reviewStatus"] = decisions.get(key, "PENDING")
         payload["candidateBlockedBy"] = sorted(rejected)
         checksums = payload["candidateChecksumsSha256"]
         package_digest = hashlib.sha256(json.dumps(checksums, sort_keys=True).encode()).hexdigest() if checksums else None
@@ -534,6 +546,8 @@ def execute_check(
         status.last_successful_snapshot = {
             "candidateDigest": package_digest,
             "attachmentRevisions": revisions,
+            "newsArticles": snapshot.news_articles,
+            "articleRecheckCursor": snapshot.article_recheck_cursor,
             "checkedAt": check_time, "targetYear": snapshot.target_year,
             "knownBandCount": payload["knownBandCount"], "observedBandCount": payload["observedBandCount"],
             "approvedYearChecksum": payload["approvedYearChecksum"], "publishedAt": status.last_published_at,
@@ -611,6 +625,8 @@ def execute_check(
             _safe_cleanup_stale_candidates(output_dir)
         except Exception:
             pass
+        status = previous_status
+        status.last_check_at = check_time
         status.last_error = str(exc)
         status.last_failed_check = {"checkedAt": check_time, "reason": str(exc),
                                     "requests": requests.requests if requests else []}

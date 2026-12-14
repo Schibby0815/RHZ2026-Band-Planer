@@ -10,6 +10,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+# GitHub invokes this file directly; package imports and script startup are both supported.
+if __package__:
+    from .editorial import validate_article_register
+else:
+    from editorial import validate_article_register
+
 TITLE = "ROCKHARZ 09F – Maschinenzustand"
 EMPTY = "RHZ09F-INITIALIZE-v1"
 HEADER = "RHZ09F-v2\n"
@@ -96,14 +102,35 @@ def public_state(key, record):
             safe_snapshot[name] = snapshot[name]
     safe_snapshot["attachmentRevisions"] = {k: v for k, v in snapshot.get("attachmentRevisions", {}).items()
                                             if matches(k, HASH) and matches(v, HASH)}
+    if "newsArticles" in snapshot:
+        articles = snapshot["newsArticles"]
+        cursor = snapshot.get("articleRecheckCursor", 0)
+        validate_article_register(articles, cursor)
+        safe_snapshot["newsArticles"] = articles
+        safe_snapshot["articleRecheckCursor"] = cursor
     public["lastSuccessfulSnapshot"] = safe_snapshot
     public["lastFailedCheck"] = fields(record.get("lastFailedCheck") or {}, {"checkedAt": STAMP})
     public["observations"] = {}
-    for key, item in record.get("observations", {}).items():
+    observations = record.get("observations", {})
+    if not isinstance(observations, dict):
+        raise ValueError("Ungültiges Beobachtungsregister.")
+    for key, item in observations.items():
+        if not isinstance(item, dict) or ("decision" in item and item["decision"] not in ("PENDING", "APPROVED", "REJECTED")):
+            raise ValueError("Beschädigter redaktioneller Entscheidungsstand.")
         if not matches(key, CHANGE) or not matches(item.get("firstSeen"), STAMP) or type(item.get("year")) is not int:
             raise ValueError("Ungültiger Beobachtungsschlüssel.")
         public["observations"][key] = {**fields(item, {"firstSeen": STAMP, "decision": "PENDING|APPROVED|REJECTED"}),
                                        "year": item["year"], "present": item.get("present") is True}
+        public["observations"][key].update(fields(item, {"supersedes": CHANGE, "supersededBy": CHANGE}))
+        if "decisionHistory" in item:
+            history = item["decisionHistory"]
+            if not isinstance(history, list) or len(history) > 32 or any(not isinstance(row, dict) for row in history):
+                raise ValueError("Ungültige Entscheidungshistorie.")
+            projected = [fields(row, {"from": "PENDING|APPROVED|REJECTED",
+                                     "to": "APPROVED|REJECTED", "at": STAMP}) for row in history]
+            if any(set(row) != {"from", "to", "at"} for row in projected):
+                raise ValueError("Unvollständige Entscheidungshistorie.")
+            public["observations"][key]["decisionHistory"] = projected
     return public
 
 
@@ -199,7 +226,9 @@ class IssueCheckpoint:
                 value = json.loads((directory / FILES[key]).read_bytes())
                 if public_state(key, value) != value:
                     raise ValueError("Unerwartete Daten im öffentlichen Checkpoint.")
-        (directory / "previous.json").write_bytes(encode({"body": digest(body.encode()), "records": records}))
+        observations = json.loads((directory / FILES["checker"]).read_bytes()).get("observations", {}) if "checker" in records else {}
+        (directory / "previous.json").write_bytes(encode({"body": digest(body.encode()), "records": records,
+                                                         "observations": observations}))
 
     def save(self, directory):
         previous = json.loads((directory / "previous.json").read_bytes())
@@ -225,6 +254,26 @@ class IssueCheckpoint:
             values[key] = value
         if "history" in old and "history" not in values:
             raise ValueError("Beobachtungsverlauf fehlt.")
+        prior_history = previous.get("observations")
+        if not isinstance(prior_history, dict):
+            raise ValueError("Lokaler Vergleichsstand unvollständig; Checkpoint erneut wiederherstellen.")
+        new_history = values.get("history", {})
+        for key, before in prior_history.items():
+            after = new_history.get(key)
+            if (not isinstance(after, dict) or after.get("firstSeen") != before.get("firstSeen")
+                    or after.get("year") != before.get("year")):
+                raise ValueError("Frühere Beobachtung fehlt oder wurde umgeschrieben.")
+            history = before.get("decisionHistory", [])
+            if after.get("decisionHistory", [])[:len(history)] != history:
+                raise ValueError("Frühere Entscheidungshistorie fehlt oder wurde umgeschrieben.")
+            old_decision = before.get("decision", "PENDING")
+            new_decision = after.get("decision", "PENDING")
+            if old_decision in ("APPROVED", "REJECTED") and new_decision == "PENDING":
+                raise ValueError("Frühere redaktionelle Entscheidung darf nicht still entfallen.")
+            if old_decision != new_decision:
+                added = after.get("decisionHistory", [])[len(history):]
+                if not added or added[0]["from"] != old_decision or added[-1]["to"] != new_decision:
+                    raise ValueError("Entscheidungswechsel ohne vollständige Historie.")
         reusable = {c["sha256"]: c for entry in old.values() for c in entry["blocks"] if "comment" in c}
         checked_recent = False
         for key, value in values.items():

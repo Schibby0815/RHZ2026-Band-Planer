@@ -182,7 +182,8 @@ def render_markdown_report(payload: Dict[str, Any]) -> str:
     else:
         for h in hints:
             src_part = f" ([Quelle]({h['sourceUrl']}))" if h.get("sourceUrl") else ""
-            lines.append(f"- **[{h['severity']}] `{h['code']}`:** {h['message']}{src_part}")
+            decision = f" / {h['reviewStatus']}" if h.get("reviewStatus") else ""
+            lines.append(f"- **[{h['severity']}{decision}] `{h['code']}`:** {h['message']}{src_part}")
         lines.append("")
 
     lines.append("## Vergleich und redaktionelle Prüfung")
@@ -191,6 +192,10 @@ def render_markdown_report(payload: Dict[str, Any]) -> str:
     lines.append(f"- Aktuell auf der Bandseite erkannt: {payload.get('observedBandCount', 'unbekannt')}")
     lines.append(f"- Neue Beobachtungen: {len(payload.get('newObservationIds', []))}")
     lines.append(f"- Offene Entscheidungen im aktuellen Befund: {len(payload.get('openReviewIds', []))}")
+    if payload.get("retainedObservationIds"):
+        lines.append("- Weitergeführte Meldungen außerhalb des aktuellen Artikel-Prüfstapels: "
+                     + ", ".join(f"`{key}`" for key in payload["retainedObservationIds"])
+                     + ". Ihr bisheriger Prüfstatus bleibt erhalten; erneuter Abruf folgt in einem späteren Stapel.")
     if payload.get("candidateBlockedBy"):
         lines.append("- Paket wegen einer redaktionell abgelehnten Änderung gesperrt.")
     for request in payload.get("sourceRequests", []):

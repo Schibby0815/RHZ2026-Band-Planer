@@ -107,6 +107,8 @@ class OfficialSnapshot:
     sources_checked: List[Dict[str, Any]]
     review_hints: List[ReviewHint] = field(default_factory=list)
     newest_news_id: Optional[int] = None
+    news_articles: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+    article_recheck_cursor: int = 0
 
 
 @dataclass(frozen=True)
