@@ -20,7 +20,7 @@ from rockharz_checker.config import CheckerConfig
 from rockharz_checker.models import SourceRef
 from rockharz_checker.parsers import (ScheduleAttachments, StructureParseError, parse_daily_split_html,
                                       parse_german_date, parse_running_order_html, parse_signings_page_html)
-from rockharz_checker.runner import execute_check
+from fixture_builder import execute_fixture_check as execute_check
 from rockharz_checker.workflow_state import EMPTY, TITLE, IssueCheckpoint, public_state
 
 BASE = ROOT / "app/src/main/assets"

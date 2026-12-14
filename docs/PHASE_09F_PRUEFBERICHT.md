@@ -1,6 +1,18 @@
-# Phase 09F – technische Übergabe zur unabhängigen Kontrolle
+# Phase 09F – Prüfbericht und aktueller Übergabestand
 
-Stand 13. Dezember 2026. Entwicklung auf `feature/festival-years-dynamic-data` ab `62c30fadd0cb70a6bb1dbbf426bc10c2ff18ad03`. App-Version 1.4.0-alpha.14 (28). Die unabhängige lokale Nachprüfung am 13. Dezember 2026 ist bestanden. Unter Python 3.12.14 bestanden 87 von 87 Tests, davon 58 im isolierten Übernahmebestand. Alle 25 zusätzlichen Szenarien und die SHA-256-Vergleiche aller 87 Übernahmedateien waren erfolgreich. Zwei unabhängige Live-Läufe erkannten 50 Bands für 2027 und dieselben drei offenen Prüfaufträge. Die simulierte GitHub-Schnittstelle bestätigte Speichern und Wiederherstellen. Der Auftrag für die manuelle Einrichtung ist freigegeben. Die unabhängige GitHub-Abnahme und die separate Freigabe des Stundenbetriebs stehen aus.
+## Abschlusskontrolle am 14. Dezember 2026
+
+Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
+
+Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
+
+Bei der unabhängigen Kontrolle um 17:04 Uhr MEZ war für 27 fällige Termine ein automatischer Lauf sichtbar. Auch die erneute Abfrage nach 18:51 Uhr MEZ ergab nur diesen Lauf. Ein Abstand zwischen automatischen Ausführungen lässt sich erst mit einem zweiten Start bestimmen. Weitere Startzeiten, neue Autogrammstunden und die tatsächlichen Spielzeiten nach Veröffentlichung der Running Order sind im Betrieb zu prüfen.
+
+Der automatische Lauf nutzte die frühere Fassung auf `f42944e`. Für die aktuelle Fassung werden der manuelle Funktionslauf, Zustand vor und nach der Migration, Git-Inventar und SHA-256 des heruntergeladenen Berichts separat im lokalen Abschlussverzeichnis `build/phase09f/abschluss-20261214/` belegt. [Redaktionelle Prüfung](PHASE_09F_REDAKTION_FREIGABE.md).
+
+## Historischer Prüfstand vor der GitHub-Einrichtung
+
+Die folgenden Messungen und Live-Berichte dokumentieren den damaligen Stand ab `62c30fa`. Unter Python 3.12.14 bestätigte die unabhängige Nachprüfung 87 von 87 Tests, davon 58 im isolierten Bestand, sowie 25 weitere Szenarien und alle 87 damaligen Übernahmedateien. Zwei Live-Läufe erkannten 50 Bands und drei offene Prüfaufträge. Die darauf folgende GitHub-Einrichtung ist inzwischen erfolgt; diese historische Darstellung ist kein erneuter Einrichtungsauftrag.
 
 ## Korrekturen nach der unabhängigen Funktionsprüfung
 
@@ -46,7 +58,7 @@ Die freigegebene Baseline wird mit Jahresprüfsumme identifiziert, die letzte Ve
 
 Im späteren GitHub-Betrieb liest jeder neue Runner dasselbe gesperrte Zustands-Issue. Der Index wird nach dem Schreiben der geprüften Blöcke gewechselt. Die Einrichtung sieht einen einzigen schreibenden Workflow mit gemeinsamer Concurrency-Gruppe vor. Fremde Kommentare, beschädigte Blöcke, fehlende vorherige Dateien und zwischenzeitlich geänderte Indizes führen zum Abbruch. Große Datenblöcke sind auf 256 × 36.000 Byte je Wert und der Index auf 65.000 Zeichen begrenzt. Ein manuell gelöschtes Issue muss wiederhergestellt werden. [Einrichtung und Wiederanlauf](GITHUB_ACTIONS_EINRICHTUNG.md)
 
-## Automatisierte Nachweise
+## Historische automatisierte Nachweise vor der GitHub-Einrichtung
 
 | Prüfung | Lokales Ergebnis |
 | --- | --- |
@@ -68,7 +80,9 @@ Die Testfälle enthalten unter anderem eine vollständige Running Order, eine Ve
 - Der lokale Richtwert beträgt rund 41,1 Sekunden je gewöhnlichem Lauf für Workflow-Tests und Quellenvergleich. 720 Läufe in 30 Tagen entsprechen rund 8,2 Stunden reiner Laufzeit. Hinzu kommen Checkout, Runnerstart, GitHub-API und Artefaktübertragung. Neue Bands erhalten auf dem Linux-Runner bis zu 120 Sekunden ergänzende Recherche pro Lauf. Der Job ist auf zwölf Minuten begrenzt. Der reale GitHub-Verbrauch wird bei der Aktivierung gemessen. Standard-Runner öffentlicher Repositorys fallen unter GitHubs kostenfreie Nutzung. [GitHub-Abrechnung](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 - Kandidaten werden vollständig validiert. Ein identischer weiter offener Kandidat erzeugt im Zeitplan kein zweites Medienartefakt. Ein manueller Lauf kann ihn erneut bereitstellen. Produktive Signierung und bestätigte Übernahme in die normale App gehören zum gesonderten 09G-Auftrag.
 
-## Freigabepunkte
+## Historische Freigabepunkte der Ersteinrichtung
+
+Diese Schritte wurden bis einschließlich der manuellen GitHub-Abnahme und Aktivierung bereits durchgeführt. Offen bleibt der echte Zeitplannachweis. Für den neuen lokalen Korrekturstand gilt der aktuelle Nachprüfungsplan im verlinkten Korrekturbericht; Issue #1 nicht neu initialisieren.
 
 Der bei der Prüfung von GitHub gemeldete Standardbranch war `master` bei `db9f600f240152d14e3bc34bfb6b6770ee74e90f`. Sein Keepalive-Blob hatte die Git-Objekt-ID `41aa0eea2badd34419dbdce683d63aa14e333891`. Für die Aktivierung den dann aktuellen Standardbranch erneut prüfen.
 

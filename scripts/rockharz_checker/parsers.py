@@ -20,6 +20,8 @@ from .config import (
     WP_SIGNINGS_PAGE_URL,
 )
 from .http_client import FetchError, Fetcher, validate_official_url
+from .identity import BandIdentityResolver
+from .news import MAX_TRACKED_ARTICLES, RECHECK_BATCH, parse_announcement, article_revision, complete_artist_names
 from .models import (
     OfficialSnapshot,
     ParsedBandMention,
@@ -517,6 +519,7 @@ def parse_cancellation_and_replacement_posts(
     posts: List[Dict[str, Any]],
     target_year: int,
     fetched_at: str,
+    resolver: Optional[BandIdentityResolver] = None,
 ) -> Tuple[List[ParsedCancellationProof], List[ReviewHint]]:
     """
     Extracts explicit cancellation & confirmed replacement notices from official news posts for target_year.
@@ -524,6 +527,7 @@ def parse_cancellation_and_replacement_posts(
     """
     proofs: List[ParsedCancellationProof] = []
     hints: List[ReviewHint] = []
+    resolver = resolver or BandIdentityResolver([], [])
 
     cancel_keywords = ("absagen", "abgesagt", "absage", "fällt aus", "faellt aus", "muss passen", "nicht auftreten")
     replace_keywords = ("ersatz", "ersetzt", "springt ein", "springen ein", "nachfolger", "übernimmt", "uebernimmt", "lücke", "luecke", "stattdessen")
@@ -532,7 +536,7 @@ def parse_cancellation_and_replacement_posts(
     # Structured German extraction patterns modeled on real ROCKHARZ 2026 news posts
     # Pattern B: "Absage: <BAND>" or "Bestätigte Absage: <BAND>"
     pat_cancel_label = re.compile(
-        r"(?:Bestätigte\s+)?Absage\s*:\s*(?P<band>[A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)(?:\s*[\(\n.;]|$)",
+        r"(?:^|\n)\s*(?:Bestätigte\s+)?Absage\s*:\s*(?P<band>[^\n]{2,200})",
         re.IGNORECASE,
     )
     # Pattern A1: "... mussten/müssen/muss <BAND> ihren Auftritt/ihr Gastspiel ... absagen"
@@ -558,13 +562,13 @@ def parse_cancellation_and_replacement_posts(
     )
     # Pattern R1: "freuen (wir) uns (sehr), <BAND> für das ROCKHARZ ... ankündigen"
     pat_replace_announce = re.compile(
-        r"freuen\s+(?:wir\s+)?uns(?:\s+sehr)?,\s*(?P<repl>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)\s+für\s+das\s+ROCKHARZ",
+        r"freuen\s+(?:wir\s+)?uns(?:\s+sehr)?,\s*(?P<repl>[^\n]{2,200}?)\s+für\s+das\s+ROCKHARZ",
         re.IGNORECASE,
     )
     # Pattern R2: "Ersatz: <BAND>" / "Ersatzband: <BAND>" / "ersetzt durch <BAND>"
     pat_replace_explicit = re.compile(
         r"(?:(?:Ersatzband|Ersatz)\s*:\s*|ersetzt\s+durch\s+|nachgerückt\s+ist\s+|springt\s+ein\s*:\s*|übernimmt\s*:\s*)"
-        r"(?P<repl>[A-ZÄÖÜ0-9][A-Za-zÄÖÜäöüß0-9 '&.\-!/øåáý]+?)(?:\s*(?:für|am|auf|in|und\s+heizen|bereichert|[.,;\n(]|$))",
+        r"(?P<repl>[^\n]{2,200})",
         re.IGNORECASE,
     )
     # Pattern R3: "Den Opener spielen ... jetzt <BAND>"
@@ -656,42 +660,31 @@ def parse_cancellation_and_replacement_posts(
         evt_type = "SIGNING" if is_signing_cancel else "BAND"
 
         cancelled_names: List[str] = []
+        unclear_cancellation = False
         for pat in (pat_cancel_label, pat_cancel_modal, pat_cancel_perf, pat_cancel_short):
             for m in pat.finditer(full_text):
-                raw_grp = m.group("band").strip(" ,.:;-–—")
-                # Clean leading filler words if captured
-                raw_grp = re.sub(
+                raw = re.sub(
                     r"^(?:leider|kurzfristig|krankheitsbedingt|aus\s+persönlichen\s+gründen|aufgrund\s+von\s+\S+)\s+",
-                    "",
-                    raw_grp,
-                    flags=re.IGNORECASE,
-                ).strip()
-                # Split "EX DEO und KATAKLYSM"
-                sub_names = [p.strip() for p in re.split(r"\s+und\s+|,\s*", raw_grp) if p.strip()]
-                for sn in sub_names:
-                    if 2 <= len(sn) <= 60 and sn.lower() not in {"die", "der", "das", "wir", "ihr", "euch", "leider"}:
-                        if sn not in cancelled_names:
-                            cancelled_names.append(sn)
-            if cancelled_names:
+                    "", m.group("band").strip(), flags=re.IGNORECASE)
+                names, unclear = complete_artist_names(raw, resolver)
+                unclear_cancellation |= unclear
+                cancelled_names.extend(name for name in names if name not in cancelled_names)
+            if cancelled_names or unclear_cancellation:
                 break
 
         replacement_names: List[str] = []
-        if (
-            any(kw in lower_text for kw in replace_keywords)
-            or "ankündigen" in lower_text
-            or "jetzt " in lower_text
-        ):
+        unclear_replacement = False
+        if any(kw in lower_text for kw in replace_keywords) or "ankündigen" in lower_text or "jetzt " in lower_text:
             for pat in (pat_replace_announce, pat_replace_explicit, pat_replace_opener):
-                for m in pat.finditer(full_text):
-                    raw_r = m.group("repl").strip(" ,.:;-–—")
-                    sub_r = [p.strip() for p in re.split(r"\s+und\s+|,\s*", raw_r) if p.strip()]
-                    for sr in sub_r:
-                        if 2 <= len(sr) <= 60 and sr not in replacement_names and sr not in cancelled_names:
-                            replacement_names.append(sr)
-                if replacement_names:
+                matches = list(pat.finditer(full_text))
+                for m in matches:
+                    names, unclear = complete_artist_names(m.group("repl"), resolver)
+                    unclear_replacement |= unclear
+                    replacement_names.extend(name for name in names if name not in replacement_names)
+                if matches:
                     break
 
-        if not cancelled_names:
+        if not cancelled_names or unclear_cancellation:
             hints.append(
                 ReviewHint(
                     code="AMBIGUOUS_CANCELLATION_POST",
@@ -706,48 +699,26 @@ def parse_cancellation_and_replacement_posts(
             )
             continue
 
-        # Pair 1:1 when counts match; if replacement count is ambiguous, do NOT auto-apply ANY replacement or guess!
-        if len(replacement_names) == len(cancelled_names):
-            for c_name, r_name in zip(cancelled_names, replacement_names):
-                proofs.append(
-                    ParsedCancellationProof(
-                        cancelled_raw_name=c_name,
-                        replacement_raw_name=r_name,
-                        evidence_excerpt=title.strip(),
-                        source=src,
-                        event_type=evt_type,
-                        post_modified_gmt=str(post_modified_gmt) if post_modified_gmt else None,
-                    )
-                )
-        elif len(replacement_names) == 0:
-            for c_name in cancelled_names:
-                proofs.append(
-                    ParsedCancellationProof(
-                        cancelled_raw_name=c_name,
-                        replacement_raw_name=None,
-                        evidence_excerpt=title.strip(),
-                        source=src,
-                        event_type=evt_type,
-                        post_modified_gmt=str(post_modified_gmt) if post_modified_gmt else None,
-                    )
-                )
-        else:
-            # Ambiguous pairing (e.g. 2 cancellations, 1 replacement) -> do NOT auto-apply ambiguous pairing; flag for manual review!
-            hints.append(
-                ReviewHint(
-                    code="AMBIGUOUS_REPLACEMENT_PAIRING",
-                    severity="MANUAL_REVIEW",
-                    message=(
-                        f"Ersatzband-Zuordnung in '{title.strip()}' ist nicht 1:1 eindeutig "
-                        f"(Absagen: {cancelled_names}, mögliche Ersatzbands: {replacement_names}). "
-                        "Wird nicht automatisch angewendet."
-                    ),
-                    source_url=link or None,
-                    details={"cancelled": cancelled_names, "replacements": replacement_names},
-                )
-            )
+        # A pair is proven only when there is exactly one target and one complete replacement.
+        # Equal-sized lists alone do not prove which artist replaces which.
+        ambiguous = unclear_replacement or (replacement_names and (
+            len(cancelled_names) != 1 or len(replacement_names) != 1))
+        if ambiguous:
+            hints.append(ReviewHint(
+                code="AMBIGUOUS_REPLACEMENT_PAIRING", severity="MANUAL_REVIEW",
+                message=f"Ersatzbeziehung in '{title.strip()}' ist nicht eindeutig; nur unabhängig belegte Absagen bewerten.",
+                source_url=link or None,
+                details={"cancelled": cancelled_names, "replacements": replacement_names}))
+        for c_name in cancelled_names:
+            proofs.append(ParsedCancellationProof(
+                cancelled_raw_name=c_name,
+                replacement_raw_name=replacement_names[0] if replacement_names and not ambiguous else None,
+                evidence_excerpt=title.strip(), source=src, event_type=evt_type,
+                post_modified_gmt=str(post_modified_gmt) if post_modified_gmt else None))
 
     return proofs, hints
+
+
 
 
 def extract_festival_dates_from_abc(content_html: str, target_year: int) -> Tuple[Optional[str], Optional[str]]:
@@ -915,6 +886,9 @@ def fetch_official_snapshot(
     fetched_at: str,
     explicit_year: Optional[int] = None,
     previous_news_id: Optional[int] = None,
+    news_resolver: Optional[BandIdentityResolver] = None,
+    previous_articles: Optional[Dict[str, Any]] = None,
+    previous_article_cursor: int = 0,
 ) -> OfficialSnapshot:
     """Fetches and normalizes all official ROCKHARZ sources via structured WP REST API."""
     sources_checked: List[Dict[str, Any]] = []
@@ -969,6 +943,31 @@ def fetch_official_snapshot(
                 break
         if not any(p.get("id") == previous_news_id for p in posts_data):
             raise StructureParseError("Lücke im Nachrichtenverlauf. Letzten Prüfstand und offizielle Meldungen abgleichen.")
+    # Review-only articles rotate. Articles carrying program facts must be refreshed on EVERY
+    # run before building a candidate. Legacy records without usage are conservatively factual.
+    active_article_year = explicit_year or bands_page_year or baseline_latest_year
+    missing = {int(pid): row for pid, row in (previous_articles or {}).items()
+               if row.get("year") == active_article_year and not any(p.get("id") == int(pid) for p in posts_data)}
+    required = sorted(pid for pid, row in missing.items() if row.get("usage") != "REVIEW")
+    pending = sorted(pid for pid, row in missing.items() if row.get("usage") == "REVIEW")
+    cursor = previous_article_cursor % len(pending) if pending else 0
+    rotating = (pending[cursor:] + pending[:cursor])[:RECHECK_BATCH]
+    selected = required + rotating
+    if len(selected) > MAX_TRACKED_ARTICLES:
+        raise StructureParseError("Artikel-Nachladegrenze überschritten; letzter Stand bleibt erhalten.")
+    for offset in range(0, len(selected), RECHECK_BATCH):
+        batch = selected[offset:offset + RECHECK_BATCH]
+        url = WP_RECENT_POSTS_URL + "&include=" + ",".join(map(str, batch))
+        response, articles = fetcher.fetch_json(url)
+        if len(articles) != len(batch) or {p.get("id") for p in articles} != set(batch):
+            raise StructureParseError("Gespeicherte Meldungen nicht vollständig und eindeutig wiedergefunden.")
+        posts_data.extend(articles)
+        sources_checked.append({"name": "Erneute Artikelprüfung: " + ",".join(map(str, batch)),
+                                "url": response.final_url, "status": response.status_code,
+                                "itemsParsed": len(articles), "requiredFactArticles": sum(pid in required for pid in batch)})
+    next_cursor = (cursor + len(rotating)) % len(pending) if pending else 0
+    program_article_ids = set()
+
     # 3. Determine active target year dynamically (or honor manual override)
     target_year, year_source = determine_target_year(
         explicit_year=explicit_year,
@@ -1014,6 +1013,7 @@ def fetch_official_snapshot(
                     target_year=target_year,
                     source=ds_source,
                 )
+                program_article_ids.add(post.get("id"))
                 if not daily_split_mentions:
                     raise StructureParseError(f"Tagesaufteilung konnte nicht gelesen werden: {post_link}")
                 sources_checked.append({
@@ -1096,6 +1096,8 @@ def fetch_official_snapshot(
         if ro_year == target_year and slots:
             schedules.append(slots)
         files = attachments.program_files(target_year, label)
+        if any(page is post for post in posts_data) and (structured or (ro_year == target_year and slots) or files):
+            program_article_ids.add(page.get("id"))
         for url in files:
             review_hints.append(ReviewHint("RUNNING_ORDER_MANUAL", "MANUAL_REVIEW",
                 "Offiziellen Spielplan-Anhang redaktionell prüfen.", url, details={"attachment": True}))
@@ -1184,41 +1186,41 @@ def fetch_official_snapshot(
         raise StructureParseError("Bandübersicht ohne eindeutiges Festivaljahr.")
     if not 2026 <= target_year <= 2099:
         raise StructureParseError("Zieljahr außerhalb des aktiven Festivalbestands.")
-    for post in posts_data:
-        label = f"{post.get('slug', '')} {post['title']['rendered']}".lower()
-        if set(re.findall(r"(?<!\d)20\d{2}(?!\d)", label)) != {str(target_year)}:
-            continue
-        news_source = SourceRef(f"src_rhz_{target_year}_news_{post.get('id', 0)}",
-                                "ROCKHARZ Festival - Bandankündigung", post.get("link"), fetched_at)
-        mentions = []
-        for line in strip_html_to_lines(post["content"]["rendered"]):
-            rename = re.fullmatch(r"(.{2,85}?) (?:heißt|heisst|heißen) (?:jetzt|ab sofort) (.{2,85}?)\.?$", line, re.I)
-            if rename:
-                review_hints.append(ReviewHint("BAND_NAME_CHANGE", "MANUAL_REVIEW",
-                    "Offiziell gemeldete Namensänderung. Bestehende Band-ID redaktionell zuordnen.",
-                    post.get("link"), raw_name=rename[2], details={"oldName": rename[1], "newName": rename[2]}))
-            announcement = re.fullmatch(r"(?:Neu bestätigt|Bestätigte Band)\s*:\s*([^:;!?<>]{2,85})", line, re.I)
-            if announcement:
-                mentions.append(ParsedBandMention(announcement[1].strip(), news_source))
-        if mentions:
-            bands_page_mentions.extend(mentions)
-        elif str(target_year) in label and re.search(r"bandwelle|bandbestätigung|neue[ -]bands|umbenannt|namensänderung", label):
-            review_hints.append(ReviewHint("BAND_NEWS_REVIEW", "MANUAL_REVIEW",
-                "Ankündigung mit der offiziellen Bandliste und bestehenden Identitäten abgleichen.", post.get("link"),
-                details={"postContentSha256": hashlib.sha256(post["content"]["rendered"].encode()).hexdigest()}))
-
-    # 8. Parse explicit cancellations & replacement announcements from news posts
+    # Deterministic order keeps candidates independent of the order of include-batch responses.
+    ordered_posts = sorted(posts_data, key=lambda p: p.get("id", 0))
     cancellations, post_hints = parse_cancellation_and_replacement_posts(
-        posts=posts_data,
-        target_year=target_year,
-        fetched_at=fetched_at,
-    )
+        posts=ordered_posts, target_year=target_year, fetched_at=fetched_at, resolver=news_resolver)
     review_hints.extend(post_hints)
+    cancellation_urls = {p.source.url for p in cancellations} | {h.source_url for h in post_hints}
+    news_records = dict(previous_articles or {})
+    for post in ordered_posts:
+        post_id = post.get("id")
+        prior = news_records.get(str(post_id), {})
+        if post_id in program_article_ids:
+            record = {"year": target_year, "revision": article_revision(post, target_year),
+                      "sourceFingerprint": hashlib.sha256(str(post.get("link", "")).encode()).hexdigest(),
+                      "usage": "PROGRAM"}
+        else:
+            result = parse_announcement(post, target_year, fetched_at, news_resolver or BandIdentityResolver([], []),
+                                        tracked=prior.get("year") == target_year or post.get("link") in cancellation_urls)
+            bands_page_mentions.extend(result.mentions)
+            review_hints.extend(result.hints)
+            record = result.record
+            if record and post.get("link") in cancellation_urls:
+                record["usage"] = "FACTS"
+        if record is not None:
+            if type(post_id) is not int or not 0 < post_id < 2**53:
+                raise StructureParseError("Ungültige ID einer relevanten Veranstaltermeldung.")
+            news_records[str(post_id)] = record
+    if len(news_records) > MAX_TRACKED_ARTICLES:
+        raise StructureParseError("Nachrichtenregister voll. Redaktionelle Archivierung erforderlich.")
 
     return OfficialSnapshot(
         target_year=target_year,
         year_source=year_source,
         newest_news_id=newest_id,
+        news_articles=news_records,
+        article_recheck_cursor=next_cursor,
         fetched_at=fetched_at,
         start_date=start_date,
         end_date=end_date,

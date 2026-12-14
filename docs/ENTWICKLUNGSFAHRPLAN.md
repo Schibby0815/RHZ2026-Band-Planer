@@ -1,10 +1,14 @@
 # Entwicklungsfahrplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
-### Fortschreibung am 13. Dezember 2026
+### Fortschreibung am 14. Dezember 2026
 
-Die unabhängige Geräteabnahme für 09E ist bestanden. Der aktive Band-Planer beginnt 2026. Das Jahr 2025 bleibt historische Testgrundlage.
+Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
 
-09F hat die unabhängige lokale Nachprüfung bestanden. Es folgen die kontrollierte manuelle GitHub-Einrichtung und ihre unabhängige Kontrolle. Der Stundenbetrieb erfordert eine separate Freigabe. Vor der Oberflächenumsetzung für 09G werden Ist-Zustand und Entwürfe auf demselben schmalen Gerät gemeinsam verglichen.
+Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
+
+Bei der unabhängigen Kontrolle um 17:04 Uhr MEZ war für 27 fällige Termine ein automatischer Lauf sichtbar. Auch die erneute Abfrage nach 18:51 Uhr MEZ ergab nur diesen Lauf. Ein Abstand zwischen automatischen Ausführungen lässt sich erst mit einem zweiten Start bestimmen. Weitere Startzeiten, neue Autogrammstunden und die tatsächlichen Spielzeiten nach Veröffentlichung der Running Order sind im Betrieb zu prüfen.
+
+Phase 09G sieht signierte Pakete über GitHub Pages, automatische Erkennung und die bestätigte Übernahme ohne neue APK vor. Vor Änderungen an der Oberfläche werden Updateansicht, Änderungsliste, Drei-Punkte-Menü und technische Detailansicht gemeinsam geprüft.
 
 Für diesen Vergleich sind folgende Änderungen vorgemerkt:
 
@@ -186,10 +190,13 @@ Dieses Dokument beschreibt die phasenweise Umsetzung des Projekts. Jede Phase wi
 
 ### Phase 09F – Stündliche Prüfung der offiziellen ROCKHARZ-Daten auf GitHub
 
-- [ ] Erneute unabhängige Codex-Kontrolle der korrigierten Parser, Recherche und Zustandsverwaltung.
-- [ ] Separate Freigabe für die GitHub-Sicherung. Anschließend die inventarisierten Dateien kontrolliert auf master übernehmen und den bestehenden monatlichen Keepalive vergleichen.
-- [ ] Gesperrtes Zustands-Issue und Variablen konfigurieren. Zwei manuelle Actions-Läufe mit demselben Zustand auswerten.
-- [ ] Erst anschließend den stündlichen Lauf aktivieren. Einen echten Lauf mit Ereignis `schedule` anhand von Lauf-ID, Bericht und Checkpoint nachweisen.
+- [x] Bisherige lokale Nachprüfung und GitHub-Sicherung: Entwicklungscommit `5c8286b`, gezielte master-Übernahme `6c40f67`; ursprünglicher Android-Bestand und monatlicher Keepalive erhalten.
+- [x] Gesperrtes Issue #1 und Variablen eingerichtet. Zwei manuelle Actions-Läufe `49108917823` und `49109123684` unabhängig abgenommen (je 58 Tests, Wiederherstellung ohne Duplikate).
+- [x] Stundenbetrieb separat freigegeben und aktiviert; `ROCKHARZ_MONITOR_ENABLED=true`. Temporäre Gegenprobe nach Auswertung mit `f42944e` entfernt.
+- [x] Erster erfolgreicher `schedule`-Lauf 49212196934 einschließlich Artefakt und Zustand unabhängig abgenommen.
+- [x] Titel- und Ersatzbanderkennung, Wiederherstellung, Artikelrotation und dauerhafte Paketsperre unabhängig geprüft.
+- [x] Drei geprüfte V2-Artikel nach Nutzerfreigabe übernommen und unabhängig geprüft. V1-Beobachtungen bleiben mit Ersterfassungszeit erhalten.
+- [ ] Bei weiteren automatischen Läufen Frequenz, Quellen, Berichte, Zustand und neue Autogrammstunden kontrollieren.
 - [x] Neue Bands, Tageszuordnungen, Spielzeiten, Bühnen, Verschiebungen und Absagen mit dem zuletzt freigegebenen Stand vergleichen. Auch Autogrammstunden und künftige Festivaljahre berücksichtigen.
 - [ ] Neue Spielpläne nach ihrer Veröffentlichung zusätzlich gegen die echten HTML-Zeilen und Zeiten abgleichen. Veröffentlichungen nur als PDF oder Grafik erkennen und bei unsicherer Auswertung zur Prüfung vorlegen. Fehlende Angaben oder ein Quellenausfall dürfen keine Absage auslösen.
 - [x] Die Bandrecherche aus 09C und die Bildvorschläge aus 09E an neue Bands anbinden. Änderungen, Konflikte und fehlgeschlagene Prüfungen nachvollziehbar melden. Wiederholte Läufe ohne Änderungen dürfen keine doppelten Vorschläge erzeugen.
@@ -237,7 +244,7 @@ Den aktuellen Stand, offene Abnahmepunkte und die nächste Phase aus diesem Fahr
 - [ ] Offene redaktionelle Rechtefragen und alternative Motive nach 09E weiterverfolgen. Der aktuelle Stand umfasst 42 von 108 aktiven Profilen.
 - [x] Automatische Recherche und Ergänzung künftig neuer Bands einschließlich neuer Spotify-Zuordnungen per Datenupdate *(in Phase 09C abgeschlossen & manuell abgenommen; ergänzende Geräteprüfung mit nativer Spotify-App vorgemerkt)*.
 - [ ] Produktive Veröffentlichungspipeline und Signaturschlüssel.
-- [ ] GitHub Actions und GitHub Pages in 09F und 09G einrichten und prüfen. Der monatliche Keepalive auf `master` ist bereits aktiv. Nur der Datenchecker hat derzeit einen stündlichen Zeitplan im Entwicklungsbranch. Bandrecherche und Veröffentlichung sind dort als manuelle Workflows vorbereitet.
+- [x] Automatischen GitHub-Actions-Start auf master nachgewiesen. Weitere Betriebsbeobachtung der Stundenfolge und des monatlichen Keepalive fortführen. Die produktive Datenbereitstellung gehört zu 09G.
 - [ ] Vollständiger Bibliotheks-, Lizenz- und Sicherheits-Audit.
 - [ ] Repository-Bereinigung (u. a. historische Paritätsberichte).
 - [ ] Kompatibilitätsprüfungen unter Python 3.12 und Android API 26.

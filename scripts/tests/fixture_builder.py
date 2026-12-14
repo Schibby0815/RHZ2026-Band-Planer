@@ -15,6 +15,23 @@ from rockharz_checker.config import (
 )
 
 
+def execute_fixture_check(*args, **kwargs):
+    """Run synthetic tests with an explicit register, independent of production decisions.
+
+    A test-supplied register is passed through unchanged, including deliberately invalid
+    files. Only an omitted/None register gets a temporary empty, valid fixture.
+    """
+    import tempfile
+    from rockharz_checker.runner import execute_check
+    if kwargs.get("editorial_file") is not None:
+        return execute_check(*args, **kwargs)
+    with tempfile.TemporaryDirectory(prefix="rhz_editorial_fixture_") as folder:
+        register = Path(folder) / "editorial.json"
+        register.write_text(json.dumps({"schemaVersion": 1, "decisions": {}}), encoding="utf-8")
+        return execute_check(*args, editorial_file=register,
+                             **{key: value for key, value in kwargs.items() if key != "editorial_file"})
+
+
 def build_bands_page_html(band_names: List[str], year: int = 2027) -> str:
     items = []
     for name in band_names:

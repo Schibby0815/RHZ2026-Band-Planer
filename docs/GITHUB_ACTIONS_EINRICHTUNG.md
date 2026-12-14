@@ -4,7 +4,22 @@ Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für 
 
 ---
 
-## Festivalüberwachung auf dem Standardbranch
+## Betriebsstand am 14. Dezember 2026
+
+Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
+
+Bei der unabhängigen Kontrolle um 17:04 Uhr MEZ war für 27 fällige Termine ein automatischer Lauf sichtbar. Auch die erneute Abfrage nach 18:51 Uhr MEZ ergab nur diesen Lauf. Ein Abstand zwischen automatischen Ausführungen lässt sich erst mit einem zweiten Start bestimmen. Weitere Startzeiten, neue Autogrammstunden und die tatsächlichen Spielzeiten nach Veröffentlichung der Running Order sind im Betrieb zu prüfen.
+
+Für den Stand mit drei freigegebenen Artikeln gilt das Inventar von 96 Dateien. Verifizierte manuelle Läufe der früheren Fassung waren `49108917823` und `49109123684`. Der reguläre `workflow_dispatch` nach Übernahme dient dem Nachweis der Zustandsmigration. Änderungen der Variablen oder am Zeitplan sind dafür nicht erforderlich.
+
+Keine Neuinitialisierung von Issue #1. Vor dem Codewechsel gültigen Checkpoint sichern. Neue Implementierung erhält alte IDs/Entscheidungen, führt Artikelklassifikation und lokale Save-Vergleichshistorie ein. Bereits vor dem Wechsel erzeugte lokale Restore-Ordner erneut frisch wiederherstellen. Save lehnt fehlende frühere Beobachtungen/Historien ab. Der öffentliche Zustand enthält keine freien Artikeltexte.
+
+Fakten-/Programmquellen werden vor jedem Kandidaten frisch abgerufen; reine redaktionelle Artikel rotieren. Höchstens 200 Artikel und zehn zusätzliche Include-Aufrufe mit je höchstens 20 IDs. Die bestehenden Netzwerk-, Job-, Speicher- und Rechtegrenzen bleiben erhalten. Rückwechsel auf alten Code nur mit ausdrücklich geprüfter Formatmigration.
+
+## Festivalüberwachung auf dem Standardbranch – ursprüngliches Einrichtungsverfahren
+
+Die folgenden Schritte dokumentieren die bereits erfolgte Ersteinrichtung. Sie sind kein Auftrag zur Wiederholung oder zum Zurücksetzen des bestehenden Zustandsspeichers.
+
 
 1. Den lokalen Prüfstand unabhängig kontrollieren. `python scripts/prepare_monitor_distribution.py` erzeugt unter `build/phase09f/master-preview` den Übernahmebaum und vergleicht jede Kopie per SHA-256. Die [Dateiliste](phase09f-master-files.txt) nennt jeden Quellpfad. Der Workflow behält seinen Pfad, alle übrigen Dateien erhalten auf master das Präfix `automation/rockharz-09f/`. Dieser Unterordner enthält auch die eigene geprüfte Baseline. Laufzeitwerkzeuge sind Python 3.12, OpenSSL, Bash, jq und die GitHub CLI auf ubuntu-latest.
 2. Nach Freigabe genau diesen Baum gezielt prüfen und auf master übernehmen. Das bestehende monatliche Keepalive bleibt separat. Den SHA des Keepalive vor und nach der Übernahme festhalten. Die Distributionsdateien ausschließlich aus dem geprüften Arbeitsstand übernehmen.
@@ -20,9 +35,17 @@ Das gesperrte Issue ist öffentlich lesbar. Vor jedem Schreibvorgang wird eine e
 
 Der Issue-Text enthält den aktuellen Index. Kleine Zustände liegen direkt darin. Größere JSON-Inhalte liegen in SHA-256-geprüften, wiederverwendbaren Blöcken in Kommentaren des Actions-Bots. Erst nach vollständigem Schreiben wechselt der Index. Der vor dem Lauf gelesene Index muss noch aktuell sein. Der v2-Index und jeder Block werden per SHA-256 geprüft. Ein frischer Runner übernimmt den vollständig geprüften Zustand in einem Schritt. Bei einem abgebrochenen Indexwechsel bleibt der letzte gültige Index lesbar. Die letzten zwei Kommentarseiten werden bei Bedarf auf wiederverwendbare Blöcke geprüft. Die Grenze von 1.500 Kommentaren pro Issue umfasst auch verwaiste Blöcke. Der Lauf stoppt vor einer weiteren Anlage. Dann Zeitplan pausieren, den letzten gültigen Stand kontrolliert exportieren und in einen neuen, gesperrten Speicher migrieren. Niemals den laufenden Index mit dem Initialisierungstext überschreiben. Bei beschädigtem Register stoppt der Checker. Der Workflow erstellt keine Repository-Commits. Die redaktionellen Entscheidungen in `scripts/rockharz_checker/editorial.json` werden unabhängig vom Maschinenzustand versioniert. Die freigegebene Baseline und ihr Prüfsummenbestand bleiben ebenfalls versioniert. Berichte und neue Kandidaten werden sieben Tage aufbewahrt. Identische Kandidaten werden im Zeitplan anhand der Prüfsummen erkannt. Ein manueller Lauf stellt einen weiter gültigen Kandidaten bei Bedarf erneut als Artefakt bereit.
 
+Der korrigierte öffentliche Checkpoint ergänzt ausschließlich numerische Artikel-IDs, Festivaljahr, SHA-256-Version/Quellenfingerprint, den begrenzten Wiederprüfungscursor, verknüpfte Hinweis-IDs und Entscheidungshistorie (Status und UTC-Zeitpunkt). Keine Titel, Artikeltexte oder privaten Notizen werden dafür gespeichert. Höchstens 200 Artikel und 32 Entscheidungswechsel je Beobachtung; bei Erreichen der Grenzen kontrollierter Abbruch statt stiller Löschung. Bis zu 20 ältere Artikel werden in einer zusätzlichen WordPress-Include-Abfrage je Lauf erneut geprüft. Bei 200 außerhalb des Feeds liegenden aktiven Artikeln benötigt eine vollständige Runde zehn erfolgreiche Läufe. Bereits offene Artikelhinweise außerhalb des jeweiligen Stapels bleiben mit ID, Erstsichtung und Entscheidung erhalten und werden im Bericht als weitergeführt ausgewiesen. Fehlerhafte oder unvollständige Antworten erhalten den letzten erfolgreichen Stand.
+
+Die Entscheidungsdatei muss exakt `schemaVersion: 1` und `decisions` enthalten. Entwurfsmarkierungen wie `proposalOnly` sind unzulässig. Frühere APPROVED/REJECTED-Schlüssel müssen weiter enthalten bleiben; Verlust wird als Fehler gemeldet. Eine reine Hinweisablehnung schließt den Hinweis, eine konkrete Änderungsablehnung sperrt weiterhin den gesamten Kandidaten. Unabhängige Recherche wird fortgesetzt. Die drei bisherigen Bandwellen-Empfehlungen bleiben unverbindlich.
+
 Bei manueller Prüfung die ID aus `changes`, `metadataChanges` oder `openReviewIds` übernehmen. Im Entscheidungsregister darf je ID ausschließlich `APPROVED` oder `REJECTED` stehen. Eine Ablehnung einer enthaltenen Programmänderung sperrt den gesamten betroffenen Kandidaten. Eine redaktionelle Zustimmung veröffentlicht kein Paket. Für 09G bleibt eine separate, ausdrücklich bestätigte Übergabe erforderlich.
 
-## 2. Geprüfte Repository-Parameter & GitHub-Kontingente
+## Historische Planungs- und Prüfnachweise aus Phase 07 bis 09C
+
+Die folgenden Abschnitte halten die damaligen Entscheidungen und Testzahlen fest. Sie beschreiben nicht den heutigen Aktivierungsstand. Maßgeblich sind der aktuelle Stand und das gezielte Übernahmeverfahren oben: keine erneute Initialisierung, kein vollständiger Android-Merge und keine Veröffentlichung. Die produktive Datenbereitstellung gehört zur separat freizugebenden Phase 09G. Historische Kontingentangaben sind vor einer Änderung des Betriebsmodells erneut zu prüfen.
+
+## 2. Damals geprüfte Repository-Parameter & GitHub-Kontingente
 
 Abruf über die öffentliche GitHub-API (`https://api.github.com/repos/Schibby0815/RHZ2026-Band-Planer`, Stand 10.12.2026):
 
@@ -87,7 +110,7 @@ Für die sichere Online-Auslieferung in **Phase 08** ist daher ein **vollständi
 
 ---
 
-## 5. Genaue Schritt-für-Schritt-Anleitung für die spätere Einrichtung auf GitHub
+## 5. Historische Schritt-für-Schritt-Anleitung der ursprünglichen Einrichtung
 
 *(Erst ausführen, wenn ein Release-Merge auf den Standardbranch `master` gewünscht ist – **in Phase 07/07A bewusst noch nicht ausgeführt**.)*
 

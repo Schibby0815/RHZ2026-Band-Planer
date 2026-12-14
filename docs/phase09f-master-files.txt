@@ -85,3 +85,12 @@ scripts/tests/fixtures/sample_change_scenario/running_order_pages.json
 scripts/tests/fixtures/sample_change_scenario/signings.json
 scripts/tests/test_rockharz_checker.py
 scripts/tests/test_rockharz_checker_monitor.py
+scripts/rockharz_checker/news.py
+scripts/rockharz_checker/editorial.py
+scripts/tests/test_rockharz_checker_editorial.py
+scripts/tests/fixtures/editorial_news_2027.json
+scripts/tests/editorial_round2_cases.py
+scripts/tests/test_rockharz_checker_editorial_round2.py
+scripts/tests/fixtures/editorial_round2_2027.json
+scripts/tests/test_rockharz_checker_headlines.py
+scripts/tests/test_rockharz_checker_approved_editorial.py

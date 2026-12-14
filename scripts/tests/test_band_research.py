@@ -40,7 +40,7 @@ from rockharz_checker.band_research import (
     verify_proposal_approval,
 )
 from rockharz_checker.config import CheckerConfig
-from rockharz_checker.runner import execute_check
+from fixture_builder import execute_fixture_check as execute_check
 from rockharz_checker.signing import TrustedKeyEntry, verify_signed_package
 from rockharz_checker.validator import validate_package_directory
 

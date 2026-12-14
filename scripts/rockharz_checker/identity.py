@@ -252,42 +252,24 @@ class BandIdentityResolver:
 
         ck = normalize_compact_key(clean)
 
-        # 0a. Explicit manual alias override
-        if ck in self._manual_aliases:
-            valid_targets = sorted(bid for bid in self._manual_aliases[ck] if bid in self._canonical_names)
-            if len(valid_targets) == 1:
-                bid = valid_targets[0]
-                return BandResolutionResult(
-                    match=BandMatchResult(
-                        band_id=bid,
-                        canonical_name=self._canonical_names[bid],
-                        match_kind="OVERRIDE",
-                        confidence=1.0,
-                        note=f"Manuelles Alias-Mapping: '{clean}' -> '{bid}'",
-                    )
-                )
-            if len(valid_targets) > 1:
-                return BandResolutionResult(
-                    ambiguous_band_ids=tuple(valid_targets),
-                    ambiguous_reason=f"Mehrdeutiges manuelles Alias-Mapping für '{clean}': {valid_targets}",
-                )
-
-        # 0b. Verified official website spelling alias (e.g. 'IGELS VS. SHARK' -> 'band_igel_vs_shark')
-        if ck in VERIFIED_OFFICIAL_ALIASES:
-            bid = VERIFIED_OFFICIAL_ALIASES[ck]
-            if bid in self._canonical_names:
-                return BandResolutionResult(
-                    match=BandMatchResult(
-                        band_id=bid,
-                        canonical_name=self._canonical_names[bid],
-                        match_kind="VERIFIED_ALIAS",
-                        confidence=1.0,
-                        note=(
-                            f"Explizit belegte offizielle Schreibvariante: "
-                            f"'{clean}' -> '{self._canonical_names[bid]}' ({bid})"
-                        ),
-                    )
-                )
+        # Explicit aliases must never override an exact name belonging to another artist.
+        exact_ids = self._exact_index.get(clean.lower(), set())
+        manual_ids = self._manual_aliases.get(ck, set())
+        verified_id = VERIFIED_OFFICIAL_ALIASES.get(ck)
+        alias_ids = manual_ids | ({verified_id} if verified_id in self._canonical_names else set())
+        conflicting = exact_ids | alias_ids
+        if len(conflicting) > 1 or any(bid not in self._canonical_names for bid in alias_ids):
+            return BandResolutionResult(
+                ambiguous_band_ids=tuple(sorted(conflicting)),
+                ambiguous_reason=f"Konflikt zwischen exaktem Namen und Alias für '{clean}'.",
+            )
+        if alias_ids:
+            bid = next(iter(alias_ids))
+            return BandResolutionResult(match=BandMatchResult(
+                band_id=bid, canonical_name=self._canonical_names[bid],
+                match_kind="OVERRIDE" if manual_ids else "VERIFIED_ALIAS", confidence=1.0,
+                note=f"Belegtes Alias-Mapping: '{clean}' -> '{bid}'",
+            ))
 
         # 1. Exact case-insensitive match on canonical name or registered alias
         lower = clean.lower()
@@ -307,6 +289,14 @@ class BandIdentityResolver:
             return BandResolutionResult(
                 ambiguous_band_ids=tuple(exact_matches),
                 ambiguous_reason=f"Mehrdeutiger Bandname/Alias '{clean}' passt auf mehrere Bands: {exact_matches}",
+            )
+
+        # A short folded name provides insufficient evidence for merging identities (Ørn/Orn).
+        # Explicit registered aliases and canonical exact names were already handled above.
+        if len(ck) < 5 and ck in self._compact_index and clean.lower() not in OVERRIDDEN_BAND_IDS:
+            return BandResolutionResult(
+                ambiguous_band_ids=tuple(sorted(self._compact_index[ck])),
+                ambiguous_reason=f"Kurze normalisierte Schreibweise '{clean}' benötigt einen Identitätsbeleg.",
             )
 
         # 2. Normalized key match (diacritics / punctuation / quotes)
@@ -370,16 +360,22 @@ class BandIdentityResolver:
 
         # 5. Fuzzy similarity proposals ONLY (NEVER auto-resolved!)
         # Skipped if operator explicitly confirmed this name as a distinct new artist.
-        if ck not in self._confirmed_distinct and len(ck) >= 5:
+        if ck not in self._confirmed_distinct and len(ck) >= 2:
             suggestions: List[FuzzySuggestion] = []
             seen_bids: Set[str] = set()
             for existing_ck, bids in sorted(self._compact_index.items()):
-                if len(existing_ck) < 5:
+                if len(existing_ck) < 2:
                     continue
                 if abs(len(existing_ck) - len(ck)) > 3:
                     continue
                 ratio = difflib.SequenceMatcher(None, ck, existing_ck).ratio()
-                if ratio >= 0.85:
+                short = min(len(ck), len(existing_ck)) < 5
+                # One edit or a swapped pair in a short name is a review, never a new artist.
+                one_edit = (len(ck) == len(existing_ck) and sum(a != b for a, b in zip(ck, existing_ck)) <= 1)
+                one_edit |= any(ck[:i] + ck[i + 1:] == existing_ck for i in range(len(ck)))
+                one_edit |= any(existing_ck[:i] + existing_ck[i + 1:] == ck for i in range(len(existing_ck)))
+                swapped = any(ck[:i] + ck[i + 1] + ck[i] + ck[i + 2:] == existing_ck for i in range(len(ck) - 1))
+                if (short and (one_edit or swapped)) or (not short and ratio >= 0.85):
                     for bid in sorted(bids):
                         if bid not in seen_bids:
                             seen_bids.add(bid)

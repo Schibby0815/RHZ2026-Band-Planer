@@ -41,7 +41,7 @@ from rockharz_checker.identity import (  # noqa: E402
     generate_event_id,
 )
 from rockharz_checker.parsers import resolve_slot_datetimes  # noqa: E402
-from rockharz_checker.runner import execute_check  # noqa: E402
+from fixture_builder import execute_fixture_check as execute_check  # noqa: E402
 from rockharz_checker.validator import (  # noqa: E402
     validate_candidate_against_baseline,
     validate_package_directory,
@@ -728,10 +728,14 @@ class RockharzDataCheckerTest(unittest.TestCase):
                 },
             },
         ]
-        proofs, hints = parse_cancellation_and_replacement_posts(posts, 2027, "2027-06-21T13:17:00Z")
+        from rockharz_checker.identity import BandIdentityResolver
+        resolver = BandIdentityResolver(json.loads((self.baseline_dir / "bands.json").read_bytes()), [])
+        proofs, hints = parse_cancellation_and_replacement_posts(posts, 2027, "2027-06-21T13:17:00Z", resolver)
         pairs = [(p.cancelled_raw_name, p.replacement_raw_name) for p in proofs]
-        self.assertIn(("Gutalax", "Sodom"), pairs)
-        self.assertIn(("Tankard", "Destruction"), pairs)
+        # Two ordered lists do not establish which replacement belongs to which cancellation.
+        self.assertIn(("Gutalax", None), pairs)
+        self.assertIn(("Tankard", None), pairs)
+        self.assertIn("AMBIGUOUS_REPLACEMENT_PAIRING", [h.code for h in hints])
         self.assertIn(("Eluveitie", "PINHEAD"), pairs)
         hint_codes = [h.code for h in hints]
         self.assertIn("AMBIGUOUS_CANCELLATION_POST", hint_codes)
@@ -831,7 +835,13 @@ class RockharzDataCheckerTest(unittest.TestCase):
         self.assertEqual(res.status.last_result, "CHANGES_DETECTED_CANDIDATE_VALID")
         self.assertEqual(res.status.candidate_data_version, 2)
         self.assertEqual(res.report_payload["changesCount"], 11)
-        self.assertEqual(len(res.report_payload["reviewHints"]), 1)
+        # Billing articles are now revision-tracked as complete editorial source documents.
+        # The independent missing-band hint remains; neither may conceal a program change.
+        self.assertEqual(sorted(h["code"] for h in res.report_payload["reviewHints"]),
+                         ["BAND_NEWS_REVIEW", "MISSING_WITHOUT_CANCELLATION_PROOF"])
+        news_hint = next(h for h in res.report_payload["reviewHints"] if h["code"] == "BAND_NEWS_REVIEW")
+        self.assertEqual(news_hint["details"]["revisionVersion"], 2)
+        self.assertEqual(len(news_hint["details"]["articleRevision"]), 64)
         self.assertIsNotNone(res.candidate_dir)
         # Unpublished candidate MUST keep publishedAt = null
         y2027 = json.loads((res.candidate_dir / "json" / "festival_2027.json").read_text(encoding="utf-8"))

@@ -1,8 +1,14 @@
 # Entwicklungsstatus: RHZ Band Planer
 
-## Phase 09F – unabhängige lokale Nachprüfung bestanden
+## Phase 09F – technische und redaktionelle Abnahme am 14. Dezember 2026
 
-Ausgangscommit `62c30fa`, App-Version 1.4.0-alpha.14 (28). Der Datenchecker vergleicht die offiziellen Quellen, speichert Beobachtungen und bindet Profil-, Spotify- und Bildvorschläge ein. Der isolierte Übernahmeumfang für den Standardbranch steht fest. Die unabhängige Erstprüfung ergab drei Korrekturen. Die unabhängige lokale Nachprüfung ist bestanden und die GitHub-Sicherung ist freigegeben. Die unabhängige GitHub-Abnahme steht aus. Danach folgen gezielte Übernahme, zwei manuelle Actions-Läufe und der Nachweis des Zeitplans. [Technischer Prüfbericht](PHASE_09F_PRUEFBERICHT.md)
+Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
+
+Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
+
+Bei der unabhängigen Kontrolle um 17:04 Uhr MEZ war für 27 fällige Termine ein automatischer Lauf sichtbar. Auch die erneute Abfrage nach 18:51 Uhr MEZ ergab nur diesen Lauf. Ein Abstand zwischen automatischen Ausführungen lässt sich erst mit einem zweiten Start bestimmen. Weitere Startzeiten, neue Autogrammstunden und die tatsächlichen Spielzeiten nach Veröffentlichung der Running Order sind im Betrieb zu prüfen.
+
+[Prüfbericht und Verifikation](PHASE_09F_PRUEFBERICHT.md).
 
 ## Phase 09E – technisch und manuell abgenommen (13. Dezember 2026)
 

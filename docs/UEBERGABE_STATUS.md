@@ -1,10 +1,16 @@
 # Technischer Übergabebericht: RHZ2026-Band-Planer
 
-## Übergabe zur manuellen GitHub-Einrichtung von 09F
+## Übergabe zum Abschluss von Phase 09F
 
-Der Korrekturlauf betrifft Datums- und Bühnenkontext, gemischte Programmquellen, unabhängige Bandrecherche und die öffentliche Darstellung des Checkpoints. Die unabhängige Nachprüfung bestätigte am 13. Dezember 2026 alle 25 Prüfszenarien. Die GitHub-Abnahme ist offen. Aktueller Lieferstand, Belegpfade und offene Aktivierungsschritte stehen im [Prüfbericht](PHASE_09F_PRUEFBERICHT.md).
+Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
 
-Arbeitsbranch `feature/festival-years-dynamic-data`, Bezug `62c30fadd0cb70a6bb1dbbf426bc10c2ff18ad03`. Einstieg über den [09F-Prüfbericht](PHASE_09F_PRUEFBERICHT.md), die [Dateiliste für master](phase09f-master-files.txt) und die [Aktivierungsanleitung](GITHUB_ACTIONS_EINRICHTUNG.md). Lokale Änderungen zuerst mit diesem Bezug vergleichen. Der Zeitplan benötigt nach der unabhängigen Kontrolle eine eigene Freigabe.
+Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
+
+Bei der unabhängigen Kontrolle um 17:04 Uhr MEZ war für 27 fällige Termine ein automatischer Lauf sichtbar. Auch die erneute Abfrage nach 18:51 Uhr MEZ ergab nur diesen Lauf. Ein Abstand zwischen automatischen Ausführungen lässt sich erst mit einem zweiten Start bestimmen. Weitere Startzeiten, neue Autogrammstunden und die tatsächlichen Spielzeiten nach Veröffentlichung der Running Order sind im Betrieb zu prüfen.
+
+Für die Übernahme sind die 96 Pfade aus `docs/phase09f-master-files.txt` verbindlich. Den Workflow am bisherigen Pfad und die übrigen Dateien unter `automation/rockharz-09f/` vergleichen. Für beide Commits Git-Objekt-ID und SHA-256 der gespeicherten Bytes prüfen. Beim manuellen Funktionstest V1-Historie, drei genehmigte V2-Nachfolger, unveränderte Ersterfassung und Paketstatus mit dem vorigen Checkpoint vergleichen.
+
+[Prüfbericht](PHASE_09F_PRUEFBERICHT.md) · [Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md).
 
 ## Übergabestand zum Abschluss von 09E vom 13. Dezember 2026
 

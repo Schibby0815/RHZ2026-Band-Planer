@@ -347,8 +347,12 @@ def run_diff_and_build_candidate(
         for hint in snapshot.review_hints:
             if hint.code == "BAND_NAME_CHANGE" and str(hint.raw_name).casefold() == clean.casefold():
                 old = resolver.resolve_detailed(hint.details["oldName"]).match
-                current = resolver.resolve_detailed(clean).match
-                if old and (current is None or current.band_id == old.band_id):
+                current_resolution = resolver.resolve_detailed(clean)
+                current = current_resolution.match
+                if current is not None:
+                    # An announced rename cannot hijack a different existing artist.
+                    return current.band_id, False
+                if old and not current_resolution.requires_manual_review:
                     return old.band_id, False
                 return None, False
         res = resolver.resolve_detailed(clean)
@@ -690,9 +694,11 @@ def run_diff_and_build_candidate(
             )
             continue
 
-        # If replacement name is ambiguous or fuzzy, do NOT auto-apply cancellation/replacement!
-        if proof.replacement_raw_name:
-            r_pre = resolver.resolve_detailed(proof.replacement_raw_name)
+        # Uncertain replacements do not invalidate a separately proven cancellation.
+        # Preserve its target ID, but never create/merge an uncertain replacement.
+        replacement_name = proof.replacement_raw_name
+        if replacement_name:
+            r_pre = resolver.resolve_detailed(replacement_name)
             if r_pre.requires_manual_review:
                 resolve_safely(
                     proof.replacement_raw_name,
@@ -700,7 +706,7 @@ def run_diff_and_build_candidate(
                     allow_create=False,
                     context_label="Ersatzband-Meldung",
                 )
-                continue
+                replacement_name = None
 
         active_targets = find_active_events(c_bid, proof.event_type)
         if not active_targets:
@@ -763,9 +769,9 @@ def run_diff_and_build_candidate(
         # Confirmed replacement band?
         # IMPORTANT (Phase 08 hardening): A replacement band MUST NEVER automatically inherit
         # dayDate, startTime, endTime, or stage from the cancelled event unless explicitly confirmed!
-        if proof.replacement_raw_name:
+        if replacement_name:
             r_bid, _ = resolve_safely(
-                proof.replacement_raw_name,
+                replacement_name,
                 stable_cancel_src,
                 allow_create=True,
                 context_label="Ersatzband-Meldung",
@@ -1116,7 +1122,7 @@ def run_diff_and_build_candidate(
         if evt["type"] != "BAND" or evt["status"] == "CANCELLED":
             continue
         bid = evt["bandId"]
-        if bid not in observed_live_band_ids:
+        if bid not in observed_live_band_ids and bid not in replacement_band_ids and bid not in conflicting_cancel_targets:
             review_hints.append(
                 ReviewHint(
                     code="MISSING_WITHOUT_CANCELLATION_PROOF",
