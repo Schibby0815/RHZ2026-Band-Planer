@@ -2,6 +2,8 @@
 
 ## Abschlussprüfung und Betriebsbeobachtung am 14. Dezember 2026
 
+Die Abschlusswiederholung unter Python 3.12.10 ergab 196 bestandene Tests in 121,216 s sowie 167 im frischen isolierten Baum in 109,079 s, jeweils ohne Fehler oder Überspringungen. Auf GitHub ergab der manuelle Funktionstest weitere 167 bestandene Tests in 31,316 s. Einzelzeiten der lokalen Methoden stehen in den JSON-Protokollen. [Manueller Funktionstest 49355191308](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49355191308).
+
 Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
 
 Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).

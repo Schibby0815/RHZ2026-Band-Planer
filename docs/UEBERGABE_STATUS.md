@@ -2,6 +2,8 @@
 
 ## Übergabe zum Abschluss von Phase 09F
 
+Der Entwicklungscommit [f868fb9](https://github.com/Schibby0815/RHZ2026-Band-Planer/commit/f868fb997a27555a2ef8f807eb0844e730432201) umfasst 32 Dateien. Der gezielte [master-Commit ddbca29](https://github.com/Schibby0815/RHZ2026-Band-Planer/commit/ddbca294759faf64491fa4784b68ddbe5de037c5) änderte 20 der 96 Inventardateien. Alle Git-Objekt-IDs und SHA-256 stimmen paarweise überein. Das Abschlussverzeichnis enthält die beiden Testprotokolle, den Vorher-/Nachher-Vergleich des Checkpoints, das Originalarchiv und die vollständige Dateiliste. [Manueller Funktionstest 49355191308](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49355191308).
+
 Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
 
 Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).

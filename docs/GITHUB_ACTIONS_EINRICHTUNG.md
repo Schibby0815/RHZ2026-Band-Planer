@@ -6,6 +6,8 @@ Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für 
 
 ## Betriebsstand am 14. Dezember 2026
 
+Die gezielte Übernahme auf master ist mit [ddbca29](https://github.com/Schibby0815/RHZ2026-Band-Planer/commit/ddbca294759faf64491fa4784b68ddbe5de037c5) abgeschlossen. Der manuelle Funktionstest lief am 14.12.2026 von 19:02:27 bis 19:03:23 Uhr MEZ. Das gesperrte Issue #1 wurde um 19:03:19 Uhr durch den Workflow fortgeschrieben. Es enthält drei historische und drei zugehörige freigegebene Beobachtungen, bei null Kommentaren. [Manueller Funktionstest 49355191308](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49355191308).
+
 Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
 
 Bei der unabhängigen Kontrolle um 17:04 Uhr MEZ war für 27 fällige Termine ein automatischer Lauf sichtbar. Auch die erneute Abfrage nach 18:51 Uhr MEZ ergab nur diesen Lauf. Ein Abstand zwischen automatischen Ausführungen lässt sich erst mit einem zweiten Start bestimmen. Weitere Startzeiten, neue Autogrammstunden und die tatsächlichen Spielzeiten nach Veröffentlichung der Running Order sind im Betrieb zu prüfen.

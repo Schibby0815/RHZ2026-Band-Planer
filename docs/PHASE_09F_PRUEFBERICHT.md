@@ -2,6 +2,12 @@
 
 ## Abschlusskontrolle am 14. Dezember 2026
 
+**Sicherung und Funktionstest.** Der [Entwicklungscommit f868fb9](https://github.com/Schibby0815/RHZ2026-Band-Planer/commit/f868fb997a27555a2ef8f807eb0844e730432201) sichert alle 32 vorgesehenen Dateien. Im [master-Commit ddbca29](https://github.com/Schibby0815/RHZ2026-Band-Planer/commit/ddbca294759faf64491fa4784b68ddbe5de037c5) änderten sich ausschließlich 20 Monitor- und Testdateien. Für alle 96 Inventarpfade stimmen Git-Objekt-ID, Dateimodus und SHA-256 überein. Für 46 Dateien bestätigte sich die erwartete CRLF/LF-Normalisierung. App-Baum, Workflow, Keepalive und sämtliche Festivaldaten blieben unverändert.
+
+Die lokale Regression unter Python 3.12.10 ergab 196/196 in 121,216 s und die isolierte Wiederholung 167/167 in 109,079 s. Keine Fehler oder Überspringungen. Der manuelle Lauf auf master dauerte 56 s, darin 167 Tests in 31,316 s. Alle sechs Quellen lieferten HTTP 200. Für 2027 wurden 50 Künstler und 50 Tageszuordnungen bestätigt. Der Bericht meldete `NO_CHANGES`, null offene Bandwellen und keinen Paketkandidaten. [Manueller Funktionstest 49355191308](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49355191308).
+
+Issue #1 bewahrte alle drei V1-IDs und ihre Ersterfassung. Jeder V2-Nachfolger hat genau einen genehmigten Entscheidungswechsel. Vorheriger und neuer Index sowie sämtliche Blöcke wurden separat nachgerechnet. Das einzige Artefakt 16791733540 (5.039 Byte) enthält den JSON- und den Markdown-Bericht. Sein SHA-256 `41d77432d1ee074150daeae7ae7452a06e73215c7509dbdd703384e89f3f6b04` stimmt mit GitHub und Jobprotokoll überein. Um 19:05:44 Uhr MEZ war für 29 verstrichene Solltermine weiterhin genau ein automatischer Monitorlauf sichtbar.
+
 Die unabhängige redaktionelle Abnahme umfasst 196 Python-Tests, 167 isolierte Tests, 166 Vergleichsszenarien, 27 zusätzliche Registerprüfungen und 96 geprüfte Inventardateien. Die V2-Fassungen der Artikel 81963, 84272 und 85016 sind freigegeben. Ihre 29, 10 und 11 Künstler decken alle 50 Zuordnungen ab. Inhaltlich geänderte Fassungen erhalten einen neuen Prüfauftrag.
 
 Der erste automatische Monitorlauf auf `master` wurde am 14.12.2026 unabhängig abgenommen. Er lief von 05:25:30 bis 05:27:23 Uhr MEZ. 58 Tests bestanden, sechs Quellen antworteten, alle 50 Künstler wurden erkannt. Es gab keine Programmänderung, neue Beobachtung oder Paketerzeugung. Berichtsarchiv und Checkpoint in Issue #1 wurden unabhängig verifiziert. [Zeitplanlauf 49212196934](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49212196934).
