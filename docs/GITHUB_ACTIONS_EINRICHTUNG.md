@@ -1,5 +1,13 @@
 # GitHub Actions, Festivalüberwachung und Datenbereitstellung
 
+## Lesende Kontrolle des vorhandenen Monitors
+
+Der lokale Prüfer unterstützt den ausdrücklich ausgewählten Berichtslauf. Er liest Repository, Git-Objekte, Actions-Daten und Zustand mit GET. Nach dem Download sind die zulässigen Antworten und Berichtsbytes lokal erneut prüfbar. Die für einen künftigen synthetischen Runner-Test benötigten Rechte und offenen Betreiberentscheidungen sind im [Bericht für Teil 4](PHASE_09G_GITHUB_HERKUNFT.md) beschrieben.
+
+## Entwurf für 09G Teil 3
+
+Der lokale Prototyp trennt dauerhafte private Sicherungen, die unabhängige Kanalreferenz und die öffentliche Dateiauswahl. Der bestehende Monitor bewahrt seine Actions-Artefakte sieben Tage auf. Für die spätere GitHub-Anbindung sind das Berechtigungskonzept, ein separater privater Langzeitspeicher und ein lesender Herkunftstest auszuarbeiten. [Wiederherstellung und Pages-Vorbereitung](PHASE_09G_WIEDERHERSTELLUNG.md).
+
 Dieses Dokument beschreibt die vorbereitete GitHub-Actions-Automatisierung für den ROCKHARZ-Datenchecker, die automatische Bandrecherche (Phase 09C) und die vorbereitete Veröffentlichungs-/Signierpipeline, die tatsächlich geprüften Repository-Parameter und Kontingente, kostenfreie Bereitstellungsoptionen sowie das in Phase 08 implementierte Ed25519-Vertrauensmodell.
 
 ---
@@ -143,13 +151,11 @@ Für die kontrollierte Freischaltung gilt der Ablauf oben. Der erste manuelle Te
    - Ausschließlich manuell auslösbar (`workflow_dispatch`, kein zusätzlicher Cron-Zeitplan), `permissions: { contents: read }`, SHA-gepinnte Actions (`persist-credentials: false`), reine Python-3.12-Standardbibliothek.
    - Führt `scripts/tests/test_band_research.py` aus, recherchiert neue bzw. angegebene Bands über `scripts/research_new_bands.py`, gibt `band_research_report.md` im Job Summary aus und stellt `band_research_proposals.json` sowie `band_research_report.md` als zeitlich begrenztes Artefakt bereit (keine automatische Freigabe oder Veröffentlichung).
 2. **Veröffentlichungsskript (`scripts/publish_rockharz_package.py`):**
-   - Lädt ausschließlich einen vollständig validierten Kandidaten, prüft ihn gegen die zuletzt veröffentlichte Baseline (`published/` + `publish_state.json`), setzt erst bei Freigabe `publishedAt`, erstellt den kanonischen `package_index.json` über **alle** Paketdateien und signiert ihn per Standard-Ed25519 (`package_index.json.sig`).
-   - Trennt strikt zwischen unveröffentlichten Kandidaten/Prüfberichten (`candidate_package/`, `change_report.*`) und veröffentlichten, signierten Datenpaketen (`published/`).
-   - Unterstützt Schlüsselrotation über `keyId` (`ACTIVE` → `VERIFY_ONLY` → `REVOKED`).
+   - Das lokale Verfahren verwendet `init`, `prepare`, `publish` und bei unterbrochenem Export `export`. Je Kanal sind die Prüfschlüssel und der Ausgangsbestand festgelegt. Die Paketsignatur und der UTC-Veröffentlichungszeitpunkt stehen im Paketindex. [Freigabe und Wiederanlauf](PHASE_09G_LOKALE_UPDATEKETTE.md).
 3. **Vorbereiteter GitHub-Actions-Workflow (`.github/workflows/rockharz-data-publish.yml`):**
    - Ausschließlich manuell auslösbar (`workflow_dispatch`), abgesichert über `environment: data-publish` (manuelle Freigabe/Reviewer erforderlich) und SHA-gepinnte Actions (`persist-credentials: false`).
    - Liest den privaten Ed25519-Signierschlüssel ausschließlich zur Laufzeit aus dem geschützten Environment-Secret `RHZ_DATA_SIGNING_PRIVATE_KEY_PEM` (falls nicht gesetzt: sicherer Abbruch im Dry-Run-Vorbereitungsmodus).
-   - Übergibt das signierte Paket erst nach späterer Aktivierung von **Settings → Pages (Source: GitHub Actions)** und Freischaltung produktiv an die App.
+   - Der aktuelle Workflow gibt einen historischen Beispielbefehl als Text aus. Er ruft den lokalen Publisher nicht auf. Vor einer späteren Anbindung müssen Herkunftsprüfung, persistenter Kanalstand, Schlüsselverwaltung und die getrennte Deployment-Freigabe eingerichtet und abgenommen werden.
 
 ---
 

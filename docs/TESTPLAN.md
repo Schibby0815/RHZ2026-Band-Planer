@@ -1,5 +1,15 @@
 # Testplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
+## Lesende Herkunftsprüfung in Phase 09G Teil 4
+
+Den ausgewählten Lauf anhand seiner numerischen Repository-, Workflow-, Run-, Versuchs- und Artefaktidentität prüfen. Serverdigest, unabhängig vorgegebene Prüfsumme, heruntergeladene Bytes, exaktes ZIP-Inventar, Job und Schritte abgleichen. Die gespeicherten Testantworten offline mit falschen Identitäten, fehlenden Schritten, abgelaufenem oder veränderten Artefakt und Transportfehlern prüfen. Den Abbruch beim letzten Umbenennen der statischen Site und den Wiederanlauf mit identischem akzeptiertem Kopf testen. [Anleitung und Grenzen](PHASE_09G_GITHUB_HERKUNFT.md)
+
+Im Offline-Replay die Laufnummer und den JSON-Typ der Versuchsnummer einzeln ändern. Startzeit des Hauptlaufs entfernen oder hinter das Jobende setzen und die Aktualisierung vor die Erstellung setzen. Funktion und tatsächlichen CLI-Prozess prüfen. In jedem Fehlerfall sind eine feldbezogene Diagnose, ein Fehlercode und das Ausbleiben des Erfolgsbelegs erforderlich. Beim vollständigen Original bleiben Kandidat, Quellattestierung und Freigabe auf `false`. Für einen synthetischen Wiederholungsversuch unterschiedliche plausible Zeitstempel in beiden Laufansichten und ein älteres Artefakt desselben Laufs einbeziehen.
+
+## Lokale Infrastrukturprüfung in Phase 09G Teil 3
+
+Die Runnerprozesse und der getrennte lokale Referenzdienst prüfen Paketfolgen, Konkurrenz, Rücksetzungsversuch, Herkunft, gemischte Generationen und Wiederherstellung. Der Host-JVM-Pfad prüft das lokal bereitgestellte Angebot und den erneuten Offline-Start. Die tatsächlich verwendeten Testdaten und die Grenzen der GitHub-Simulation sind im Prüfbericht beschrieben. [Wiederherstellung und Pages-Vorbereitung](PHASE_09G_WIEDERHERSTELLUNG.md). Der Benutzerdatenablauf vor jeder späteren Installation, Paketübernahme und Geräteprüfung bleibt verbindlich.
+
 ## Abschlussprüfung und Betriebsbeobachtung am 14. Dezember 2026
 
 Die Abschlusswiederholung unter Python 3.12.10 ergab 196 bestandene Tests in 121,216 s sowie 167 im frischen isolierten Baum in 109,079 s, jeweils ohne Fehler oder Überspringungen. Auf GitHub ergab der manuelle Funktionstest weitere 167 bestandene Tests in 31,316 s. Einzelzeiten der lokalen Methoden stehen in den JSON-Protokollen. [Manueller Funktionstest 49355191308](https://github.com/Schibby0815/RHZ2026-Band-Planer/actions/runs/49355191308).
@@ -231,6 +241,8 @@ Bei der Nachprüfung von Phase 09C wurde festgestellt, dass die normale App (`co
 Dieser Ablauf gilt dauerhaft und verbindlich für alle zukünftigen Entwicklungsphasen.
 
 ### A. Vor jeder Installation, jedem Datenupdate und jedem Gerätetest
+
+Die technische Sichtprüfung auf dem Pixel 10 vom 14.12.2026 ist dokumentiert. Ein neuer Paketwechsel ab Archiv #14 und die Übernahme der normalen App über HTTPS bleiben offen. Die lokale Veröffentlichung wird auf dem Host mit temporären, getrennten Freigabe- und Paketschlüsseln geprüft. Einzelne Veröffentlichungsfehler, Konkurrenz und Wiederherstellung sowie den Ablauf Python → HTTP → Kotlin → Bestätigung → Offline-Neustart wiederholen. [Prüfbericht und Reproduktion](PHASE_09G_LOKALE_UPDATEKETTE.md). Für jeden Geräte- und Paketwechsel gelten die folgenden Schutzschritte.
 - [ ] Vorhandene Favoriten getrennt nach App-Variante (`RHZ Planer 2026` vs. `RHZ Archiv-Test`) und Festivaljahr (`2025`, `2026`, `2027`, …) erfassen.
 - [ ] Aktuelle Einstellungen vollständig dokumentieren.
 - [ ] Aktives Jahresdesign bzw. Theme-Einstellung erfassen.

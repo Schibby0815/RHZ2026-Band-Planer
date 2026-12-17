@@ -119,16 +119,7 @@ python scripts/research_new_bands.py \
 ```
 *(Wurden Inhalte nach der Freigabe bearbeitet, lehnt `apply` den Vorschlag mit `APPROVAL_INVALIDATED` strikt ab. Bestehende kuratierte Phase-09B-Bestandsprofile bleiben strikt geschützt.)*
 
-**2. Validiertes Paket signieren (wie seit Phase 08):**
-```bash
-python scripts/publish_rockharz_package.py \
-  --candidate-dir build/rockharz-checker/candidate_enriched \
-  --output-dir build/rockharz-checker/published_package \
-  --schema-dir app/src/main/resources/schema \
-  --channel archive_test \
-  --package-sequence 8 \
-  --key-id rhz-archivetest-ed25519-v7
-```
+**2. Den vollständigen angereicherten Bestand prüfen und freigeben.** Eine Profilfreigabe betrifft den einzelnen Vorschlag. Für die spätere Paketbereitstellung müssen Monitorbericht und Freigabe sämtliche tatsächlich enthaltenen Nutzdateien binden. Nachträgliche Anreicherungen erfordern einen neuen, belegten Kandidatenstand. Ein separat erzeugtes Verzeichnis reicht für den regulären Publisher nicht aus. [Lokale Veröffentlichungsfreigabe](PHASE_09G_LOKALE_UPDATEKETTE.md).
 
 ---
 
