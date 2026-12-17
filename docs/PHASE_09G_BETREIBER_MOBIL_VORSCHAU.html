@@ -1,0 +1,1523 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'">
+<title>ROCKHARZ · Festivalzentrale · Simulation</title>
+<style>
+    :root{color-scheme:light dark;background:light-dark(#f6efe6,#120f10)}
+    body{margin:0}
+    *{min-width:0;box-sizing:border-box}
+
+    #rhz-klar-17{padding:0.625rem 0 0.75rem;container-type:inline-size}
+    .rk{
+      --page:light-dark(#fffaf3,#1b1617);--text:light-dark(#291c1a,#fff6e8);
+      --muted:light-dark(#715b50,#d4beb0);--rule:light-dark(#e2d4c7,#4d3e3a);
+      --soft:light-dark(#f5ede4,#2a2120);--brand:light-dark(#913611,#ffb077);
+      --solid:light-dark(#a03b15,#ffc087);--onSolid:light-dark(#fff9f3,#2e180e);
+      --yes:light-dark(#176346,#8dd9ac);--bad:light-dark(#992e26,#ff9e92);
+      --mast:light-dark(#f6e5d3,#2b1d1b);--dusk:light-dark(#e9a46c,#a65934);
+      --ridge:light-dark(#ce7848,#804731);--wood:light-dark(#ae502b,#543127);
+      --near:light-dark(#843b26,#38201e);--face:light-dark(#5b2a1c,#ffe9d0);
+      --lift:light-dark(#4e240e14,#09040744);--hot:var(--brand);
+      max-width:430px;margin:auto;background:var(--page);border:1px solid var(--rule);
+      border-radius:1.25rem;box-shadow:0 6px 18px var(--lift);
+      color:var(--text);font:400 0.9375rem/1.45 system-ui,"Segoe UI",sans-serif;
+      letter-spacing:-.012em;overflow-wrap:anywhere;--pad:21px
+    }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    h2,p{margin:0;color:inherit}
+    .top{isolation:isolate;position:relative;display:flex;align-items:center;gap:9px;padding:0 var(--pad);min-height:61px;color:var(--face);background:var(--mast)}
+    .vista{position:absolute;height:100%;width:48%;right:0;bottom:0;z-index:-1}
+    .word{font:900 1.0625rem/1.1 "Arial Black",system-ui,sans-serif;letter-spacing:.015em}
+    .sub{font-size:0.625rem;display:block;font-weight:750;letter-spacing:.16em;margin-top:3px;text-transform:uppercase}
+    .stamp{color:var(--brand);width:29px;height:35px;flex-shrink:0}
+    .inside{padding:18px var(--pad) 0.875rem}
+    .lead{color:var(--hot);font-size:0.8125rem;font-weight:720;display:flex;align-items:center;gap:7px;line-height:1.3}
+    .glyph{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
+    h2{font-size:clamp(1.375rem,6.1cqw,1.625rem);font-weight:770;line-height:1.17;letter-spacing:-.038em;text-wrap:pretty;margin:7px 0}
+    .context{color:var(--muted);font-size:0.875rem}
+    .times{background:var(--soft);border-radius:0.8125rem;margin:0.9375rem 0 0.8125rem;display:grid;grid-template-columns:1fr 1.625rem 1fr;align-items:center;gap:5px;padding:0.75rem 0.625rem}
+    .times>div{text-align:center}
+    .times span{font-size:0.75rem;color:var(--muted);font-weight:570;display:block}
+    .times strong{font-size:clamp(1rem,4.6cqw,1.25rem);line-height:1.35;letter-spacing:-.04em;font-weight:730;font-variant-numeric:tabular-nums;display:block;margin-top:2px}
+    .times>div:last-child strong{color:var(--brand)}
+    .times>svg{width:1.375rem;height:1.375rem;justify-self:center;color:var(--muted);margin-top:0.75rem}
+    .lines{margin:0.875rem 0;border-radius:0.75rem;padding:4px 0.8125rem;background:var(--soft)}
+    .line{display:flex;align-items:center;gap:0.625rem;padding:0.625rem 0;font-size:0.875rem;line-height:1.35}
+    .line+.line{border-top:1px solid var(--rule)}
+    .line>svg{color:var(--yes)}
+    .line small{color:var(--muted);font-size:0.8125rem;display:block;margin-top:2px}
+    .line b{font-weight:660}
+    .line.wait>svg{color:var(--bad)}
+    .note{font-size:0.9375rem;line-height:1.48;text-wrap:pretty}
+    .note b{font-weight:700}
+    details{margin-top:2px}
+    summary{display:flex;align-items:center;gap:7px;font-size:0.875rem;list-style:none;color:var(--brand);min-height:44px;font-weight:620;cursor:pointer}
+    summary::-webkit-details-marker{display:none}
+    summary svg{width:1rem;height:1rem}
+    details[open] summary svg{transform:rotate(180deg)}
+    .sources{font-size:0.8125rem;line-height:1.5;color:var(--muted);padding-bottom:0.625rem}
+    .sources div+div{margin-top:4px}
+    .actions{margin-top:0.9375rem;display:grid;gap:7px}
+    details:not([hidden])+.actions{margin-top:4px}
+    button{appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:665;font-size:0.9375rem;line-height:1.3;text-align:center;min-height:46px;padding:0.625rem 0.75rem;cursor:pointer;border:1px solid var(--rule);border-radius:0.6875rem;background:var(--page);color:var(--text);width:100%}
+    .strong{background:var(--solid);color:var(--onSolid);border-color:transparent}
+    button:hover{filter:brightness(.96)}
+    button:active{transform:translateY(1px)}
+    .later{min-height:44px;background:transparent;color:var(--muted);border:0;font-size:0.875rem;margin:0}
+    .reply{font-size:0.875rem;color:var(--text);margin-top:0.6875rem;border-left:3px solid var(--hot);padding-left:0.75rem}
+    .steps{padding:0.75rem var(--pad);border-top:1px solid var(--rule);display:flex;gap:4px;justify-content:space-between;align-items:center}
+    .step{display:flex;align-items:center;gap:5px;font-size:0.75rem;font-weight:570;color:var(--muted);line-height:1.3}
+    .step.live{color:var(--hot);font-weight:735}
+    .step.done{color:var(--yes)}
+    .step svg{width:1rem;height:1rem}
+    .disc{font-size:0.6875rem;border:1px solid currentColor;width:1.0625rem;height:1.0625rem;border-radius:50%;display:grid;place-items:center;flex:none}
+    .step.live .disc{background:var(--hot);color:var(--page);border-color:var(--hot)}
+    .dash{height:1px;flex:1;background:var(--rule);max-width:23px}
+    .demo{background:var(--soft);padding:0.625rem var(--pad);border-top:1px solid var(--rule);display:flex;gap:0.625rem;align-items:center}
+    .demo label{font-size:0.8125rem;font-weight:650;color:var(--muted)}
+    select{min-width:0;flex:1;max-width:100%;width:100%;font:inherit;font-size:0.9375rem;letter-spacing:-.018em;font-weight:570;min-height:44px;color:var(--text);background:var(--page);border:1px solid var(--rule);border-radius:0.625rem;padding:7px;cursor:pointer}
+    @container(max-width:370px){
+      .rk{--pad:0.875rem}
+      .step{font-size:0.6875rem;gap:3px}
+      .times{padding:0.6875rem 5px;gap:2px;grid-template-columns:1fr 18px 1fr}
+      .steps{gap:3px}
+      .vista{width:39%}
+      .demo{gap:6px}
+      .demo label{font-size:0.75rem}
+      select{font-size:0.875rem}
+    }
+
+.rk{container-type:inline-size;display:flex;flex-direction:column;max-height:100dvh}
+#work{overflow-y:auto;scroll-padding-block:12px;border-radius:inherit}
+#work:has(+ nav:not([hidden])){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.top{border-radius:19px 19px 0 0;overflow:hidden}
+.word,.sub{width:fit-content;background:var(--mast)}
+.inside:focus{outline:none}
+.inside>p,.card>p,.reply,.card>button,.card>small,button+button{margin-top:8px}
+.actions button{margin:0}
+button:disabled{opacity:.6;filter:grayscale(.45);cursor:default}
+button:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.glyph,.icon{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.step svg{flex:none}
+.lines .line>.glyph{width:18px;height:18px}
+.card{margin-top:16px;padding:14px;border:1px solid var(--rule);border-radius:14px}
+.card h3,.group h3{margin:0;font-size:1rem;line-height:1.26;letter-spacing:-.02em}
+.card details,.card .lines{margin-bottom:0}
+.group{margin:18px 0 0}
+.group h3{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.group h3 svg{color:var(--brand)}
+.pile{border-radius:14px;overflow:hidden;background:var(--soft)}
+button.item{justify-content:flex-start;background:none;text-align:left;border:0;border-radius:0;padding:12px;gap:10px}
+button.item+.item{margin:0;border-top:1px solid var(--rule)}
+button.item:hover{background:var(--mast)}
+.item>span:first-child{flex:1}
+.item b,.item small{display:block}
+.item small,.context,.muted,small,dt,footer{font-size:.84rem;color:var(--muted);font-weight:450}
+.item small{margin-top:2px}
+.item .tag{font-size:.77rem}
+.item>svg{color:var(--brand)}
+.tag,.eyebrow,.lead{font-weight:720;font-size:.81rem;color:var(--brand)}
+.tag{display:inline-flex;align-items:center;gap:5px}
+.lead .tag{color:inherit}
+.bad,.danger,.lead.bad{color:var(--bad)}
+.ok,.lead.ok{color:var(--yes)}
+.notice{padding:10px 12px;font-size:.9rem;line-height:1.4;background:var(--soft);border-radius:10px;margin:9px 0}
+.notice.bad{border-left:3px solid var(--bad)}
+.bar,.filters,.twins{display:flex;gap:6px;flex-wrap:wrap}
+.bar button,.filters button,.twins button{flex:1 1 43%;margin:0}
+.filters{margin:12px 0}
+.filters button{font-size:.875rem}
+dl{margin:8px 0}
+dl>div{display:flex;align-items:baseline;gap:8px;justify-content:space-between;padding:8px 0}
+dl>div+div{border-top:1px solid var(--rule)}
+dd{margin:0;text-align:right;font-size:.875rem;font-weight:600;max-width:62%}
+label{display:block;margin:10px 0}
+textarea{display:block;font:inherit;width:100%;padding:10px;background:var(--page);border:1px solid var(--rule);border-radius:9px;color:inherit;resize:vertical}
+.poster{display:block;width:100%;border-radius:12px;margin:8px 0}
+.plain{background:none;border-color:transparent;color:var(--brand)}
+button.minor{font-size:.875rem;color:var(--muted);background:none;border:0}
+.lab{margin-top:14px;padding:0 12px;border:1px dashed var(--rule);border-radius:12px}
+.lab[open]{padding-bottom:12px}
+.lab>summary{color:var(--muted)}
+.lab button{font-size:.86rem}
+.steps{flex-wrap:wrap}
+.demo{flex-wrap:wrap}
+.demo label{margin:0}
+.demo select{flex:1 1 158px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;flex:none;background:var(--page);border-top:1px solid var(--rule);border-radius:0 0 20px 20px;z-index:2;padding:4px 4px max(5px,env(safe-area-inset-bottom))}
+nav button{flex-direction:column;border:0;background:none;color:var(--muted);font-size:.74rem;gap:4px;padding:7px 1px}
+nav [aria-current]{background:var(--soft);color:var(--brand);font-weight:760}
+footer{text-align:center;padding:6px 0 20px}
+footer button{border:0;background:none;color:inherit;font-weight:500;max-width:300px;margin:auto;font-size:.84rem}
+.times.long{grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr)}
+.times.long strong{font-size:1rem}
+.times strong{white-space:normal}
+@container(max-width:19rem){.times,.times.long{grid-template-columns:1fr}.times>svg{transform:rotate(90deg);margin:2px}.step{flex-direction:column;flex:1}.dash{display:none}.steps{align-items:flex-start}.vista{width:26%}nav button{font-size:.63rem}}
+@media(max-width:430px){#rhz-klar-17{padding:0}.rk{border-radius:0;border-width:0}.top{border-radius:0}}
+@media(max-height:500px){nav{position:static}}
+.timeform,.timepair{display:grid;gap:.65rem;margin:.75rem 0}
+.timeform input{display:block;width:100%;min-height:48px;color:var(--text);background:var(--page);border:1px solid var(--rule);border-radius:.7rem;font:inherit;padding:.45rem}
+.timeform input:focus-visible{outline:3px solid var(--brand)}
+.timeform label{display:grid;gap:.3rem;overflow-wrap:anywhere}
+.timeform select{font-size:1rem}
+.timepair{grid-template-columns:repeat(auto-fit,minmax(min(9.2rem,100%),1fr));margin:0}
+.timeform button{height:auto;white-space:normal}
+</style>
+</head>
+<body>
+<div id="rhz-klar-17">
+  <div class="rk">
+    <div id="work">
+    <div class="top">
+      <svg class="stamp" viewBox="0 0 37 44" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M18 0 36 9v20L18 44 0 29V9ZM7 13v13l7 6V16h8v4h-7l9 12 5-5-3-4 3-3v-8l-4-3H11Z"/></svg>
+      <div><div class="word">ROCKHARZ</div><span class="sub">2027 · Simulation</span></div>
+      <svg class="vista" viewBox="0 0 218 66" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+        <defs>
+          <path id="rk-tree17" d="M0 0 -4 9 -2.2 8.5 -6 15 -3 14.5 -8 23 -4 22 -10 32 -1 30 -1 37 1 37 1 30 10 32 4 22 8 23 3 14.5 6 15 2.2 8.5 4 9Z"/>
+        </defs>
+        <circle cx="144" cy="33" r="23" fill="var(--dusk)"/>
+        <path fill="var(--ridge)" d="M0 66 29 60 51 49 67 48 90 32 97 36 108 31 120 40 127 43 135 38 143 41 163 28 178 31 190 22 210 27 218 23V66Z"/>
+        <path fill="var(--wood)" d="M22 66 58 57 77 53 89 47 102 49 118 46 134 54 142 47 154 48 171 38 188 42 204 29 218 26V66Z"/>
+        <g fill="var(--wood)"><use href="#rk-tree17" transform="translate(181 17) scale(.83)"/><use href="#rk-tree17" transform="translate(164 31) scale(.6)"/><use href="#rk-tree17" transform="translate(83 40) scale(.43)"/><use href="#rk-tree17" transform="translate(101 42) scale(.38)"/></g>
+        <path fill="var(--near)" d="M25 66 80 59 103 58 126 62 146 55 162 56 177 50 193 48 218 37V66Z"/>
+        <g fill="var(--near)"><use href="#rk-tree17" transform="translate(210 -1) scale(1.7)"/><use href="#rk-tree17" transform="translate(193 18) scale(1.1)"/><use href="#rk-tree17" transform="translate(170 33) scale(.75)"/><use href="#rk-tree17" transform="translate(153 43) scale(.5)"/><use href="#rk-tree17" transform="translate(76 49) scale(.44)"/></g>
+      </svg>
+    </div>
+    <main class="inside" tabindex="-1"></main>
+    <div id="progress"></div>
+    <div id="demos"></div>
+    </div>
+    <nav aria-label="Festivalzentrale"></nav>
+  </div>
+  <footer><button id="reset">Simulation zurücksetzen</button></footer>
+</div>
+<script>
+
+"use strict";
+const $=s=>document.querySelector(s), main=$('main'),nav=$('nav');
+const paths={
+ reset:'M3 4v6h6 M3 10a9 9 0 1 1 1 7',home:'M3 10 12 3 21 10v11h-7v-7h-4v7H3Z',
+ list:'M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3',
+ box:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M7 5l10 5',
+ safe:'M12 2 3 6v6q0 6 9 10 9-4 9-10V6ZM8 12l3 3 5-6',
+ sys:'M3 6h5m5 0h8M3 18h10m5 0h3M3 12h2m5 0h11 M8 4h5v4H8ZM5 10h5v4H5ZM13 16h5v4h-5Z',
+ next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',clock:'M12 3a9 9 0 1 0 .1 0M12 7v6l4 2',
+ band:'M3 21v-3q4-6 10 0v3M8 5a4 4 0 1 0 .1 0M18 7v6m-3-3h6',
+ block:'M12 3 1 21h22ZM12 10v4m0 3v.2',exit:'M10 3H4v18h6M9 12h13m-5-5 5 5-5 5',
+ photo:'M2 4h20v16H2ZM2 17l6-6 4 4 4-5 6 7M8 8h.2'
+};
+ const glyphs={
+   ok:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9 M8 12l3 3 5-6',
+   pen:'M13 6l5 5M3 21l5-1L21 7l-4-4L4 16ZM13 21h8',
+   clock:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9M12 7v5l3 2',
+   lock:'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4M12 15v2',
+   arrow:'M4 12h16M14 6l6 6-6 6',
+   send:'M21 3L3 10l8 3 3 8ZM11 13 21 3',
+   retry:'M20 6v5h-5M4 18v-5h5M5 9a8 8 0 0 1 14-2l1 4M4 13l1 4a8 8 0 0 0 14-2',
+   off:'M3 3l18 18M2 8a16 16 0 0 1 4-2M10 5a16 16 0 0 1 12 3M5 12a11 11 0 0 1 5-2M14 10a11 11 0 0 1 5 2M8 16a6 6 0 0 1 7-1M12 20h.01',
+   info:'M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9M12 7v6M12 16v.2'
+ };
+ const icon=k=>'<svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(glyphs[k]||paths[k]||paths.next)+'"/></svg>';
+ const rows=(...items)=>'<div class="lines">'+items.map(([sym,label,sub])=>'<div class="line '+(sym==='ok'?'':'wait')+'">'+icon(sym)+'<div><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div></div>').join('')+'</div>';
+function scene(second=false){
+ let trees='',crowd='';
+ for(let i=0;i<80;i++){
+   let x=i*13,h=18+((i*137)%57),y=248-44*Math.cos(i/6);
+   trees+='<path transform="translate('+x+' '+y+')" d="M0 0l-14 40h7l-12 30h38L7 40h7Z" transform-origin="0 0" opacity="'+(h/80)+'"/>';
+   crowd+='<circle cx="'+x+'" cy="'+(335-(i*11)%18)+'" r="10"/>';
+ }
+ return `<svg class="scene" viewBox="0 0 1000 350" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${second?'#102036':'#461224'}"/><stop offset=".68" stop-color="${second?'#86b7ad':'#ff7744'}"/><stop offset="1" stop-color="#f8b563"/></linearGradient><pattern id="lines" width="1" height="9" patternUnits="userSpaceOnUse"><path d="M0 0H1" stroke="#912820" stroke-width="2"/></pattern></defs>
+ <path fill="url(#sky)" d="M0 0h1000v350H0z"/><circle cx="837" cy="147" r="102" fill="#ffce88"/><circle cx="837" cy="147" r="102" fill="url(#lines)"/>
+ <path d="M0 230L562 86l19 15 73-25 113 80 37-13 68 23 128-70v254H0" fill="#973434"/>
+ <path d="M0 265L535 140l80 36 70-32 84 54 46-13 53 24 132-48v189H0" fill="#591d27"/>
+ <path d="M0 240l565-35 104 17 95-7 54 42 100-53 82-23v169H0" fill="#321321"/>
+ <g fill="#251019">${trees}</g>
+ <path d="M925 293 685 65l175 220M820 285l172-245-119 251" fill="#ffd797" opacity=".22"/>
+ <g fill="#190f16"><path d="M776 307v-73l89-36 88 36v73h-15v-63H790v63zM766 230h12v67h-12zM950 230h13v67h-13z"/>
+ <path d="M0 315l799-36 201 10v62H0Z"/>${crowd}
+ <path d="m895 344 9-61-8-20 1-28 6 3 4 18 15-2 8-24 5 2-4 37-9 17 4 58M744 350l-20-62-14-14-6-29 5-1 10 18 13-6 1-20 5-3 5 38-3 12 32 67"/></g></svg>`;
+}
+
+const seed=[
+ ['Glutwald','Zeitverschiebung','18:00–18:30','18:15–18:45','Felsbühne','Gleiche Bühne, gleicher Tag, unverändert 30 Minuten. Im Zielbetrieb für die Automatik geeignet. Heute entscheidest du.'],
+ ['Kupfermond','Bühnenwechsel','Felsbühne','Talbühne','20:00–20:45','Den neuen Ort und den Weg für Besucher prüfen.'],
+ ['Fjordfunken','Neue Band','Noch nicht im Programm','16:00–16:40','Talbühne','Das Profil ist ein Recherchevorschlag. Bitte Angaben und Zuordnungen einzeln prüfen.'],
+ ['Schwarzfarn','Absage','21:00–21:50','Entfällt','Felsbühne','Eintrag als abgesagt markieren. Kein Übertrag von Favoriten oder Erinnerungen.'],
+ ['Eisenflut','Ersatzband','Nachtmoor','Eisenflut','Felsbühne · 15:00–15:40','Nachtmoor entfällt. Eisenflut erhält eine eigene Auftrittskennung. Favoriten und Erinnerungen bleiben beim alten Auftritt.'],
+ ['Sternbruch','Bandprofil','Duo seit 2018','Trio seit 2025','Biografie','Geänderter Pressetext. Besetzung mit der Bandmeldung abgleichen.'],
+ ['Ascheregen','Zeitkonflikt','Webseite 19:00','Spielplan 19:30','Talbühne','Zwei unterschiedliche Anfangszeiten. Bitte die Zeit persönlich klären.'],
+ ['Morgenrot','Spielplan unvollständig','22:00–23:00','22:15–?','Felsbühne','Das Ende fehlt in der Running Order. Dauer und Überschneidungen sind ungeklärt.']
+];
+const menu=[['home','Start'],['list','Prüfen'],['box','Paket'],['safe','Sicherung'],['sys','System']];
+const failures={internet:'Heimanschluss offline',resume:'Neuer Vergleich erforderlich',stale:'Vergleich überfällig',auto:'Zeitplan ausgefallen',source:'Quelle unerreichbar',github:'GitHub offline',signer:'Signierdienst offline',nas:'NAS offline',missing:'Kopie A fehlt',broken:'Kopie B beschädigt',ref:'Referenz fehlt'};
+const locked={off:'Rechner ausgeschaltet',vpn:'Private Verbindung fehlt',login:'Anmeldung erforderlich',factor:'Zweiter Faktor erforderlich',expired:'Sitzung abgelaufen',denied:'Zugriff verweigert',lost:'Gerät gesperrt'};
+let s,timer;
+function reset(render=true){
+ clearTimeout(timer);
+ s={manual:false,gate:'login',page:'home',id:0,filter:'alle',note:'',fail:{auto:true},time:13*60+5,checked:'13:03',automatic:'12:00',saved:'12:45',count:0,
+ cases:seed.map(([name,kind,old,next,place,why],i)=>({name,kind,old,next,place,why,hard:i>=6,status:'Offen',rev:1,seen:1,delta:15})),
+ profile:{country:'Norwegen',year:'2019',genre:'Metal',sub:'Folk Metal, Melodic Death',description:'Vier Musiker verbinden schwere Riffs mit nordischen Folk-Melodien.',fact:'Das Quartett begann in einer alten Werfthalle.'},
+ spotify:'Offen',image:'Offen',visual:false,rights:false,alt:false,
+ boot:-1440,plan:780,success:783,autoSuccess:720,down:false,trip:null,
+ readDue:false,nasReturned:false,pending:null,delivery:null,cut:false,pkg:null,history:[],published:[],restore:false};
+ const base={event:'demo-set',band:'Glutwald',day:'2027-07-07',stage:'Felsbühne'};
+ s.cases[0].evidence={complete:true,unique:true,clear:true,slots:[
+   {...base,from:1080,to:1110},{...base,from:1095,to:1125}]};
+ initTimes();
+ if(render)draw()
+}
+// Virtual minutes only. Neither wall clock nor device telemetry is read.
+const clockAt=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const now=()=>clockAt(s.time);
+const age=()=>s.time-s.success;
+function advance(minutes){
+ s.time+=minutes;
+ s.fail.stale=age()>=30;
+ if(s.time-s.autoSuccess>=30)s.fail.auto=true;
+}
+function compare(automatic){
+ if(s.down||s.fail.internet||s.fail.source)return false;
+ s.success=s.time;s.checked=now();s.fail.stale=false;s.fail.resume=false;
+ for(const x of s.cases)if(x.slot)x.slot.checked=s.checked;
+ if(automatic){
+   s.plan=s.time;s.autoSuccess=s.time;s.automatic=now();s.fail.auto=false;
+ }
+ return true
+}
+function piPanel(){
+ const f=s.fail,up=s.time-s.boot,n=totals();
+ return card('Raspberry Pi 4 · 4 GB',tag('Simulation · alle Werte fiktiv','gold')+
+ info([['Pi über LAN',flag(!s.down,'Erreichbar','Ausgefallen')],
+ ['Seit Neustart',Math.floor(up/60)+' h '+up%60+' min'],
+ ['Letzter vollständiger Erfolg',s.checked+' Uhr · vor '+age()+' min'],
+ ['Automatischer Erfolg',s.automatic+' Uhr'],
+ ['Nächster Solltermin',clockAt(s.time+15-(s.time-s.plan)%15)+' Uhr'],
+ ['Überwachung',flag(timed(),'Aktiv','Gestört')],
+ ['Internet zu Hause',flag(!f.internet)],['GitHub',flag(!f.github&&!f.internet)],
+ ['Sicherung A und B',flag(!issue().length&&!s.readDue,'Geprüft · '+s.saved,'Rücklesen erforderlich')],
+ ['Freier SSD-Platz','38,6 GB'],['Signierdienst',flag(!f.signer)],['Offen inkl. Sperren',n.all],['Davon gesperrt',n.locks],
+ ['Redaktionell bearbeitbar',n.editable]])+
+ (faults().length?notice('Halt · '+faults().join(' · '),'bad'):notice('Manuelle Verarbeitung möglich. Automatik nur in Probe A.','ok'))+
+ btn('check','Vollständig prüfen','','reset'))
+}
+function exercise(){
+ return card('Festivalprobe · 3 Stunden',
+ '<p>Das Handy verliert den Empfang. Wähle, was am Server passiert. Nach der Anmeldung siehst du den Verlauf.</p>'+
+ btn('phone','A · Pi prüft weiter','','clock')+
+ '<small>Zukünftige Automatik simulieren · Glutwald als eigene, belegte Zeitverschiebung. Eine andere Meldung bleibt offen.</small>'+
+ btn('mixed','A · Gegenprobe mit Mischpaket')+
+ btn('gap','B · Handy und Pi fallen aus','danger')+
+ btn('internet',s.fail.internet?'C · Heimnetz wieder online':'C · Internet zu Hause trennen')+
+ '<small>Bei C bleibt nur das lokale Übungspanel erreichbar. Nach Rückkehr erneut vollständig prüfen.</small>'+
+ btn('case-0','D · Zeitvorgang öffnen','','next')+'<small>Im Vorgang „Nach Zustimmung Verbindung trennen“ wählen, dann freigeben.</small>'+
+ btn('safe','E · Sicherungsausfall prüfen','','safe')+
+ '<small>GitHub lässt sich unter „Überwachung und Dienste“ ausschalten.</small>'+
+ more('Alter ohne neue Prüfung','<p>Ab exakt 30 Minuten ist der Vergleich überfällig. Die simulierte Zeit läuft nur vorwärts.</p>'+
+ '<div class="bar">'+[29,30,31].map(n=>btn('age-'+n,n+' min','','',age()>=n)).join('')+'</div>'))
+}
+function recap(){
+ if(!s.trip)return '';
+ const t=s.trip;
+ return card('Während des Funklochs',tag(t.title,'gold')+
+ '<p>'+t.start+'–'+t.end+' Uhr · '+t.ok+' von 12 vollständigen Vergleichen erfolgreich</p>'+
+ notice(t.message,t.sent?'ok':'warn')+
+ '<p>Aktueller Stand · '+summary()+'</p>'+
+ (t.events.length?more('Verlauf in Viertelstunden',t.events.join('<br>')):'')+
+ btn('list','Offene Fassungen prüfen','','list')+btn('dismiss','Rückblick schließen','plain'))
+}
+// The same commit guard protects the operator and the future automatic demonstration.
+function current(pk){
+ const x=s.cases[pk.id];
+ return !s.down&&!faults().length&&pk.base===s.count&&x.rev===pk.rev&&!blocked(x)&&validOffer(pk,x)&&
+   x.seen===x.rev&&(pk.stage!==2||pk.a&&pk.b&&pk.reference&&!s.readDue&&!s.restore)&&(pk.auto?eligible(x):x.status==='Freigegeben')
+}
+function release(pk){
+ if(pk.stage!==2||!current(pk)||!pk.a||!pk.b||!pk.reference)return false;
+ const x=s.cases[pk.id];
+ const joint=linked(x),names=joint?s.cases[0].name+' + '+x.name:x.name;
+ if(joint)pk.joint=pairText(x);
+ s.channel=structuredClone(pk.plan);
+ pk.stage=4;s.count++;x.status='Veröffentlicht';
+ s.published.unshift(published()+' · '+names+' · '+now()+' Uhr'+(pk.auto?' · Automatikprobe':' · Redaktion'));
+ if(joint){
+   const g=s.cases[0];g.mixed=false;g.status='Veröffentlicht';g.released=s.count
+ }
+ x.released=s.count;
+ s.cases.filter(y=>y.status==='Freigegeben').forEach(y=>{
+   delete y.signedOffer;
+   if(y.ruling)y.status='Manuell geklärt';
+   else {y.status='Offen';nextRevision(y)}
+ });
+ return true
+}
+function eligible(x){
+ // Explicit, synthetic source evidence. No general approval engine in this page.
+ const e=x.evidence;
+ if(x.ruling||!e||!e.complete||!e.unique||!e.clear||s.fail.auto||s.fail.resume||s.fail.stale||
+    x.status!=='Offen'||blocked(x)||x.kind!=='Zeitverschiebung')return false;
+ const [a,b]=e.slots;
+ return a.event===b.event&&a.band===b.band&&a.stage===b.stage&&a.day===b.day&&
+   b.from-a.from===b.to-a.to&&b.from!==a.from&&a.to>a.from&&
+   x.name===a.band&&x.place===a.stage&&x.old===clockAt(a.from)+'–'+clockAt(a.to)&&
+   x.next===clockAt(b.from)+'–'+clockAt(b.to)&&x.delta===b.from-a.from
+}
+function trialShift(){
+ const x=s.cases[0];
+ if(s.readDue||s.restore||s.cases.some(y=>y.status==='Freigegeben')||(s.pkg&&s.pkg.stage!==4)||!eligible(x))return false;
+ const offer=offerFor(x);
+  if(!offer)return false;
+  const pk={...offer,stage:0,auto:true};
+ if(!current(pk))return false;
+ pk.stage=1; // synthetic signature
+ if(!current(pk)||issue().length)return false;
+ pk.a=pk.b=pk.reference=true;pk.stage=2; // both copies read back against the reference
+ if(!release(pk))return false;
+ recordReadback();s.pkg=pk;
+ return true
+}
+function disconnect(mode){
+ const failure=mode==='gap',mixed=mode==='mixed',x=s.cases[0];
+ const trip={start:now(),events:[],ok:0,sent:false,
+   title:failure?'B · Pi neu gestartet':mixed?'A · Mischpaket':'A · Automatikprobe'};
+ s.trip=trip;s.down=failure;s.plan=s.time;
+ if(failure){s.fail.auto=true;s.fail.resume=true}
+ for(let i=1;i<=12;i++){
+   advance(15);
+   const full=compare(true);
+   let result=failure?'Pi aus':full?'Vollständig geprüft':'Kein vollständiger Vergleich';
+   if(full){
+     trip.ok++;
+     if(i===(mixed?2:4)){
+       if(!s.cases.some(y=>y.followup)){
+         s.cases.push({name:'Waldzeichen',kind:'Quelle unklar',old:'20:15',next:'20:35?',place:'Talbühne',
+           why:'Die neue Meldung ist unbestätigt. Bitte persönlich mit dem Veranstalter klären.',
+           hard:true,followup:true,status:'Offen',rev:1,seen:1});
+         addSlot(partner(),'forest','b-09',[['Spielplan','20:15',''],['Neue Meldung','20:35','']])
+       }
+       result='Waldzeichen · Klärung erforderlich'
+     }
+     if(i===2){
+       if(mixed&&(active(x)||x.status==='Freigegeben')&&!x.mixed&&(active(partner())||partner().status==='Freigegeben')){
+         x.mixed=true;dropOffer(x);
+       }
+       trip.sent=trialShift();
+       result=trip.sent?'Glutwald · +15 min · geprüft, signiert, A+B gelesen, veröffentlicht und kontrolliert':'Kein neuer Stand freigegeben';
+     }
+   }
+   trip.events.push(now()+' · '+result)
+ }
+ trip.end=now();
+ trip.message=failure?'Pi ausgefallen. Stand erhalten. Erst nach einem neuen vollständigen Vergleich fortsetzen.':
+   !trip.ok?'Vergleiche fehlgeschlagen. Keine Veröffentlichung.':
+   (trip.sent?'Glutwald · 18:15–18:45 Uhr. Einmal signiert, gesichert, veröffentlicht und kontrolliert. ':
+    x.mixed?blockReason(x)+' Beide Zeiten zusammen prüfen. ':
+    'Keine neue Freigabe. Bestehende Entscheidungen, Paketstand und Sperren beachten. ')+
+   (partner()?'Waldzeichen · '+assignment(partner())+'. ':'')+'Keine Zustimmung durch Warten.';
+ s.gate='expired';s.edit=false
+}
+
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn=(a,t,c='',k='',disabled=false)=>'<button type="button" data-a="'+a+'" class="'+(c==='main'?'strong':c)+'" '+(disabled?'disabled':'')+'>'+(k?icon(k):'')+t+'</button>';
+const primary=(a,t,k='ok')=>btn(a,t,'main',k);
+const title=(label,head,ctx='',sym='pen',tone='')=>'<div class="lead '+tone+'">'+icon(sym)+'<span class="tag">'+label+'</span></div><h2>'+head+'</h2><div class="context">'+ctx+'</div>';
+const actions=(...parts)=>'<div class="actions">'+parts.join('')+'</div>';
+const note=t=>'<p class="note">'+t+'</p>';
+const lab=t=>'<details class="lab"><summary>Simulation · Testfälle '+icon('next')+'</summary>'+t+'</details>';
+const timed=()=>!s.down&&!s.fail.auto&&!s.fail.stale&&!s.fail.source&&!s.fail.internet&&!s.fail.resume;
+const fresh=()=>!s.down&&!s.fail.stale&&!s.fail.source&&!s.fail.internet&&!s.fail.resume;
+const heading=(t,u='Mittwoch · 7. Juli 2027')=>title(u,t,'','info');
+const card=(t,b)=>'<section class="card"><h3>'+t+'</h3>'+b+'</section>';
+const more=(t,b)=>'<details><summary>'+t+'<svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sources">'+b+'</div></details>';
+const tag=(t,c='')=>`<span class="tag ${c}">${t}</span>`;
+const notice=(t,c='')=>`<div class="notice ${c}">${t}</div>`;
+const info=rows=>'<dl>'+rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')+'</dl>';
+const flag=(v,y='Bereit',n='Offline')=>v?tag('✓ '+y,'ok'):tag('! '+n,'bad');
+const entry=()=>s.cases[s.id];
+// Private editorial ledger. Only the reconstructed schedule enters the demo package.
+const grounds=['Auskunft des Veranstalters','Bühnenansage','Aushang vor Ort','Aktuellere offizielle Quelle','Eigene redaktionelle Prüfung','Sonstiges'];
+const placeKey=x=>JSON.stringify([2027,x.slot.event,x.slot.band,x.name,x.place,x.slot.day]);
+const sourceKey=x=>JSON.stringify(x.slot.sources);
+const recordTime=()=> (7+Math.floor(s.time/1440))+'. Juli · '+now()+' Uhr';
+const sameTime=(a,b)=>a&&b&&a.start===b.start&&a.end===b.end;
+const span=t=>t?t.start+'–'+t.end:'Keine bestätigte Zeit';
+const onStage=(stage,start,end,name)=>({stage,start,end,name});
+const previous=x=>s.channel[x.slot.event];
+const linked=x=>x.followup&&s.cases[0]?.mixed;
+const partner=()=>s.cases.find(y=>y.followup);
+const needsTime=x=>!!x.slot&&(x.hard||x.disputed);
+const mayClarify=x=>needsTime(x)&&identityOK(x);
+const identityOK=x=>!!x.slot&&x.slot.key===placeKey(x)&&s.cases.filter(y=>y.slot?.event===x.slot.event).length===1;
+function addSlot(x,event,band,sources){
+ x.slot={event,band,day:'2027-07-07',sources,checked:s.checked};
+ x.slot.key=placeKey(x);
+ x.slot.log=[]
+}
+function initTimes(){
+ s.channel={
+  'demo-set':onStage('Felsbühne','18:00','18:30',s.cases[0].name),
+  replacement:onStage('Felsbühne','15:00','15:40',s.cases[4].old),
+  move:onStage('Felsbühne','20:00','20:45',s.cases[1].name),
+  cancel:onStage('Felsbühne','21:00','21:50',s.cases[3].name),
+  dawn:onStage('Felsbühne','22:00','23:00',s.cases[7].name),
+  neighbor:onStage('Talbühne','21:30','22:00','Nebelgrat')
+ };
+ s.ledger=[];
+ addSlot(s.cases[0],'demo-set','b-01',[['Festivalspielplan','18:15','18:45'],['Bandseite','18:15','18:45']]);
+ addSlot(s.cases[6],'ash','b-07',[['Webseite','19:00',''],['Running Order','19:30','']]);
+ addSlot(s.cases[7],'dawn','b-08',[['Running Order','22:15','']])
+}
+// Berlin in July 2027 has no offset transition. Use local civil minutes from 7 July,
+// independent of the phone's clock. 00:00–05:59 belongs to the previous festival day.
+const minute=v=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)?Number(v.slice(0,2))*60+Number(v.slice(3)):-1;
+function interval(t){
+ const a=minute(t.start),b=minute(t.end);
+ if(a<0||b<0)return null;
+ const from=a+(a<360?1440:0),duration=(b-a+1440)%1440;
+ return {from,to:from+duration,duration}
+}
+const overlap=(a,b)=>a&&b&&a.stage===b.stage?Math.max(0,Math.min(interval(a).to,interval(b).to)-Math.max(interval(a).from,interval(b).from)):0;
+function validatePlan(plan){
+ for(const [id,t] of Object.entries(plan)){
+   const r=interval(t);
+   if(!r||!r.duration||r.duration>480)return 'Der Auftritt muss länger als null und höchstens acht Stunden dauern.';
+   if(r.from<360||r.from>=1800||r.to>4*1440+360)return 'Die Zeit liegt außerhalb der Festivaltage.';
+   for(const [key,y] of Object.entries(plan)){
+     if(key===id)continue;
+     if(!interval(y))return 'Eine Vergleichszeit ist ungültig.';
+     if(overlap(t,y)>overlap(s.channel[id],s.channel[key]))return 'Überschneidung auf der '+t.stage+' · '+t.name+' und '+y.name+'. Bitte prüfe die Zeiten.'
+   }
+ }
+ return ''
+}
+// A time ruling belongs to one appearance. Only the package binds both revisions.
+const inPair=x=>!!(x.mixed||linked(x));
+const pairMembers=()=>[s.cases[0],partner()];
+const counterpart=x=>x.mixed?partner():s.cases[0];
+function timeResolved(x){
+ if(!x?.slot||!identityOK(x)||x.hard||x.disputed||x.status==='Abgelehnt')return false;
+ const r=x.ruling;
+ if(r)return r.key===placeKey(x)&&r.rev===x.rev&&sourceKey(x)===x.accepted&&span(r.time)===x.next;
+ return !!x.evidence?.complete&&x.evidence.unique&&x.evidence.clear&&x.slot.sources.length>0&&
+   x.slot.sources.every(([,a,b])=>a&&b&&a+'–'+b===x.next)
+}
+const pairResolved=()=>pairMembers().every(timeResolved);
+function pairStatus(x){
+ if(!identityOK(x))return 'Auftritt nicht eindeutig';
+ if(!timeResolved(x))return x.disputed?'Neue Abweichung · persönlich klären':'Spielzeit noch offen';
+ return (x.ruling?'Manuell geklärt':'Quellen stimmen überein')+' · '+x.next+' Uhr'+
+   (x.seen===x.rev&&fresh()?'':' · erneut prüfen')
+}
+function pairRows(){
+ return rows(...pairMembers().map(y=>[timeResolved(y)&&fresh()&&y.seen===y.rev?'ok':'info',y.name,pairStatus(y)]))
+}
+function pairBlock(){
+ const unresolved=pairMembers().filter(y=>!timeResolved(y));
+ if(unresolved.length)return 'Mischpaket gesperrt. Noch zu klären · '+unresolved.map(y=>y.name).join(' und ')+'. Keine Teilfreigabe.';
+ return candidate(partner()).error
+}
+function pairOverview(foot){
+ const [first,second]=pairMembers(),both=pairResolved(),firstOpen=!timeResolved(first);
+ const block=pairBlock(),ready=both&&!block;
+ const headline=firstOpen?(!timeResolved(second)?'Beide Spielzeiten klären':'Wann spielt '+first.name+'?'):
+   both?'Beide Spielzeiten im Überblick':'Wann spielt '+second.name+'?';
+ return title(ready?'Nur gemeinsam freigeben':'Gesperrt · Keine Teilfreigabe',headline,'Mischpaket · Zwei Änderungen im selben Update',ready?'pen':'lock',ready?'':'bad')+
+   pairRows()+(first.disputed?sourceCards(first,false):'')+
+   note((timed()?'Der Pi prüft alle 15 Minuten nach. ':'Überwachung prüfen. ')+
+     (ready?'Prüfe den vollständigen Vorschlag vor der gemeinsamen Freigabe.':'Du kannst jede Zeit einzeln klären. Nur beide Änderungen zusammen können veröffentlicht werden.'))+
+   actions(btn('slot-first','Spielzeit von '+first.name+(firstOpen?' klären':' erneut bearbeiten'),firstOpen?'main':'','pen'),
+     btn('slot-resolve',ready?'Gemeinsamen Vorschlag ansehen':'Spielzeit von '+second.name+(timeResolved(second)?' ansehen':' klären'),firstOpen?'':'main','pen'),
+     btn('recheck','Quellen erneut prüfen','','retry'))+sourceCards(second,false)+
+   more(ready?'Warum gemeinsam?':'Warum gesperrt?',(block||'Beide Auftritte gehören zu einem Update.')+btn('approve','Einzeln freigeben','','',true))+foot+
+   lab(btn('slot-change','Neue Abweichung bei '+first.name)+btn('slot-peer-change','Neue Abweichung bei '+second.name))
+}
+function candidate(x,time){
+ const plan=structuredClone(s.channel);
+ const put=(y,t)=>{plan[y.slot.event]=onStage(y.place,t.start,t.end,y.name)};
+ if(x.slot){
+   if(!identityOK(x))return {error:'Auftritt nicht eindeutig. Zuordnung prüfen lassen.'};
+   if(time){
+     // Validate the draft alone against the published schedule. This is never an offer.
+     put(x,time)
+   }else{
+     const members=inPair(x)?pairMembers():[x];
+     for(const y of members){
+       if(!timeResolved(y))return {error:y.name+' braucht eine neue Entscheidung.'};
+       if(inPair(x)&&y.seen!==y.rev)return {error:'Fassung von '+y.name+' erneut prüfen.'};
+       const [start,end]=y.next.split('–');
+       put(y,{start,end})
+     }
+   }
+ }else if(x===s.cases[1])plan.move.stage=x.next;
+ else if(x===s.cases[2])plan.newBand=onStage(x.place,'16:00','16:40',x.name);
+ else if(x===s.cases[3])delete plan.cancel;
+ else if(x===s.cases[4])plan.replacement=onStage('Felsbühne','15:00','15:40',x.name);
+ return {plan,error:validatePlan(plan)}
+}
+function offerFor(x){
+ const result=candidate(x);
+ if(x.mixed||result.error||blocked(x))return null;
+ return {id:s.cases.indexOf(x),base:s.count,rev:x.rev,group:linked(x)?s.cases[0].rev:null,plan:result.plan}
+}
+function validOffer(pk,x){
+ const expected=offerFor(x);
+ return !!expected&&(pk.auto||x.signedOffer===JSON.stringify(expected))&&expected.group===pk.group&&JSON.stringify(pk.plan)===JSON.stringify(expected.plan)
+}
+function slotCheck(x,d){
+ if(!d||d.rev!==x.rev||d.key!==placeKey(x)||d.base!==s.count||d.sources!==sourceKey(x))
+   return {error:'Die Fassung hat sich geändert. Bitte neu auswählen.'};
+ const a=minute(d.start),b=minute(d.end),length=Number(d.length);
+ if(a<0||d.end&&b<0)return {error:'Gib eine gültige Uhrzeit von 00:00 bis 23:59 ein.'};
+ if(!d.end&&!d.length)return {error:'Ergänze das Ende oder die Dauer in Minuten.'};
+ if(d.length&&(!/^\d+$/.test(d.length)||length<=0||length>480))return {error:'Die Dauer muss zwischen 1 und 480 Minuten liegen.'};
+ const time={start:d.start,end:d.end||clockAt(a+length)},r=interval(time);
+ if(d.length&&r.duration!==length)return {error:'Ende und Dauer widersprechen sich. Korrigiere oder leere eines der Felder.'};
+ if(d.choice==='keep'&&!sameTime(previous(x),time))return {error:'Bisherigen Stand erneut abrufen.'};
+ if(typeof d.choice==='number'){
+   const report=x.slot.sources[d.choice];
+   if(!report||time.start!==report[1]||report[2]&&time.end!==report[2])return {error:'Bitte die Quelle neu auswählen.'}
+ }
+ const check=candidate(x,time);
+ if(check.error)return check;
+ const old=previous(x),diff=old?r.from-interval(old).from:null;
+ const detail=span(time)+' Uhr · '+r.duration+' Minuten'+(diff===null?'':diff===0?' · gleicher Beginn':' · '+(diff>0?'+':'')+diff+' Min. beim Beginn');
+ return {time,detail,unchanged:sameTime(old,time),dates:(r.from>=1440?'Beginn am 8. Juli':r.to>=1440?'Ende am 8. Juli':'7. Juli')+' · Festivaltag Mittwoch · Europe/Berlin',
+  required:!fresh()||x.rev!==x.seen?'Quellen bitte erneut prüfen.':!grounds.includes(d.reason)?'Wähle noch die Begründung.':''}
+}
+function timeDraft(x,choice){
+ const supplied=typeof choice==='number'?x.slot.sources[choice]:null,keep=choice==='keep'?previous(x):null;
+ return {choice,start:keep?.start||supplied?.[1]||'',end:keep?.end||supplied?.[2]||'',length:'',reason:'',note:'',
+  key:placeKey(x),sources:sourceKey(x),rev:x.rev,base:s.count}
+}
+function dropOffer(x){
+ // Never take a snapshot to restore on cancel. Invalidation only travels from a real change.
+ for(const y of inPair(x)?pairMembers():[x]){
+   const approved=y.status==='Freigegeben';
+   invalidate(y);
+   if(approved&&y.ruling)y.status='Manuell geklärt';
+   if(s.pkg?.id===s.cases.indexOf(y))s.pkg=null;
+   delete y.signedOffer
+ }
+}
+function saveTime(x,d,t){
+ const old=previous(x),prior=x.ruling,original=x.rev;
+ dropOffer(x);nextRevision(x);x.seen=x.rev;
+ x.ruling={key:d.key,name:x.name,origin:original,rev:x.rev,base:s.count,sources:d.sources,choice:d.choice,
+   reason:d.reason,note:d.note,at:recordTime(),checked:x.slot.checked,time:t.time,before:old?span(old):null,replaces:prior?.rev};
+ s.ledger.unshift(x.ruling);x.accepted=d.sources;x.disputed=false;x.hard=false;x.confirmation='';
+ x.status=t.unchanged&&!inPair(x)?'Beibehalten':'Manuell geklärt';
+ x.old=span(old);x.next=span(t.time);
+ s.history.unshift(x.name+' · '+x.status+' · Fassung '+x.rev+' · '+x.next+' · '+recordTime());
+ s.trip=null
+}
+function reconcile(x,reports){
+ if(sourceKey(x)===JSON.stringify(reports))return;
+ const prev=x.slot.sources,r=x.ruling;
+ x.slot.log.push({rev:x.rev,sources:sourceKey(x),until:recordTime()});
+ x.slot.sources=reports;
+ const agrees=row=>row[1]===r.time.start&&(!row[2]||row[2]===r.time.end);
+ if(r&&!x.disputed&&identityOK(x)&&reports.length===prev.length&&reports.every((row,i)=>
+   row[0]===prev[i][0]&&(JSON.stringify(row)===JSON.stringify(prev[i])||agrees(row)&&(!prev[i][2]||row[2])))){
+   x.accepted=sourceKey(x);
+   x.confirmation=reports.every(row=>agrees(row)&&row[2])?'Alle Quellen bestätigen die Entscheidung.':'Eine Quelle bestätigt die Entscheidung.';
+   s.history.unshift(x.name+' · '+x.confirmation+' · '+recordTime());
+   return
+ }
+ dropOffer(x);nextRevision(x);x.seen=x.rev;
+ x.hard=true;x.disputed=true;x.status='Offen';x.confirmation='';
+ s.history.unshift(x.name+' · Neue Abweichung · '+reports.map(row=>row[1]).join(' / ')+' · '+recordTime())
+}
+function alteredReports(x,both=false){
+ const rows=structuredClone(x.slot.sources);
+ let n=minute(rows[0][1])+10;
+ if(x.ruling&&clockAt(n)===x.ruling.time.start)n+=10;
+ for(const row of both?rows:[rows[0]]){row[1]=clockAt(n);row[2]=clockAt(n+30)}
+ return rows
+}
+function slotSweep(x,mode,go){
+ const gap=mode.startsWith('gap'),events=[];
+ let ok=0;
+ for(let i=0;i<(gap?12:1);i++){
+   advance(15);
+   if(!compare(true)){events.push(now()+' · Vergleich ausgefallen');continue}
+   ok++;
+   let rows=structuredClone(x.slot.sources);
+   if(mode==='one'||mode==='all'){
+     const t=x.ruling.time;
+     for(const row of rows){
+       if(row[1]===t.start&&row[2]===t.end)continue;
+       row[1]=t.start;row[2]=t.end;
+       if(mode==='one')break
+     }
+   }else if(mode==='diff'||mode==='both'||mode==='gap-new'&&i===5)rows=alteredReports(x,mode==='both');
+   reconcile(x,rows);events.push(now()+' · '+x.name+' · '+assignment(x))
+ }
+ if(gap){
+   s.trip={start:clockAt(s.time-180),end:now(),events,ok,title:'Drei Stunden ohne Empfang',message:x.name+' · '+assignment(x)+'. Keine automatische Zustimmung.'};
+   s.gate='expired';return go('home')
+ }
+ return go('detail',ok?x.confirmation||'Quellen geprüft. '+assignment(x):'Kein erfolgreicher Vergleich.')
+}
+function sourceCards(x,selectable){
+ return x.slot.sources.map(([label,start,end],i)=>{
+   const period=end?start+'–'+end:start;
+   const details='Gemeldeter Beginn '+start+' Uhr · '+(end?'Ende '+end+' Uhr · '+interval({start,end}).duration+' Min.':'Ende und Dauer unbekannt')+
+     (x.slot.checked?' · geprüft um '+x.slot.checked+' Uhr':'');
+   return (selectable?btn('slot-src-'+i,label+' übernehmen · '+period+' Uhr'):'')+more(label+' · '+period+' Uhr',details)
+ }).join('')
+}
+function decisionEvidence(x){
+ return s.ledger.filter(r=>!x||r.key===placeKey(x)).map(r=>
+   '<p><b>'+r.name+' · Fassung '+r.rev+'</b><br>'+r.at+' · '+(r.before||'Keine bestätigte Zeit')+' → '+span(r.time)+
+   (r.replaces?' · ersetzt Entscheidung '+r.replaces:'')+'<br>Ursprung '+r.origin+' · geprüft '+r.checked+' Uhr · '+JSON.parse(r.sources).map(row=>row.filter(Boolean).join(' ')).join(' / ')+
+   '<br>'+r.reason+(r.note?' · '+esc(r.note):'')+'</p>').join('')
+}
+const pairText=x=>linked(x)?'Gemeinsamer Vorschlag · '+s.cases[0].name+' '+s.cases[0].next+' Uhr und '+x.name+' '+x.next+' Uhr':'';
+function timeDetail(x,foot,controls){
+ const r=x.ruling,old=previous(x),waiting=needsTime(x)||s.editSlot===s.id,errors=reasons(x);
+ const ctx='Mi., 7. Juli · '+x.place, prior='Bisher veröffentlicht · '+span(old);
+ const tail=(r?more('Privater Entscheidungsverlauf',decisionEvidence(x)):'')+
+  (x.slot.log.length?more('Frühere Quellenstände',x.slot.log.map(v=>'<p>Fassung '+v.rev+' · bis '+v.until+'<br>'+
+    JSON.parse(v.sources).map(row=>row.filter(Boolean).join(' ')).join(' / ')+'</p>').join('')):'')+foot;
+ if(!identityOK(x))return title('Technisch gesperrt',x.name,ctx,'lock','bad')+notice('Auftritt nicht eindeutig. Zuordnung prüfen lassen.')+tail;
+ if(waiting){
+  const brief=x.disputed?'Neue Abweichung. Vergleiche die aktuellen Quellen mit deiner Entscheidung.':s.editSlot===s.id?'Wähle eine Zeit oder trage sie selbst ein. Erst die Bestätigung ändert den gespeicherten Stand.':
+   x.slot.sources.length===1?'Das Ende fehlt. Ergänze die Endzeit oder eine bestätigte Dauer.':
+    'Die Quellen nennen unterschiedliche Spielzeiten. Du kannst eine Angabe auswählen oder selbst eine bestätigte Spielzeit eintragen.';
+  return title(needsTime(x)?'Deine Entscheidung wird benötigt':'Freiwillige Bearbeitung','Wann spielt '+x.name+'?',ctx)+
+   (inPair(x)?notice('Mischpaket · '+counterpart(x).name+' · '+pairStatus(counterpart(x))+'. Nur gemeinsam veröffentlichen.'):'')+
+   note(brief)+'<p class="muted">'+prior+'</p>'+
+   (r?info([['Deine letzte Entscheidung',span(r.time)],['Aktuelle Angaben',x.slot.sources.map(v=>v[1]+(v[2]?'–'+v[2]:'')).join(' / ')]]):'')+
+   '<div class="timeform" data-time-state>'+
+    (x.status!=='Offen'?'<div>Aktueller Stand · '+tag(x.status)+'</div>':'')+
+    '<div>'+ (needsTime(x)?tag('Gesperrt für Veröffentlichung','bad'):tag('Neue Auswahl · noch nicht bestätigt'))+'</div></div>'+
+   (fresh()&&x.seen===x.rev?'<div class="timeform">'+sourceCards(x,true)+primary('slot-own','Eigene Spielzeit eintragen','pen')+
+    (old?btn('slot-keep','Veröffentlichte Zeit beibehalten · '+span(old)):'')+'</div>':notice('Bitte zuerst die aktuelle Fassung prüfen.'))+
+   btn('recheck','Quellen erneut prüfen',fresh()&&x.seen===x.rev?'minor':'main','retry')+
+   (needsTime(x)?actions(btn('later','Später prüfen'),btn('slot-wait','Auf weitere Angaben warten')):'')+
+   (s.editSlot===s.id?btn('slot-close','Bearbeitung abbrechen'):'')+
+   (inPair(x)?btn(x.mixed?'slot-resolve':'slot-first','Spielzeit von '+counterpart(x).name+' ansehen'):'')+tail+
+   lab(editTests(x))
+ }
+ if(linked(x)&&!timeResolved(counterpart(x))){
+   const other=counterpart(x);
+   return title('Manuell geklärt · Mischpaket gesperrt',x.name+' · '+x.next+' Uhr',ctx)+pairRows()+
+    note('Deine Zeit bleibt gespeichert. Kläre zuerst die noch offene Zeit. Eine Teilfreigabe ist ausgeschlossen.')+
+    primary('slot-first','Spielzeit von '+other.name+' klären','pen')+
+    btn('slot-edit','Spielzeit erneut bearbeiten')+btn('recheck','Quellen erneut prüfen')+tail+lab(editTests(x))
+ }
+ const kept=x.status==='Beibehalten',done=x.status==='Veröffentlicht',granted=x.status==='Freigegeben';
+ const ready=!kept&&!done&&!granted;
+ const text=kept?'Die veröffentlichte Zeit bleibt bestehen. Kein neues Paket.':done?'Veröffentlicht. Die Übernahme bestätigt jeder App-Nutzer selbst.':
+  granted?'Die Freigabe ist gespeichert. Die Veröffentlichung steht aus.':errors.length?errors.join(' '):
+  'Spielzeit, Bühne und Überschneidungen geprüft. Nach deiner Freigabe folgen Signatur und beide Sicherungen.';
+ return title(blocked(x)?'Gesperrt · '+x.status:x.status,x.name+' · Manuelle Korrektur',ctx)+movementBox(x)+
+  '<p>'+interval(r.time).duration+' Minuten · Fassung '+r.rev+'</p>'+
+  (linked(x)?notice(pairText(x))+pairRows():'')+note(text)+(x.confirmation?notice(x.confirmation,'ok'):'')+
+  (ready?(!fresh()||x.rev!==x.seen?primary('recheck','Fassung erneut prüfen','retry'):
+   btn('approve',linked(x)?'Beide Spielzeiten gemeinsam freigeben':'Korrigierte Spielzeit freigeben','main','ok',!!errors.length)):
+   granted?primary('packet','Freigabe im Paket ansehen','box'):'')+
+  (s.cut?notice('Probe aktiv · Empfang bricht beim Senden ab.'):'')+(ready?btn('later','Später prüfen'):'')+btn('slot-edit','Spielzeit erneut bearbeiten','','pen')+
+  (linked(x)?btn('slot-first','Spielzeit von '+counterpart(x).name+' erneut bearbeiten'):'')+sourceCards(x,false)+tail+
+  lab((ready?controls:'')+(linked(x)?btn('slot-peer-change','Neue Abweichung bei '+counterpart(x).name):'')+btn('sweep-same','Gleiche Quellen · 15 Minuten')+btn('sweep-one','Eine Quelle bestätigt')+btn('sweep-all','Alle Quellen bestätigen')+
+   btn('sweep-diff','Neue Abweichung')+btn('sweep-both','Neue gemeinsame Zeit')+
+   btn('sweep-gap','Drei Stunden · unverändert')+btn('sweep-gap-new','Drei Stunden · neue Abweichung'))
+}
+function timePreview(x,d){
+ const t=slotCheck(x,d);
+ return (t.error?notice(t.error,'bad'):notice('<b>'+t.detail+'</b><br>'+t.dates+(t.unchanged?'<br>Spielzeit bleibt unverändert.':'')+
+   (interval(t.time).duration>360?'<br>Langer Auftritt · bitte besonders prüfen.':''),'ok'))+
+   (t.required?'<p>'+t.required+'</p>':'')
+}
+function editor(){
+ const x=entry(),d=s.draft,old=previous(x),keep=d.choice==='keep',row=x.slot.sources[d.choice];
+ const field=(id,label,fixed)=>fixed?'<p>'+label+' · <b>'+d[id]+' Uhr</b></p>':
+  '<div class="timepair"><label>'+label+'<input autocomplete="off" type="text" placeholder="HH:MM" data-field="'+id+'" value="'+esc(d[id])+'"></label>'+
+  '<label>Uhr wählen<input type="time" aria-label="'+label+' wählen" data-picker="'+id+'" value="'+(minute(d[id])<0?'':d[id])+'"></label></div>';
+ const t=slotCheck(x,d);
+ return title('Spielzeit klären',x.name,'Mi., 7. Juli 2027 · '+x.place)+
+  '<p>Bisher veröffentlicht · '+span(old)+'</p><div class="timeform">'+
+  (row?tag(row[0]):keep?tag('Bisherigen Stand behalten'):tag('Eigene Angabe'))+
+  field('start','Beginn',keep||row)+field('end','Ende',keep||row?.[2])+
+  (keep||row?.[2]?'':'<label>Oder Dauer in Minuten<input autocomplete="off" inputmode="numeric" data-field="length" value="'+esc(d.length)+'"></label>'+
+   (old?btn('slot-length','Bisherige '+interval(old).duration+' Minuten übernehmen') :''))+
+  '<div id="preview" aria-live="polite">'+timePreview(x,d)+'</div>'+
+  '<label>Woher kennst du die richtige Spielzeit?<select data-field="reason"><option value="">Bitte auswählen …</option>'+
+  grounds.map(g=>'<option'+(d.reason===g?' selected':'')+'>'+g+'</option>').join('')+'</select></label>'+
+  '<label>Private Notiz · optional<textarea autocomplete="off" maxlength="500" data-field="note">'+esc(d.note)+'</textarea></label>'+
+  '<small>Begründung und Notiz bleiben privat. Die Bestätigung veröffentlicht nichts.</small>'+
+  (s.cut?notice('Probe · Abbruch beim Bestätigen'):'')+
+  btn('slot-save','Spielzeit bestätigen','main','ok',!!(t.error||t.required))+btn('slot-cancel','Zurück zur Auswahl')+'</div>'+
+  lab(btn('slot-loss','Bestätigung nicht zustellen')+btn('slot-cut','Nach Eingang trennen')+editTests(x))
+}
+function editTimeField(e){
+ if(s.page!=='clock'||s.pending!==null||!s.draft)return;
+ const el=e.target,k=el.dataset.picker||el.dataset.field;
+ if(!['start','end','length','reason','note'].includes(k))return;
+ const d=s.draft;
+ d[k]=el.value;
+ if(el.dataset.picker)main.querySelector('[data-field="'+k+'"]').value=el.value;
+ else if(k==='start'||k==='end')main.querySelector('[data-picker="'+k+'"]').value=minute(el.value)<0?'':el.value;
+ const t=slotCheck(entry(),d);
+ $('#preview').innerHTML=timePreview(entry(),d);
+ main.querySelector('[data-a="slot-save"]').disabled=!!(t.error||t.required)
+}
+document.addEventListener('input',editTimeField);
+document.addEventListener('change',editTimeField);
+function editTests(x){
+ return btn('slot-change','Neue Abweichung bei '+x.name)+
+   (inPair(x)?btn('slot-peer-change','Neue Abweichung bei '+counterpart(x).name):
+    x!==s.cases[0]?btn('slot-other','Unabhängige Automatikprobe'):'')+
+   (s.page==='clock'?'':btn('slot-outage',s.fail.source?'Quelle wieder erreichbar':'Abruf beim Prüfen unterbrechen'))
+}
+function unrelatedUpdate(){
+ const first=s.cases[0];
+ if(s.restore||s.readDue||!compare(true)||!eligible(first))return false;
+ const offer=offerFor(first);
+ if(!offer)return false;
+ const other={...offer,stage:0,auto:true};
+ if(!signature(other)||!copies(other)||!release(other))return false;
+ s.pkg=null;
+ return true
+}
+function refreshDetail(x,go){
+ const outage=s.interruptCheck===x;
+ if(outage){
+   s.interruptCheck=null;s.fail.source=true;
+ }
+ const result=checked();
+ if(!fresh())return go('detail',(outage?'Verbindung beim Prüfen abgebrochen. ':
+   s.fail.internet?'Heimanschluss offline. ':'Pflichtquelle nicht erreichbar. ')+
+   'Kein neuer Vergleich. Letzter Erfolg um '+s.checked+' Uhr. '+(x.slot?'Weiterhin veröffentlicht · '+span(previous(x)):''));
+ for(const y of inPair(x)?pairMembers():[x])y.seen=y.rev;
+ if(!x.slot)return go('detail',result);
+ const status=needsTime(x)?(x.disputed?'Neue Abweichung. ':'Die Zeit bleibt offen. ')+'Bitte persönlich klären.':
+   x.ruling?'Keine neue Abweichung. Deine Zeitentscheidung gilt weiterhin. Du musst sie nicht erneut bestätigen.':'Keine neue Abweichung.';
+ return go('detail',result+' '+status+' Weiterhin veröffentlicht · '+span(previous(x))+
+   (inPair(x)?' · '+counterpart(x).name+' · '+pairStatus(counterpart(x)):''))
+}
+function leaveTimeDraft(){
+ s.draft=null;s.editSlot=null;s.interruptCheck=null;s.cut=false
+}
+function timeAction(x,a,go){
+ if(!x?.slot||!identityOK(x))return;
+ if(x.status==='Abgelehnt')return;
+ if(inPair(x)&&(a==='slot-first'||a==='slot-resolve')){
+   leaveTimeDraft();
+   s.id=s.cases.indexOf(a==='slot-first'?s.cases[0]:partner());
+   if(a==='slot-first')s.editSlot=s.id;
+   return go('detail')
+ }
+ if(a==='slot-close'){leaveTimeDraft();return go('detail','Bearbeitung beendet. Keine Änderung übernommen.')}
+ if(a==='slot-outage'){
+   if(s.fail.source){s.fail.source=false;s.fail.resume=true;return go('detail','Quelle erreichbar. Bitte erneut prüfen.')}
+   s.interruptCheck=x;return go('detail','Der nächste Abruf wird unterbrochen.')
+ }
+ if(a==='slot-change'||a==='slot-peer-change'&&inPair(x)){
+   const changed=a==='slot-change'?x:counterpart(x);
+   if(!compare(false))return go(s.page,'Vergleich fehlgeschlagen. Kein neuer Stand.');
+   reconcile(changed,alteredReports(changed,true));
+   return go(s.page,changed.name+' · Neue Abweichung. Die bisherige Freigabe gilt nicht mehr.')
+ }
+ if(a==='slot-other'&&!inPair(x)&&x!==s.cases[0]){
+   return go(s.page,unrelatedUpdate()?'Anderes Update veröffentlicht. Paket neu prüfen.':'Kein unabhängiges Update möglich.')
+ }
+ if(a.startsWith('sweep-')&&x.ruling)return slotSweep(x,a.slice(6),go);
+ if(a==='slot-wait'&&needsTime(x)){x.status='Wartet auf Angaben';return go('detail')}
+ if(a==='slot-edit'){
+   // An editor has no authority over the stored decision, release hold or evidence.
+   leaveTimeDraft();s.editSlot=s.id;return go('detail')
+ }
+ if(a==='slot-own'||a==='slot-keep'||a.startsWith('slot-src-')){
+   if(s.page!=='detail'||(!needsTime(x)&&s.editSlot!==s.id)||!fresh()||x.rev!==x.seen||a==='slot-keep'&&!previous(x))return;
+   const choice=a==='slot-own'?'own':a==='slot-keep'?'keep':Number(a.slice(9));
+   s.draft=timeDraft(x,choice);s.cut=false;return go('clock')
+ }
+ if(s.page!=='clock'||!s.draft)return;
+ if(a==='slot-cancel'){s.cut=false;s.draft=null;return go('detail')}
+ if(a==='slot-length'&&previous(x)){s.draft.length=String(interval(previous(x)).duration);return go('clock','',true)}
+ if(a==='slot-cut'||a==='slot-loss'){s.cut=a==='slot-cut'?true:'miss';return go('clock','',true)}
+ if(a!=='slot-save')return;
+ const d=s.draft,t=slotCheck(x,d);
+ if(t.error||t.required)return go('clock',t.error||t.required);
+ const received=s.cut!=='miss';
+ if(received){saveTime(x,d,t);s.draft=null;s.editSlot=null}
+ if(s.cut){
+   s.pending=s.id;s.cut=false;
+   s.delivery={time:true,rev:x.rev,text:span(t.time),proof:{id:s.id,rev:x.rev,received}};
+   return go('detail')
+ }
+ if(x.mixed&&pairResolved()){
+   s.id=s.cases.indexOf(partner());
+   return go('detail','✓ Beide Zeiten geklärt. Bitte das gemeinsame Update prüfen.')
+ }
+ return go('detail',x.status==='Beibehalten'?'✓ Zeit beibehalten.':'✓ Zeit bestätigt. Noch nicht freigegeben.')
+}
+
+// A block belongs to the case. Service outages only affect actions, never the case list.
+const blockReason=x=>x.slot&&!identityOK(x)?'Auftritt nicht eindeutig.':inPair(x)?pairBlock():
+ x.disputed?'Neue Abweichung prüfen.':x.hard?(x.why||'Technische Sperre.'):active(x)?candidate(x).error:'';
+const blocked=x=>Boolean(blockReason(x));
+const caseState=x=>x.mixed&&partner().status==='Freigegeben'?'Freigegeben':x.status;
+const active=x=>!['Beibehalten','Abgelehnt','Freigegeben','Veröffentlicht'].includes(caseState(x));
+const open=()=>s.cases.filter(active).length;
+function totals(){
+ const pending=s.cases.filter(active),locks=pending.filter(blocked).length;
+ return {all:pending.length,locks,editable:pending.filter(x=>!blocked(x)||mayClarify(x)).length,clarify:pending.filter(mayClarify).length}
+}
+function summary(){
+ const n=totals();
+ return n.all+' offen · '+n.locks+' gesperrt · '+n.editable+' redaktionell bearbeitbar · davon '+n.clarify+' Zeitklärungen trotz Sperre'
+}
+const movement=(x)=>x.old+' → '+x.next;
+const issue=()=>['missing','broken','nas','ref'].filter(k=>s.fail[k]);
+function access(){
+ const a=s.gate;
+ if(s.down)return card('Pi ausgefallen',notice('Drei Stunden ohne Handy und Hintergrunddienst. Dies ist nur die lokale Ausfallprobe.','bad')+
+   btn('login','Nach Neustart anmelden','main','reset'));
+ const action={off:['wake','Start von außen simulieren'],vpn:['connect','Private Verbindung simulieren'],login:['login','Anmeldung simulieren'],factor:['factor','Zweiten Faktor bestätigen'],expired:['login','Erneut anmelden'],denied:['again','Mit berechtigtem Gerät üben']};
+ return `<div class="stack">${title('Private Bedienprobe','Festivalzentrale','Nur Testdaten · keine echte Anmeldung','lock')}
+ ${card(locked[a],(a==='expired'&&s.trip?notice('Drei Stunden ohne Empfang am Smartphone sind vorbei. Melde dich neu an, um den gespeicherten Stand abzurufen.'):a==='off'?notice('Die Seite wäre jetzt nicht erreichbar. Ein Start von außen braucht einen eigenen, geprüften Zugang.'):a==='vpn'?notice('Rechner an. Zuerst privaten Zugang außerhalb dieser Seite herstellen.'):a==='denied'||a==='lost'?notice('Kein Zugriff. Berechtigung an einem getrennten, vertrauenswürdigen Gerät prüfen.','bad'):tag('✓ Rechner erreichbar · privat verbunden','ok'))+
+ '<p>'+(a==='factor'?'Bestätige die Anmeldung am simulierten zweiten Faktor.':'Nur eine Bedienprobe. Keine echten Zugangsdaten eingeben.')+'</p>'+
+ (action[a]?btn(...action[a],'main','safe'):btn('reset','Gesamte Simulation zurücksetzen','plain')))}
+ ${more('Zugangssituationen ausprobieren','<div class="stack">'+Object.keys(locked).filter(k=>k!=='lost'&&k!=='factor').map(k=>btn('gate-'+k,locked[k])).join('')+'</div>')}
+ ${a==='login'?lab(btn('manual',s.manual?'Einzelschritte aktiv · normal starten':'Einzelschritte für die Prüfprobe')):''}</div>`
+}
+const status=x=>blocked(x)?tag('⊘ Gesperrt'+(mayClarify(x)?' · Zeit klärbar':''),'bad'):tag((active(x)?'◷ ':'✓ ')+caseState(x),active(x)?'warn':'ok');
+const published=()=>s.count?'Demo '+s.count:'Demo Basis';
+function reasons(x){
+ return [blockReason(x),s.fail.internet&&'Heimanschluss offline.',s.fail.resume&&'Vollständigen Vergleich nachholen.',x.seen!==x.rev&&'Fassung veraltet. Erneut überprüfen.',s.fail.stale&&'Vollständiger Vergleich überfällig.',s.fail.source&&'Pflichtquelle nicht erreichbar.',x===s.cases[2]&&(!confirmed(x)||s.edit)&&'Profil und Jahresangabe prüfen.',x===s.cases[4]&&!confirmed(x)&&'Neue Identität bestätigen.'].filter(Boolean)
+}
+function faults(){
+ let f=s.fail;
+ return Object.keys(failures).filter(k=>k!=='auto'&&f[k]).map(k=>failures[k])
+}
+
+function steps(step){
+ if(step===null)return '';
+ return '<div class="steps" aria-label="Fortschritt bis zur Veröffentlichung">'+['Freigabe','Prüfung','Veröffentlichen'].map((t,i)=>{
+     let kind=step>i?'done':step===i?'live':'';
+     return '<span class="step '+kind+'"'+(kind==='live'?' aria-current="step"':'')+'>'+(kind==='done'?icon('ok'):'<span class="disc">'+(i+1)+'</span>')+t+'</span>'
+   }).join('<span class="dash"></span>')+'</div>'
+}
+function movementBox(x){
+ const shift=x===s.cases[0]&&!x.ruling,stale=x.seen!==x.rev;
+ return '<div class="times'+(shift?'':' long')+'"><div><span>Bisher</span><strong>'+x.old+'</strong></div>'+icon('arrow')+
+ '<div><span>Neu'+(shift&&!stale?' · +'+x.delta+' Min.':'')+'</span><strong>'+(stale?'Offen':x.next)+'</strong></div></div>'
+}
+const tasks=[
+ ['spielt später','Neue Zeit freigeben','Neue Spielzeit bestätigen'],
+ ['wechselt die Bühne','Bühnenwechsel freigeben','Neuen Spielort prüfen'],
+ ['ist neu dabei','Band freigeben','Herkunft und Gründungsjahr abgleichen'],
+ ['fällt aus','Absage bestätigen','Absage des Auftritts bestätigen'],
+ ['springt ein','Ersatzband freigeben','Eigenen Auftritt der Ersatzband bestätigen'],
+ ['hat neue Angaben','Profil freigeben','Geänderte Besetzung prüfen'],
+ ['hat zwei Startzeiten','','Der Veranstalter nennt zwei Uhrzeiten.'],
+ ['hat keine Endzeit','','Der Spielplan ist unvollständig.']
+];
+function assignment(x){
+ const i=s.cases.indexOf(x);
+ if(x.status==='Zurückgestellt'||x.status==='Wartet auf Angaben')return x.status;
+ if(inPair(x)){
+   if(!timeResolved(x))return x.disputed?'Neue Abweichung · Zeit klären':'Spielzeit bestätigen';
+   if(!timeResolved(counterpart(x)))return pairStatus(x)+' · '+counterpart(x).name+' noch offen';
+   return pairBlock()||(caseState(x)==='Freigegeben'?'Gemeinsam freigegeben':'Gemeinsamen Vorschlag prüfen')
+ }
+ if(mayClarify(x))return x.disputed?'Neue Abweichung prüfen':x.followup?'Spielzeit bestätigen':x.slot.sources.length===1?'Endzeit ergänzen':'Richtige Spielzeit auswählen';
+ if(blocked(x)&&!x.mixed)return blockReason(x);
+ if(x.ruling&&!blocked(x))return active(x)?'Manuell geklärt · Freigabe prüfen':x.status;
+ if(!active(x))return x.status==='Freigegeben'?'Freigabe gespeichert · Update ansehen':x.status;
+ if(x.seen!==x.rev)return 'Neue Fassung erneut vergleichen';
+ if(!fresh())return 'Erfolgreichen Quellenvergleich abwarten';
+ if(i===2&&confirmed(x))return s.image==='Offen'?'Profil freigeben · Bild optional prüfen':'Geprüftes Profil freigeben';
+ if(i===4&&confirmed(x))return 'Ersatzband freigeben';
+ return tasks[i][2]
+}
+function item(x){
+ return '<button class="item" data-a="case-'+s.cases.indexOf(x)+'"><span><b>'+x.name+'</b><small>'+assignment(x)+'</small>'+status(x)+'</span>'+icon('next')+'</button>'
+}
+function group(t,items,sym){
+ return '<section class="group" '+(sym==='lock'?'data-wait':sym==='pen'?'data-todo':'')+'><h3>'+icon(sym)+t+'</h3><div class="pile">'+items+'</div></section>'
+}
+const packetLink=(t,k)=>'<button class="item" data-a="box"><span><b>'+t+'</b><small>'+k+'</small></span>'+icon('next')+'</button>';
+function overview(){
+ const pk=s.pkg,live=pk&&pk.stage!==4,work=live&&pk.busy&&!faults().length;
+ const pending=s.cases.filter(active),paused=x=>['Zurückgestellt','Wartet auf Angaben'].includes(x.status);
+ const waiting=pending.filter(x=>paused(x)||blocked(x)&&!mayClarify(x));
+ const mine=pending.filter(x=>!waiting.includes(x)&&fresh());
+ const history=s.cases.filter(x=>!active(x)&&caseState(x)!=='Freigegeben');
+ const others=s.cases.filter((x,i)=>x.status==='Freigegeben'&&i!==pk?.id);
+ let todo=mine.map(item).join('');
+ if(live&&!work&&!faults().length)todo=packetLink(pairText(s.cases[pk.id])||s.cases[pk.id].name,pk.hold?'Veröffentlichung zurückgestellt':pk.stage===2&&current(pk)?'Update veröffentlichen':'Gespeicherte Freigabe prüfen')+todo;
+ if(fresh())todo+=others.map(item).join('');
+ const problem=faults();
+ const alerts=problem.length?notice(problem.join(' · ')+'. '+(!fresh()?'Vollständigen Vergleich nachholen.':'Vor der Veröffentlichung beheben.'),'bad'):'';
+ const readback=s.readDue&&!issue().length?
+   notice((s.nasReturned?'Die Synology ist wieder erreichbar. ':'')+'Beide Sicherungen müssen noch überprüft werden.')+
+   btn('safe','Sicherungen überprüfen','','safe'):'';
+ const stopped=alerts+readback+waiting.map(item).join('')+(!fresh()?pending.filter(x=>!waiting.includes(x)).concat(others).map(item).join(''):'')+
+ (live&&problem.length?packetLink(s.cases[pk.id].name,'Freigabe gespeichert · '+problem.join(' · ')):'');
+ const monitor=timed()?'Pi prüft alle 15 Minuten.':s.fail.auto?
+   'Überwachung gestört. Die letzte automatische Prüfung ist ausgeblieben. Ein manueller Vergleich behebt den Zeitplan nicht.':
+   'Überwachung gestört. Ein vollständiger Quellenvergleich steht aus.';
+ const empty=!pending.length&&!live&&!others.length&&!problem.length&&!s.readDue&&!s.restore&&timed();
+ return title('Festivalbetrieb · '+now()+' Uhr','Deine Festivalzentrale','Mi., 7. Juli · '+published(),'home')+
+ (s.trip?recap():'<p class="muted">'+summary()+'</p>')+
+ (empty?notice('Alles erledigt. Der Raspberry Pi überwacht weiterhin den Spielplan.','ok'):'')+
+ group('Deine Entscheidung wird benötigt',todo||'<div class="notice">Im Moment brauchst du nichts zu entscheiden.</div>','pen')+
+ group(work?'Das System arbeitet':timed()?'Überwachung aktiv':'Automatische Prüfung gestört',(work?packetLink('Update wird vorbereitet',pk.stage?'Sicherungen werden geprüft. Du musst nichts tun.':'Signatur wird geprüft. Du musst nichts tun.'):'')+
+ '<div class="notice">'+monitor+' Letzter vollständiger Erfolg um '+s.checked+' Uhr, automatisch um '+s.automatic+' Uhr.</div>','clock')+
+ (stopped?group('Wir warten',stopped,'lock'):'')+
+ group('Erledigt',btn('history','Verlauf öffnen · '+history.length,'plain','ok'),'ok')+
+ btn('check','Quellen erneut prüfen','minor','retry')
+}
+function history(){
+ return heading('Erledigt','Verlauf')+s.cases.filter(x=>!active(x)&&caseState(x)!=='Freigegeben').map(item).join('')+
+ card('Veröffentlichungen',s.published.join('<br>')||'Noch kein Update veröffentlicht.')+
+ (s.ledger.length?more('Private Zeitentscheidungen',decisionEvidence()):'')+
+ more('Entscheidungsverlauf',s.history.join('<br>')||'Noch keine Entscheidung.')
+}
+function queue(){
+ let list=s.cases.filter(x=>s.filter==='alle'||(s.filter==='offen'?active(x):s.filter==='klärbar'?active(x)&&mayClarify(x):s.filter==='gesperrt'?active(x)&&blocked(x):!active(x)));
+ return heading('Änderungen',summary())+
+ '<p>Gesperrt heißt hier, dass eine Veröffentlichung noch ausgeschlossen ist. Unter Klärbar kannst du fehlende Zeiten selbst prüfen. Zusammengehörige Änderungen werden nur als ganzes Paket geprüft.</p><div class="actions">'+
+ ['alle','offen','gesperrt','klärbar','erledigt'].map(k=>btn('filter-'+k,k[0].toUpperCase()+k.slice(1),k===s.filter?'main':'')).join('')+'</div><div class="grid">'+(list.map(item).join('')||'<p>Keine passenden Vorgänge.</p>')+'</div>'
+}
+function profile(){
+ const labels={country:'Herkunft',year:'Gründungsjahr',genre:'Genre',sub:'Subgenres',description:'Beschreibung',fact:'Wissenswertes'};
+ return card('Bandrecherche',tag('Vorschlag · '+(s.edited?'redaktionell bearbeitet':'automatisch ermittelt'),'warn')+
+ '<p>Gründung laut Pressemappe 2020, laut Bandseite 2019. '+(confirmed(entry())?'Deine Wahl ist bestätigt.':'Prüfe die Jahresangabe.')+'</p>'+
+ (s.edit?Object.entries(labels).map(([k,t])=>`<label>${t}${['sub','fact'].includes(k)?' (optional)':' (Pflichtfeld)'}<textarea id="p${k}" rows="${k==='description'?4:2}" maxlength="260">${esc(s.profile[k])}</textarea></label>`).join('')+btn('save','Angaben speichern','main')+btn('cancel','Abbrechen'):info(['country','year','genre'].map(k=>[labels[k],esc(s.profile[k])]))+'<p>'+esc(s.profile.description)+'</p>'+more('Weitere Profilangaben',info(['sub','fact'].map(k=>[labels[k],esc(s.profile[k])||'Keine Angabe'])))+btn('edit','Angaben bearbeiten'))+
+ (s.edit?'':btn('verified',confirmed(entry())?'✓ Profil geprüft · zurücknehmen':'Profil und Jahresangabe bestätigen',confirmed(entry())?'':'main')))+
+ (s.edit?'':more('Spotify-Zuordnung · optional',tag(s.spotify,s.spotify==='Offen'?'warn':'ok')+'<p>Fjordfunken · gleichnamiges Profil, andere Besetzung. Kein automatischer Link.</p>'+btn('sp-no','Vorschlag ablehnen','danger')+btn('sp-later','Später prüfen'))+
+ more('Bandbild · optional',tag(s.image,s.image==='Genehmigt'?'ok':'warn')+btn('image','Bild und Rechte prüfen','','photo')+'<p>Ohne ausdrückliche Bildfreigabe bleibt das Profil ohne Bild. Ungeprüfte Spotify-Links sind ausgeschlossen.</p>'))
+}
+function photo(){
+ let done=entry().status==='Veröffentlicht';
+ return btn('detail','Zurück zur Band','plain','back')+heading('Bildprüfung','Fjordfunken · Motiv '+(s.alt?'B':'A'))+
+ '<div class="grid"><div class="stack"><div class="poster">'+scene(s.alt).replace('class="scene"','class="poster"')+'</div>'+tag('Synthetischer Platzhalter')+
+ card('Bildnachweis',info([['Quelle',s.alt?'Test-Pressemappe B':'Test-Fundstelle A'],['Urheber',s.alt?'Studio Fels (fiktiv)':'Unbekannt'],['Lizenz',s.alt?'Testfreigabe mit Bildnachweis':'Ungeklärt'],['Entscheidung',s.image]])+(!s.alt?notice('Rechte fehlen. Ein Ersatzmotiv mit Testnachweis ist verfügbar.','bad'):notice('Testlizenz für eine Anzeige mit Namensnennung.','ok')))+'</div>'+
+ '<div class="stack">'+card('Freigabe prüfen',s.image==='Genehmigt'?primary('detail','Zurück zum Profil'):done?'<p>Paket bereits abgeschlossen.</p>':btn('visual',s.visual?'✓ Sichtprüfung bestätigt':'Motiv visuell bestätigen',!s.visual&&s.alt?'main':'')+btn('rights',s.rights?'✓ Rechte bestätigt':'Rechte und Nachweis bestätigen',s.alt&&s.visual&&!s.rights?'main':'','',!s.alt)+btn('pic-ok','Bild genehmigen',s.visual&&s.rights&&s.alt?'main':'','',!s.visual||!s.rights||!s.alt)+btn('pic-no','Bild ablehnen','danger')+btn('pic-later','Zurückstellen')+btn('replacement','Ersatzbild suchen',s.alt?'':'main','reset',s.alt))+
+ card('Bisherige Entscheidungen',s.history.filter(l=>l.includes('Motiv')).join('<br>')||'Noch keine Entscheidung')+'</div></div>'
+}
+
+function checklist(x,pk){
+ const done=pk?.stage===4,verified=done||fresh()&&x.seen===x.rev;
+ const yes=done||caseState(x)==='Freigegeben',known=!blocked(x)&&!(x===s.cases[2]&&!confirmed(x))&&!(x===s.cases[4]&&!confirmed(x));
+ const checks=[
+   [yes,'Redaktionell bestätigt'],[verified&&known,x.ruling?'Quellen gesichtet und manuell geklärt':'Quellen vollständig geprüft'],
+   [known,x.ruling?'Entscheidung zur Quellenlage vorhanden':'Keine offenen Widersprüche'],[verified&&yes&&(done||pk?.rev===x.rev&&pk.base===s.count),'Aktuelle Fassung bestätigt'],
+   [pk?.stage>=1,'Signatur geprüft'],[pk?.a,'Erste Sicherung gelesen'],[pk?.b,'Zweite Sicherung gelesen'],
+   [pk?.reference,'Geschützte Referenz geprüft'],[done||pk?.stage===2&&current(pk)&&!pk.hold,'Veröffentlichung möglich'],
+   [done,'Öffentliches Angebot kontrolliert']
+ ];
+ return more('Voraussetzungen und Details',rows(...checks.map(([yes,t])=>[yes?'ok':'clock',t,yes?'Bestätigt':'Ausstehend']))+
+   '<p>Fassung '+x.rev+' · '+(blocked(x)?'BLOCKED':x.evidence&&!x.ruling?'Zeitregel separat prüfen':'MANUAL_REVIEW')+' · simulationOnly</p>')
+}
+function detail(){
+ const x=entry(),i=s.id,shift=i===0,band=i===2,rejected=x.status==='Abgelehnt',sent=x.status==='Veröffentlicht';
+ const stale=x.seen!==x.rev,errors=reasons(x),approved=x.status==='Freigegeben';
+ const mixed=x.mixed||x.followup&&s.cases[0]?.mixed,wait=blocked(x),name=x.name;
+ const ctx='Mi., 7. Juli · '+x.place;
+ const refresh=stale||!fresh();
+ const controls=btn('cut',s.cut?'Abbruch aufheben':'Nach Zustimmung Verbindung trennen')+
+   btn('miss','Zustimmung nicht zustellen')+btn('change','Quelle vor Zustimmung ändern')+
+   (!s.manual&&!wait?['signer','github'].map(k=>btn('interrupt-'+k,
+     (x.interrupt===k?'✓ Vorgemerkt · ':'')+(k==='signer'?'Signierdienst':'GitHub')+' bei Vorbereitung ausfallen lassen')).join(''):'');
+ const source=more('Quellen vergleichen',
+  shift?'<div>Festivalspielplan · '+x.next+' Uhr</div><div>Bandseite von '+name+' · '+x.next+' Uhr</div><div>+'+x.delta+' Minuten · Dauer vorher / neu · 30 / 30 Min.</div>':
+  '<div>'+name+' · '+x.kind+'</div>'+(band?'<div>Bandseite · fjordfunken.invalid und Pressemappe</div>':'')+'<div>'+movement(x)+' · '+x.place+'</div><div>'+x.why+'</div>');
+ const foot=checklist(x,(s.pkg?.id===i||x.mixed&&s.pkg?.group!=null)?s.pkg:null)+btn('list','Alle Änderungen','minor','list');
+ if(x.slot&&(!x.mixed||s.editSlot===i)&&(x.hard||x.ruling||s.editSlot===i))return timeDetail(x,foot,controls);
+ if(mixed)return pairOverview(foot);
+ const label=sent||rejected||approved?x.status:wait?'Gesperrt · Wir warten':refresh?'Prüfung nötig':x.status==='Zurückgestellt'?x.status:'Du bist dran';
+ const intro=title(label,name+' '+(tasks[i]?.[0]||'wartet auf Bestätigung'),ctx,wait?'lock':refresh?'retry':approved||sent?'ok':'pen',wait?'bad':'')+movementBox(x);
+ if(sent||rejected)return intro+note(sent?'Das Update ist verfügbar. Die Übernahme bestätigt jeder Besucher selbst.':'Deine Ablehnung bleibt gespeichert. Es wird kein Update vorbereitet.')+source+foot;
+ if(approved)return intro+note('Du hast zugestimmt. Das Update ist noch nicht veröffentlicht.')+
+    actions(primary('packet','Freigabe im Paket ansehen','box'))+foot;
+ if(wait)return intro+note(blockReason(x)+' '+(timed()?'Du musst gerade nichts tun. Der Pi prüft alle 15 Minuten nach.':'Der automatische Vergleich ist gestört.'))+
+    source+primary('recheck','Quellen erneut prüfen','retry')+foot;
+ const question=shift?'<b>Stimmt die Verschiebung um '+x.delta+' Minuten?</b> Beide Quellen nennen dieselbe Zeit. Die Freigabe allein veröffentlicht noch nichts.':
+   band?(confirmed(x)?'Dein Profil ist geprüft. '+(s.image==='Genehmigt'?'Motiv B mit Nachweis.':'Ohne Bild.')+' Kein Spotify-Link.':'Prüfe die Pflichtangaben. Ungeprüfte Bilder und Links bleiben draußen.'):x.why;
+ const needsId=i===4&&!confirmed(x);
+ const mainAction=refresh?primary('recheck','Fassung erneut prüfen','retry'):needsId?primary('identity','Neuen Auftritt bestätigen'):'';
+ const approve=btn('approve',tasks[i][1],errors.length?'':'main','ok',errors.length>0);
+ return intro+note(refresh?'<b>Bitte erneut prüfen.</b> '+errors.join(' '):question)+
+   (mainAction||'')+source+
+   (band&&!refresh?profile():'')+
+   (s.cut?notice('Probe aktiv · Empfang bricht beim Senden ab.'):'')+
+   (band&&s.edit?'':actions(approve,btn('later','Später prüfen','later'))+
+    more('Weitere Optionen',(shift&&!refresh?btn('slot-edit','Spielzeit selbst korrigieren'):'')+btn('reject','Änderung ablehnen','danger')+
+    (!refresh?btn('recheck','Quellen erneut prüfen','','retry'):'')+
+    (i===4&&confirmed(x)?btn('identity','Identitätsprüfung zurücknehmen') :'')))+
+   foot+lab(controls)
+}
+function receipt(){
+ const x=s.cases[s.pending],attempt=s.delivery;
+ return title('Empfang abgebrochen',attempt.time?'Kam die Zeitentscheidung an?':'Kam die Freigabe an?',x.name+' · '+attempt.text+' · Fassung '+attempt.rev,'off','bad')+
+ rows(['info','Bestätigung fehlt',attempt.unavailable?'Der Eingangsstatus ist weiterhin unbekannt.':'Die Verbindung brach beim Senden ab.'])+
+ note('<b>Rufe zuerst den gespeicherten Stand ab.</b> Die Freigabe wird dabei nicht erneut gesendet.')+
+ actions(primary('recover','Freigabestand abrufen','retry'))+
+ lab((!attempt.other&&s.cases[0]!==x&&s.cases[0]?.evidence?btn('other-pending','Unabhängige Automatikprobe'):'')+(attempt.rev===x.rev?btn('during','Quelle im Funkloch ändern'):notice('Neue Fassung im Hintergrund.'))+
+   btn('receipt-link',attempt.unavailable?'Abruf wieder ermöglichen':'Abruf unterbrechen'))
+}
+function signature(pk){
+ if(pk.stage!==0||!current(pk))return false;
+ pk.stage=1;return true
+}
+function recordReadback(){
+ s.readDue=false;s.nasReturned=false;s.restore=false;s.saved=now()
+}
+function copies(pk){
+ if(pk.stage!==1||!current(pk)||issue().length)return false;
+ pk.a=pk.b=pk.reference=true;pk.stage=2;pk.bMissing=false;recordReadback();return true
+}
+// A delayed callback may only advance the same offer. It cannot grant consent.
+function advancePackage(pk){
+ if(s.pkg!==pk||!pk.busy)return;
+ if(pk.stage===0&&signature(pk)){
+   timer=setTimeout(()=>advancePackage(pk),750)
+ }else{
+   copies(pk);pk.busy=false
+ }
+ if(s.pending===null&&s.gate==='in'&&['box','home'].includes(s.page))draw(true)
+}
+function prepare(pk){
+ if(!pk||pk.busy||pk.stage===4||!current(pk))return;
+ pk.hold=false;
+ if(pk.stage===2)return;
+ pk.busy=true;
+ timer=setTimeout(()=>advancePackage(pk),650);
+ const x=s.cases[pk.id];
+ if(x.interrupt){
+   toggleFault(x.interrupt);delete x.interrupt
+ }
+}
+function guidedPacket(){
+ const pk=s.pkg,x=s.cases[pk.id],ctx=pk.joint||pairText(x)||x.name+' · '+x.next+(pk.id===0?' Uhr':'');
+ const done=pk.stage===4,ready=pk.stage===2&&current(pk)&&!pk.hold;
+ const tests=lab((done?btn('duplicate','Doppelte Übermittlung testen'):btn('change','Quelle vor Abschluss ändern')+
+   btn('nas',s.fail.nas?'NAS wieder erreichbar':'NAS-Ausfall simulieren')+
+   btn('broken',s.fail.broken?'Schaden aufheben':'Kopie B beschädigen')+btn('ref',s.fail.ref?'Referenz zurück':'Referenz fehlt')));
+ const foot=(x.ruling?btn('slot-review','Spielzeit und Verlauf ansehen'):'')+(pk.id===2?notice('Profil · '+esc(s.profile.country)+' · '+esc(s.profile.year)+' · kein Spotify-Link · '+(s.image==='Genehmigt'?'Motiv B mit Nachweis':'ohne Bild')):'')+
+   checklist(x,pk)+more('Veröffentlichungsverlauf',s.published.join('<br>')||'Bisher '+published())+
+   s.cases.map((y,i)=>i!==pk.id&&y.status==='Freigegeben'?btn('case-'+i,y.name+' · gespeicherte Freigabe'):'').join('')+tests;
+ if(done)return title('Veröffentlicht','Das Update ist verfügbar',ctx+' · Mi., 7. Juli · '+x.place,'ok','ok')+
+  movementBox(x)+note('<b>Für dich ist alles erledigt.</b> '+published()+' wurde öffentlich kontrolliert. Besucher entscheiden selbst über die Übernahme. Offline bleibt der bisherige Spielplan sichtbar.')+btn('home','Zur Übersicht','minor','home')+foot;
+ if(ready)return title(pk.received?'Freigabe angekommen':'Bereit zur Veröffentlichung',pk.received?'Du hast bereits zugestimmt':'Update jetzt veröffentlichen?',ctx,'ok','ok')+
+   rows(['ok',pk.received?'Genau eine Freigabe gespeichert':pk.id===0?'Neue Zeit von dir bestätigt':'Änderung von dir bestätigt'],['ok','Signatur und beide Sicherungen geprüft'])+
+   note('<b>Alle Prüfungen sind bestanden.</b> Wenn du jetzt veröffentlichst, können Besucher das Update in der App ansehen und selbst übernehmen.')+
+   actions(primary('publish','Update veröffentlichen','send'),btn('hold','Später veröffentlichen','later'))+foot;
+ const problems=faults();
+ if(problems.length||s.readDue&&!pk.busy){
+   const f=s.fail,storage=issue().length>0||s.readDue;
+   const missingB=pk.bMissing&&!f.broken;
+   const reason=f.signer?failures.signer:f.github?failures.github:f.missing?failures.missing:
+     f.broken?failures.broken:missingB?'Die zweite Sicherung fehlt':problems[0]||'Beide Sicherungen erneut prüfen';
+   const next=f.github?'GitHub wieder verbinden und die Quellen erneut vergleichen.':
+     f.signer?'Signierdienst wiederherstellen und den Stand erneut prüfen.':
+     storage?'Nach der Wiederherstellung beide Kopien erneut prüfen.':'Erst die Störung beheben, dann den Stand erneut prüfen.';
+   const copy=(first)=>{
+     const saved=first?pk.a:pk.b;
+     const name=first?'Kopie auf dem Pi':'Kopie auf der Synology';
+     if(first&&f.missing||!first&&missingB)return ['info',name+' fehlt'];
+     if(!first&&f.broken)return ['info',name+' beschädigt'];
+     if(!first&&f.nas)return ['info','Synology nicht erreichbar'];
+     if(saved)return s.readDue?['clock',name+' erneut lesen']:['ok',name+' geprüft'];
+     return ['clock',name+(pk.stage?' ausstehend':' noch nicht begonnen')]
+   };
+   return title(storage?'Sicherung ausstehend':'Wir warten',reason,ctx,'clock','bad')+
+   rows([pk.stage>=1?'ok':'clock',pk.stage>=1?'Freigabe und Signatur liegen vor':'Freigabe gespeichert · Signatur ausstehend'],
+     copy(true),copy(false))+
+   (problems.length?notice(problems.join(' · '),'bad'):'')+
+   note('<b>Deine Freigabe bleibt gespeichert.</b> '+next)+
+   actions(primary('retry',storage?'Sicherung erneut prüfen':'Stand erneut prüfen','retry'),btn('safe','Sicherung und Wiederherstellung','later'))+foot
+ }
+ if(pk.busy)return title('Das System arbeitet','Update wird vorbereitet',ctx,'clock')+
+   rows([pk.stage?'ok':'clock',pk.stage?'Signatur geprüft':'Signatur wird geprüft'],['clock',pk.stage?'Sicherungen werden erstellt':'Sicherungen stehen noch aus'])+
+   note('Du musst gerade nichts tun. Die Veröffentlichung bestätigst du danach selbst.')+btn('home','Zur Übersicht','minor')+foot;
+ return title('Noch nicht veröffentlicht',pk.hold?'Veröffentlichung zurückgestellt':'Die Freigabe ist gespeichert',ctx,'clock')+
+  note(pk.hold?'Deine Freigabe bleibt gespeichert. Erst nach erneuter Prüfung kannst du selbst veröffentlichen.':'Besucher sehen den bisherigen Stand. Prüfe die Voraussetzungen erneut.')+
+  primary('retry','Stand erneut prüfen','retry')+foot
+}
+
+function approval(){
+ const x=entry();
+ return heading('Entscheidung bestätigen','Nur Redaktion')+card(pairText(x)||x.name,'<p>'+x.kind+' · '+movement(x)+' · '+x.place+'</p>'+
+ (s.id===2?info([['Land',esc(s.profile.country)],['Gründung',esc(s.profile.year)],['Spotify','Kein Link'],['Bild',s.image==='Genehmigt'?'Motiv B mit Nachweis':'Keines']]):'')+
+ '<p>Fassung '+x.seen+' für den nächsten Teststand freigeben? Signierung und Veröffentlichung folgen gesondert.</p>'+
+ (s.cut?notice('Probe aktiv · Empfang bricht nach dem Senden ab.'):'')+
+ btn('consent','Zustimmung senden','main','safe')+btn('detail','Zurück')+btn('change','Quelle jetzt ändern'))
+}
+function packet(confirm=false){
+ if(!s.manual&&s.pkg)return guidedPacket();
+ const a=s.pkg,x=a&&s.cases[a.id],errors=faults(),done=a?.stage===4,step=a?.stage??0;
+ if(a&&!done&&(blocked(x)||a.base!==s.count||x.rev!==a.rev||x.status!=='Freigegeben'))errors.push('Entscheidung veraltet');
+ const selected=s.cases.map((v,i)=>v.status==='Freigegeben'&&!blocked(v)&&i!==a?.id?btn('case-'+i,v.name+' ansehen'):'').join('');
+ const title=confirm?'Jetzt veröffentlichen?':'Datenpakete';
+ return heading(title,'Aktueller Stand · '+published())+
+ (!a?card('Kein Paket vorbereitet',s.cases.filter(v=>v.mixed).map(v=>pairRows()+notice(pairBlock()||'Beide Zeiten geklärt. Gemeinsame Freigabe prüfen.',blocked(v)?'bad':'')+btn('case-'+s.cases.indexOf(v),'Mischpaket ansehen')).join('')+'<p>Öffne einen Vorgang und bestätige eine zulässige Änderung.</p>'+btn('list','Änderungen prüfen','main','list')):
+ card((a.joint||pairText(x)||x.name)+' · Demo '+(a.base+1),tag(done?'✓ Veröffentlicht':'Ein unabhängiger Testfall',done?'ok':'warn')+
+ '<p>'+x.kind+' · '+movement(x)+' · '+x.place+' · Fassung '+a.rev+'</p>'+
+ (a.id===2?'<p>'+esc(s.profile.country)+' · '+esc(s.profile.year)+' · '+esc(s.profile.genre)+' · kein Spotify-Link · '+(s.image==='Genehmigt'?'Motiv B mit Nachweis':'ohne Bild')+'</p>':'')+
+ info([['Entscheidungsweg',a.auto?'Automatik · Simulation':'Redaktion bestätigt'],['Signatur',step>=1?'✓ Simuliert':'Ausstehend'],['Beide Sicherungen',step>=2?'✓ Zurückgelesen':'Ausstehend'],['Veröffentlichung',done?'✓ Einmal erfolgt':'Ausstehend'],['Öffentliche Kontrolle',done?'✓ Inhalt stimmt':'Ausstehend'],['App-Übernahme','Nutzer entscheidet selbst']])+
+ (done?notice('Öffentliches Testangebot bestätigt. Keine Nutzerübernahme simuliert.','ok')+btn('duplicate','Doppelte Übermittlung testen'):
+ (errors.length?notice('Gesperrt · '+errors.join(' · '),'bad'):notice('✓ Keine Sperre in diesem Paket.','ok'))+
+ (confirm?'<p>Genau diesen geprüften Stand im Labor aktivieren und öffentliches Rücklesen simulieren?</p>'+btn('publish','Veröffentlichung bestätigen','main','safe',errors.length>0)+btn('box','Abbrechen'):
+ btn(['sign','backup','final'][step],['Signatur simulieren','Beide Kopien sichern und prüfen','Abschluss prüfen'][step],'main','',errors.length>0)+
+ btn('nas',s.fail.nas?'NAS wieder erreichbar':'NAS-Ausfall simulieren')+btn('safe','Sicherung prüfen','','safe')+btn('change','Quelle vor Abschluss ändern')))))+
+ (selected?card('Weitere unabhängige Freigaben',selected):'')+
+ card('Veröffentlichungsverlauf',s.published.join('<br>')||'Nur der Ausgangsstand. Keine neue Ausgabe.')+
+ '<p>Die Übungsfälle sind getrennte Vergleiche. Bei einem neuen Kanalstand müssen übrige Vorlagen erneut geprüft werden.</p>'
+}
+function safety(){
+ let f=s.fail,broken=f.missing||f.broken;
+ return heading('Sicherungen','Letzte Doppelprüfung · '+s.saved+' Uhr')+
+ (issue().length?notice('Veröffentlichung gesperrt · '+issue().map(k=>failures[k]).join(' · '),'bad'):s.readDue?notice('Beide Kopien erneut lesen. Die Verbindung allein reicht nicht aus.'):notice('✓ Beide Kopien stimmen mit der Laborreferenz überein.','ok'))+
+ '<div class="grid">'+card('A · Lokaler Rechner / Pi',flag(!f.missing&&!s.readDue,'Rücklesen erfolgreich',f.missing?'Kopie fehlt':'Rücklesen offen')+lab(btn('missing',f.missing?'Fehlerprobe beenden':'Verlust simulieren')))+
+ card('B · NAS (Beispiel Synology)',flag(!f.nas&&!f.broken&&!s.readDue,'Rücklesen erfolgreich',f.nas?'Unerreichbar':f.broken?'Prüfsumme falsch':'Rücklesen offen')+'<p>Nur der private Projektordner. Kein Zugriff auf weitere Daten.</p>'+lab(btn('nas',f.nas?'NAS wieder erreichbar':'NAS-Ausfall simulieren')+btn('broken',f.broken?'Fehlerprobe beenden':'Schaden simulieren')))+'</div>'+
+ card('Bestätigter Stand',info([['Referenz',flag(!f.ref,'Geschützt','Fehlt')],['Daten',s.pkg?.stage===2?'Signierter Entwurf':published()]])+
+ lab(btn('ref',f.ref?'Referenzprobe beenden':'Referenzverlust simulieren'))+
+ (f.ref||f.nas||f.missing&&f.broken?notice('Technische Hilfe vor Ort erforderlich. Referenz oder Speicher getrennt wiederherstellen. Keine leere Initialisierung.','bad'):
+ broken?notice('Eine geprüfte Kopie bleibt. Nur Wiederherstellung zur Untersuchung, dann beide Seiten erneut lesen.')+
+ (s.restore?btn('repair','Reparatur und Rücklesen bestätigen','main'):btn('inspect','Intakte Kopie untersuchen')):btn('verify','Beide Kopien erneut lesen'))+
+ '<p>Fehlerproben zurücknehmen stellt nur die Laborbedingungen wieder her. Eine wirkliche Reparatur braucht gesonderte Rechte.</p>')+btn('box','Zum Paket','','box')
+}
+function system(){
+ return heading('System und Details','Pi-Labor · alle Daten simuliert')+
+ piPanel()+btn('safe','Sicherungen und Wiederherstellung','','safe')+
+ more('Entscheidungsverlauf',s.history.join('<br>')||'Keine Vorgänge')+
+ btn('logout','Abmelden','','exit')+
+ lab((s.cases.length?exercise():'')+
+ card('Überwachung und Dienste','<p>Aktive Störungen lassen sich hier beheben. Eine manuelle Prüfung erneuert nur den Datenstand. Nach einem GitHub-Ausfall erneut vollständig prüfen.</p><div class="actions">'+
+ ['auto','stale','source','github','signer'].map(k=>btn(k,s.fail[k]?(k==='auto'?'Automatischen Lauf nachholen':k==='stale'?'Überfällige Prüfung nachholen':'Beheben · '+failures[k]):'Simulieren · '+failures[k],s.fail[k]?'danger':'')).join('')+
+ '</div>'+btn('safe','NAS, Sicherungen und Referenz','','safe')+btn('check','Manuell prüfen','','reset'))+
+ card('Zugang unterbrechen',btn('gate-off','Rechner offline')+btn('gate-vpn','Verbindung getrennt')+btn('gate-expired','Sitzung abgelaufen')+
+ btn('loss','Smartphone verloren','danger')+btn('logout','Abmelden','','exit'))+
+ '')+
+ card('Was geht unterwegs?','<p>Mobil sind Vergleich, Sichtung und Entscheidung geplant. Rechnerstart nur über einen separaten Weg. Bei beschädigter Referenz oder Schlüsselverlust den Betrieb anhalten und getrennt technisch wiederherstellen.</p>')+
+ btn('home','Zurück zu den Aufgaben','plain','home')
+}
+
+function progress(){
+ if(s.pending!==null)return 0;
+ if(['clock','detail','image','consent'].includes(s.page)){
+   const x=entry();
+   if(s.page==='clock'||s.editSlot===s.id)return 0;
+   if(x.status==='Veröffentlicht')return 3;
+   if(x.status==='Abgelehnt')return null;
+   if(x.status!=='Freigegeben')return 0;
+   if(s.pkg?.id!==s.id)return 1
+ }else if(!['box','final'].includes(s.page)||!s.pkg)return null;
+ const pk=s.pkg;
+ return pk.stage===4?3:pk.stage===2&&current(pk)&&!pk.hold?2:1
+}
+function examples(){
+ return '<div class="demo"><label for="example">Simulation</label><select id="example">'+
+ '<option value="">Beispiel neu starten …</option><option value="start">Neue Spielzeit</option><option value="mixed">Uhrzeit unklar</option>'+
+ '<option value="storage">Ausfall der Sicherung</option><option value="drop">Funkloch beim Senden</option>'+
+ '<option value="miss">Freigabe fehlt</option><option value="empty">Keine Aufgaben</option></select></div>'
+}
+function example(mode){
+ if(!mode||s.gate!=='in'||s.pending!==null)return;
+ reset(false);s.gate='in';compare(true);
+ if(mode==='empty'){s.cases=[];draw();return}
+ if(mode==='mixed'){disconnect('mixed');s.gate='in'}
+ s.page='detail';draw();
+ if(['storage','drop','miss'].includes(mode)){
+   if(mode!=='storage')s.cut=mode;
+   update('approve');
+   if(mode==='storage'){
+     clearTimeout(timer);
+     const pk=s.pkg;pk.busy=false;
+     if(signature(pk)){pk.a=true;pk.bMissing=true}
+     update('nas')
+   }
+ }
+}
+document.addEventListener('change',e=>{if(e.target.id==='example')example(e.target.value)});
+function draw(keep=false){
+ const work=$('#work'),top=work.scrollTop,login=s.gate!=='in',page=s.page;
+ nav.hidden=login||s.pending!==null||page==='confirmReset';
+ nav.innerHTML=nav.hidden?'':menu.map(([k,t])=>btn(k,t,'',k)).join('');
+ const key=['clock','detail','image','consent'].includes(page)?'list':page==='final'?'box':page;
+ nav.querySelector('[data-a="'+key+'"]')?.setAttribute('aria-current','page');
+ main.className=login?'inside login':'inside';
+ $('#progress').innerHTML=login||page==='confirmReset'?'':steps(progress());
+ $('#demos').innerHTML=nav.hidden?'':(s.manual?notice('Einzelschritte · manuelle Technikprobe'):'')+examples();
+ const pages={clock:editor,home:overview,history,list:queue,detail,image:photo,box:packet,final:()=>packet(true),safe:safety,sys:system,consent:approval,
+ loss:()=>heading('Gerät verloren')+card('Getrennter Notfallzugang','<p>An einem zweiten vertrauenswürdigen Gerät anmelden, verlorenes Gerät und laufende Sitzungen sperren. Hier nur simuliert.</p>'+btn('revoke','Berechtigung sperren','danger')+btn('sys','Abbrechen')),
+ confirmReset:()=>card('Alles zurücksetzen?','<p>Alle simulierten Änderungen und Bestätigungen verwerfen.</p>'+btn('clear','Ja, neu beginnen','main')+btn('back','Abbrechen'))};
+ main.innerHTML=page==='confirmReset'?pages.confirmReset():login?access():s.pending!==null?receipt():
+ (s.note?'<div role="status">'+notice(s.note,s.note.startsWith('✓')?'ok':'')+'</div>':'')+pages[page]();
+ if(!keep)main.focus({preventScroll:true});
+ work.scrollTop=keep?top:0;
+ if(!keep)scrollTo(0,0);
+}
+function invalidate(x){
+ if(x.status==='Freigegeben')x.status='Offen';
+ if(s.pkg?.id===s.cases.indexOf(x)&&s.pkg.stage!==4)s.pkg=null
+}
+function checked(automatic=false){
+ advance(1);
+ if(!compare(automatic))return 'Quelle oder Internet fehlt. Letzter Erfolg unverändert.';
+ return '✓ Vollständig geprüft um '+now()+' Uhr.'+(s.fail.auto?' Zeitplan weiterhin gestört.':'')
+}
+const confirmed=x=>x.confirmedRev===x.rev;
+function nextRevision(x){
+ x.rev++;
+ delete x.confirmedRev;
+ if(x===s.cases[2]){
+   // Keep the historical decision, but never reuse image checks for another revision.
+   s.visual=s.rights=false;
+   if(s.image==='Genehmigt')s.image='Offen'
+ }
+}
+function revise(x){
+ if(x.slot&&(x.hard||x.ruling||inPair(x))){
+   reconcile(x,alteredReports(x));x.seen=x.rev-1;return
+ }
+ s.edit=false;invalidate(x);nextRevision(x);x.status='Offen';
+ if(x===s.cases[0]){x.delta=x.delta===15?30:15;x.next=x.delta===15?'18:15–18:45':'18:30–19:00';x.slot.sources=x.slot.sources.map(([label])=>[label,...x.next.split('–')])}
+}
+function toggleFault(a){
+ const f=s.fail,pk=s.pkg;
+ f[a]=!f[a];s.restore=false;
+ if(a==='github')f.resume=true;
+ if(a==='nas')s.nasReturned=!f.nas;
+ if(issue().length)s.readDue=true;
+ if(pk?.busy&&faults().length){
+   clearTimeout(timer);pk.busy=false
+ }
+ if(pk&&pk.stage!==4&&issue().length){
+   if(pk.stage===2)pk.stage=1;
+   if(f.missing)pk.a=false;
+   if(f.nas||f.broken)pk.b=false;
+   pk.reference=false
+ }
+}
+function update(a){
+ let x=entry(),f=s.fail,pk=s.pkg;
+ const go=(page,msg='',keep=false)=>{s.page=page;s.note=msg;draw(keep)};
+ if(a==='reset'){s.returnPage=s.page==='confirmReset'?s.returnPage:s.page;return go('confirmReset')}
+ if(s.page==='confirmReset'){
+   if(a==='clear')return reset();
+   return go(s.returnPage)
+ }
+ if(a==='manual'&&s.gate==='login'){s.manual=!s.manual;return go('home')}
+ if(s.gate==='lost')return;
+ if(s.down){
+   if(a==='login'){s.boot=s.time;s.down=false;s.gate='factor';return go('home')}
+   return
+ }
+ if(a.startsWith('gate-')&&Object.hasOwn(locked,a.slice(5))){s.gate=a.slice(5);s.edit=false;return go('home')}
+ if(s.gate!=='in'){
+   if(a==='login'&&['login','expired'].includes(s.gate))s.gate='factor';
+   else if(a==='factor'&&s.gate==='factor')s.gate='in';
+   else if(a==='wake'&&s.gate==='off')s.gate='vpn';
+   else if((a==='connect'&&s.gate==='vpn')||(a==='again'&&s.gate==='denied'))s.gate='login';
+   return go('home')
+ }
+ if(s.pending!==null){
+   const attempt=s.delivery,original=s.cases[s.pending];
+   if(a==='other-pending'&&!attempt.other&&s.cases[0]!==original){
+     attempt.other=true;
+      return go('detail',unrelatedUpdate()?'Unabhängige Änderung veröffentlicht. Paket erneut prüfen.':'Kein unabhängiges Update möglich.')
+   }
+   if(a==='receipt-link'){
+     attempt.unavailable=!attempt.unavailable;
+     return go('detail')
+   }
+   if(a==='during'&&attempt.rev===original.rev){
+     revise(original);return go('detail')
+   }
+   if(a!=='recover'||attempt.unavailable)return;
+   // Delivery is a fact about the submitted revision, independent of the current proposal.
+   const proof=attempt.proof;
+   if(!proof||proof.id!==s.pending||proof.rev!==attempt.rev||typeof proof.received!=='boolean'){
+     attempt.unavailable=true;return go('detail')
+   }
+   s.id=s.pending;s.pending=null;s.delivery=null;
+    if(attempt.time){
+      const changed=original.rev!==proof.rev;
+      if(changed||proof.received)s.draft=null;
+      if(changed)return go('detail',(proof.received?'Zeitentscheidung zur alten Fassung eingegangen.':'Zeitentscheidung nicht eingegangen.')+' Neue Fassung prüfen.');
+      if(proof.received)return go('detail','✓ Zeitentscheidung eingegangen. Keine erneute Bestätigung nötig.');
+      if(s.draft?.base!==s.count){s.draft=null;return go('detail','Nicht eingegangen. Neuer Paketstand. Bitte neu auswählen.')}
+      return go('clock','Nicht eingegangen. Bitte selbst erneut entscheiden.')
+    }
+   if(proof.rev!==original.rev){
+     const result=proof.received?'Zustimmung zur alten Fassung eingegangen.':'Deine Freigabe ist nicht eingegangen.';
+     return go('detail',result+' Neue Fassung verfügbar. Bitte prüfe sie erneut.')
+   }
+   if(!proof.received)return go('detail','Keine Freigabe eingegangen. Bitte entscheide erneut.');
+   if(original.status!=='Freigegeben'||pk?.id!==s.id||pk.rev!==proof.rev||pk.base!==s.count)
+     return go('detail','Freigabe eingegangen. Bitte prüfe den aktuellen Stand erneut.');
+   pk.received=true;
+   if(s.manual)return go('detail','✓ Bestätigter Stand · '+original.status+'. Kein zweiter Auftrag.');
+   prepare(pk);return go('box')
+ }
+  if(a==='slot-review'&&pk){s.id=pk.id;s.editSlot=null;return go('detail')}
+  if(a.startsWith('slot-')||a.startsWith('sweep-'))return timeAction(x,a,go);
+  if(s.page==='clock')leaveTimeDraft();
+  if(a==='history'||a.startsWith('case-')||menu.some(([k])=>k===a)){s.editSlot=null;s.interruptCheck=null}
+ if(a==='history')return go('history');
+ if(menu.some(([k])=>k===a)){s.edit=false;s.restore=false;return go(a)}
+ if(a==='logout'||a==='revoke'){s.gate=a==='logout'?'login':'lost';return go('home')}
+ if(a==='loss')return go('loss');
+ if(a.startsWith('filter-')){s.filter=a.slice(7);return go('list')}
+ if(a.startsWith('case-')){s.id=Number(a.slice(5));s.edit=false;return go(!s.manual&&pk?.id===s.id&&pk.stage!==4?'box':'detail')}
+ if(a==='check'){const msg=checked();return go(s.page,msg)}
+ if(a==='dismiss'){s.trip=null;return go('home')}
+ if(['phone','mixed','gap'].includes(a)){
+   disconnect(a);return go('home')
+ }
+ if(['age-29','age-30','age-31'].includes(a)){
+   advance(Math.max(0,Number(a.slice(4))-age()));
+   return go('sys','Letzter vollständiger Erfolg vor '+age()+' Minuten.')
+ }
+ if(a==='stale'){
+   if(f.stale)return go('sys',checked());
+   advance(30-age());return go('sys','30 Minuten erreicht. Daten überfällig.')
+ }
+ if(a==='auto'&&f.auto)return go('sys',checked(true));
+ if(a==='internet'){
+   f.internet=!f.internet;
+   if(f.internet){
+     f.resume=true;f.auto=true;
+     for(let i=0;i<3;i++){advance(15);compare(true)}
+   }
+   return go('sys',f.internet?'Drei Versuche ohne Internet. Letzter Erfolg bleibt erhalten.':'Internet zurück. Vollständigen Vergleich nachholen.')
+ }
+ if(Object.hasOwn(failures,a)&&a!=='resume'){
+   toggleFault(a);
+   return go(s.page,f[a]?'Störung aktiv · '+failures[a]:'✓ Fehlerprobe beendet. Sperren erneut prüfen.')
+ }
+ if(a==='inspect'||a==='repair'||a==='verify'){
+   if(f.ref||f.nas||(f.missing&&f.broken))return go('safe','Sichere Referenz oder Kopie fehlt.');
+   if(a==='inspect'){s.restore=true;return go('safe','✓ Übrige Kopie passt zur Referenz. Reparatur noch offen.')}
+   if(a==='repair'&&s.restore){s.restore=false;f.missing=f.broken=false}
+   if(issue().length)return go('safe','Beide Kopien erforderlich.');
+   recordReadback();return go('safe','✓ Beide Kopien unabhängig gelesen und mit der geschützten Referenz verglichen.')
+ }
+ if(a==='hold'&&pk?.stage===2){pk.hold=true;return go('box')}
+ if(a==='retry'&&pk&&pk.stage!==4){
+   if(!fresh())checked();
+   if(!current(pk))return go('box','Die Prüfung ist weiterhin gesperrt. '+faults().join(' · '));
+   prepare(pk);return go('box')
+ }
+ // A repeated submission follows the same final guard as the first one.
+ if(a==='duplicate')a='publish';
+ if(['sign','backup','final','publish'].includes(a)){
+   if(pk?.stage===4)return go('box','Doppelte Übermittlung erkannt. Verlauf und Stand unverändert.');
+   if(!pk||!current(pk))return go('box','Kein gültiger Auftrag. Keine weitere Veröffentlichung.');
+   if(a==='sign'&&s.manual)signature(pk);
+   if(a==='backup'&&s.manual)copies(pk);
+   if(a==='final'&&s.manual&&pk.stage===2)return go('final');
+   if(a==='publish'&&s.page===(s.manual?'final':'box')&&pk.stage===2&&!pk.hold&&!pk.busy){
+     if(!release(pk))return go('box','Abschluss gesperrt.');
+     return go('box','✓ Einmal veröffentlicht und zurückgelesen.')
+   }
+   return go('box')
+ }
+ if(a==='detail'||a==='image')return go(a);
+ if(a==='change'&&s.page==='box'&&pk){s.id=pk.id;x=entry()}
+ if(a==='recheck'&&s.page==='detail'&&x&&x.status!=='Abgelehnt'&&
+    (!['Beibehalten','Veröffentlicht'].includes(x.status)||s.editSlot===s.id))return refreshDetail(x,go);
+ if(!x||x.status==='Beibehalten'||x.status==='Veröffentlicht'||x.status==='Abgelehnt')return;
+ if(a==='change'){
+   revise(x);
+   return go('detail','Quelle geändert. Alte Entscheidung gesperrt. Bitte erneut überprüfen.')
+ }
+ if(a==='interrupt-signer'||a==='interrupt-github'){
+   const key=a.slice(10);
+   x.interrupt=x.interrupt===key?null:key;
+   return go('detail',x.interrupt?'Ausfall bei der nächsten Vorbereitung vorgemerkt.':'Fehlerprobe aufgehoben.')
+ }
+ if(a==='miss'){s.cut='miss';return go('detail','Beim Senden geht die Nachricht verloren.')}
+ if(a==='cut'){s.cut=!s.cut;return go('detail',s.cut?'Nächste Zustimmung mit Funkloch.':'Funkloch deaktiviert.')}
+ if((a==='identity'&&s.id===4)||(a==='verified'&&s.id===2)){
+   if(x.seen!==x.rev||!fresh()||s.edit)return;
+   invalidate(x);x.confirmedRev=confirmed(x)?null:x.rev;
+   return go('detail','',true)
+ }
+ if(s.id===2){
+   if(a==='edit'||a==='cancel'){s.edit=a==='edit';return go('detail','',true)}
+   if(a==='save'){
+     $('#pyear').setCustomValidity('');
+     const next=Object.fromEntries(Object.keys(s.profile).map(k=>[k,$('#p'+k).value.trim()]));
+     if(['country','genre','description'].some(k=>!next[k])||!/^\d{4}$/.test(next.year)||+next.year<1800||+next.year>2027){
+       $('#pyear').setCustomValidity('Pflichtangaben ausfüllen und Jahr 1800 bis 2027 prüfen.');$('#pyear').reportValidity();return
+     }
+     s.profile=next;invalidate(x);nextRevision(x);x.seen=x.rev;s.edit=false;s.edited=true;
+     return go('detail','✓ Angaben gespeichert. Neu prüfen.')
+   }
+   if(a==='sp-no'||a==='sp-later'){
+     s.spotify=a==='sp-no'?'Abgelehnt':'Zurückgestellt';s.history.unshift('Spotify · '+s.spotify);
+     return go('detail','Spotify · '+s.spotify+' · kein Link übernommen.')
+   }
+   if(['visual','rights','replacement','pic-ok','pic-no','pic-later'].includes(a)){
+     if(x.seen!==x.rev||!fresh())return;
+     if(a==='pic-ok'&&!(s.visual&&s.alt&&s.rights))return;
+     invalidate(x);
+     if(a==='replacement'){s.alt=true;s.visual=s.rights=false;s.image='Offen'}
+     if(a==='visual'||a==='rights'){s[a]=!s[a];s.image='Offen'}
+     if(a.startsWith('pic-')){
+       s.image={'pic-ok':'Genehmigt','pic-no':'Abgelehnt','pic-later':'Zurückgestellt'}[a];
+       s.history.unshift('Motiv '+(s.alt?'B':'A')+' · '+s.image+' · Fassung '+x.rev)
+     }
+     return go('image',a.startsWith('pic-')?'Bild · '+s.image:'',!a.startsWith('pic-'))
+   }
+ }
+ if(a==='packet'&&x.status==='Freigegeben'&&!blocked(x)){
+    const offer=offerFor(x);
+    if(!offer||x.signedOffer!==JSON.stringify(offer))return go('detail','Paket geändert. Erneut prüfen.');
+    if(pk?.id!==s.id)s.pkg={...offer,stage:0};
+   if(!s.manual&&!s.pkg.hold)prepare(s.pkg);
+   return go('box')
+ }
+ if(a==='later'||a==='reject'){
+   s.edit=false;
+   if(blocked(x)&&!(mayClarify(x)&&a==='later')||inPair(x)&&a==='reject')return;
+   invalidate(x);x.status=a==='later'?'Zurückgestellt':'Abgelehnt';s.history.unshift(x.name+' · '+x.status);
+   return go('detail','✓ '+x.status)
+ }
+ if(a==='approve'||a==='consent'){
+   if(x.status==='Freigegeben')return;
+    if(x.mixed||s.editSlot===s.id||reasons(x).length)return go('detail','Freigabe nicht möglich.');
+   if(a==='approve'){
+     if(s.page!=='detail')return;
+      s.offer=JSON.stringify(offerFor(x));
+     if(s.manual)return go('consent')
+   }
+    const offer=offerFor(x);
+    if(!offer||(s.manual?s.page!=='consent':a!=='approve')||s.offer!==JSON.stringify(offer))return go('detail','Veraltete Entscheidung.');
+   if(s.cut){
+     const missing=s.cut==='miss';
+     s.cut=false;s.pending=s.id;
+     s.delivery={rev:x.rev,text:x.next,unavailable:false};
+     if(missing){
+       s.delivery.proof={id:s.id,rev:x.rev,received:false};
+       return go('detail')
+     }
+   }
+   x.status='Freigegeben';s.history.unshift((pairText(x)||x.name)+' · Freigegeben · Fassung '+x.rev+' · Basis '+s.count);
+    x.signedOffer=s.offer;
+    s.pkg={...offer,stage:0};
+   if(s.pending!==null){
+     s.delivery.proof={id:s.id,rev:x.rev,received:true};
+     return go('detail')
+   }
+   if(!s.manual){prepare(s.pkg);return go('box')}
+   return go('box','✓ Redaktion bestätigt. Paket noch nicht veröffentlicht.')
+ }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.isConnected&&!b.disabled)update(b.id==='reset'?'reset':b.dataset.a)});
+reset();
+</script>
+</body>
+</html>

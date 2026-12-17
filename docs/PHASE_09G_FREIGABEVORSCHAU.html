@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Festivalprobe · Änderungsprüfung</title>
+<style>
+:root{color-scheme:dark;--bg:#141616;--panel:#202422;--line:#48504a;--dim:#bfc7bf;--accent:#d9f184;--warn:#ffd99c;--stop:#ffb0ac}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3f5ed;font:100%/1.5 system-ui,sans-serif}
+main{max-width:62rem;margin:auto;padding:clamp(1rem,4vw,3rem)}header{border-bottom:1px solid var(--line);margin-bottom:1.75rem}h1{font-size:clamp(1.85rem,5vw,3.15rem);line-height:1.08;letter-spacing:-.04em;margin:.4rem 0}header p{color:var(--dim);margin:.65rem 0 1.25rem}
+.kicker{color:var(--accent);font-weight:750;margin:0;font-size:.88rem}.layout{display:grid;grid-template-columns:minmax(12rem,.85fr) minmax(0,1.8fr);gap:1rem}
+nav{display:grid;gap:.45rem;align-content:start}button,summary{font:inherit;cursor:pointer;min-height:44px}button{border:1px solid var(--line);background:#262b28;color:inherit;border-radius:.5rem;padding:.65rem .85rem;text-align:left}nav button{display:grid;gap:.12rem}nav button[aria-pressed=true]{border-color:var(--accent);background:#303728}small,dt{color:var(--dim)}button:hover,summary:hover{text-decoration:underline}button:focus-visible,summary:focus-visible,h2:focus-visible{outline:3px solid #fff;outline-offset:3px}
+article{background:var(--panel);border:1px solid var(--line);border-radius:.8rem;padding:clamp(1rem,3vw,1.8rem)}h2{font-size:1.8rem;line-height:1.13;margin:.45rem 0}.state{color:var(--accent);font-weight:700}.state[data-state=review]{color:var(--warn)}.state[data-state=blocked]{color:var(--stop)}.times{display:flex;flex-wrap:wrap;gap:.8rem 2rem;border-block:1px solid var(--line);padding:.9rem 0;margin:1rem 0}.times div{display:grid}.times strong{font-variant-numeric:tabular-nums;font-size:1.35rem}
+dl{display:grid;grid-template-columns:minmax(7rem,.6fr) minmax(0,1.4fr);gap:.45rem 1rem;margin:1rem 0}dd{margin:0}details{border-top:1px solid var(--line);padding:.15rem 0}summary{padding:.6rem 0;color:var(--accent)}.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:1rem}.primary{background:var(--accent);color:#1e280c;font-weight:650}output{display:block;color:var(--warn);min-height:1.6em;margin-top:.7rem}blockquote{margin:.5rem 0 .9rem;padding-left:.8rem;border-left:3px solid var(--line)}[hidden]{display:none!important}
+@media(max-width:640px){.layout{grid-template-columns:1fr}nav{grid-template-columns:1fr}nav button{padding:.55rem .75rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:.55rem}}
+</style>
+</head>
+<body><main>
+<header><p class="kicker">ROCKHARZ · Lokale Festivalprobe</p><h1>Änderungen prüfen</h1><p>Synthetische Beispiele vom 7. Juli 2027. Alle Aktionen gelten nur bis zum Schließen oder Neuladen dieser Seite.</p></header>
+<div class="layout"><nav id="queue" aria-label="Änderung zur Prüfung auswählen"></nav>
+<article aria-labelledby="band"><div class="state" id="state"></div><h2 id="band" tabindex="-1"></h2><p id="place"></p>
+<div class="times"><div><small>Bisherige Spielzeit</small><strong id="before"></strong></div><div><small>Neue Spielzeit</small><strong id="after"></strong></div></div>
+<dl><dt>Änderung</dt><dd id="kind"></dd><dt>Begründung</dt><dd id="reason"></dd><dt>Favoriten &amp; Erinnerungen</dt><dd id="impact"></dd><dt>Letzter vollständiger Vergleich</dt><dd id="checked"></dd></dl>
+<details id="source"><summary>Quelle ansehen</summary><p id="sourceName"></p><blockquote id="quote"></blockquote></details>
+<details id="details"><summary>Details einblenden</summary><p id="technical"></p></details>
+<div class="actions"><button class="primary" id="approve" type="button">Freigabe simulieren</button><button id="reject" type="button">Ablehnung simulieren</button><button id="later" type="button">Später prüfen</button></div><output id="message" aria-live="polite"></output>
+</article></div></main>
+<script>
+"use strict";
+const examples = [
+ {band:"Nordlicht",status:"eligible",label:"Eindeutige Zeitverschiebung",stage:"Rock Stage",before:"18:00–18:30",after:"18:15–18:45",kind:"Beginn und Ende jeweils 15 Minuten später",reason:"Auftritt, Bühne, Festivaltag und Spieldauer stimmen überein.",impact:"Der Auftritt behält seine ID. Eine bestehende Erinnerung wäre auf die neue Uhrzeit zu prüfen.",checked:"09:00",source:"Offizielle Running Order · lokale Testkopie",quote:"Mittwoch, Rock Stage · Nordlicht · 18:15–18:45",code:"AUTO_ELIGIBLE · SHIFT"},
+ {band:"Echohain → Westwind",status:"review",label:"Redaktionelle Prüfung",stage:"Dark Stage",before:"16:00–16:30",after:"noch offen",kind:"Absage und angekündigte Ersatzband",reason:"Westwind erhält eine eigene Auftritts-ID. Die Ankündigung nennt keine bestätigte Spielzeit.",impact:"Favoriten und Erinnerungen des abgesagten Auftritts dürfen nicht auf Westwind übertragen werden.",checked:"10:00",source:"Offizielle Billing-Meldung · lokale Testkopie",quote:"Echohain sagt ab. Westwind ist als Ersatz angekündigt. Spielzeit folgt.",code:"MANUAL_REVIEW · Ersatzband"},
+ {band:"Morgenrot",status:"blocked",label:"Technisch gesperrt",stage:"Rock Stage",before:"19:00–19:30",after:"widersprüchlich",kind:"Abweichende Quellenzeiten",reason:"Die vorgelegten Quellen nennen zwei unterschiedliche Startzeiten. Für eine Freigabe ist ein neuer widerspruchsfreier Vergleich erforderlich.",impact:"Es gibt keine übernehmbare Änderung an Favoriten oder Erinnerungen.",checked:"11:00",source:"Zwei lokale Quellenabbildungen",quote:"Running Order A · 19:15–19:45. Vergleichskopie B · 19:35–20:05.",code:"BLOCKED · Quellenwiderspruch"}
+];
+const get = id => document.getElementById(id);
+const messages = new Map();
+let selected = 0;
+function select(index, focus) {
+ selected = index;
+ const e = examples[index];
+ for (const id of ["band","before","after","kind","reason","impact","quote"]) get(id).textContent = e[id];
+ get("place").textContent = "ROCKHARZ 2027 · Mittwoch, 7. Juli · " + e.stage;
+ get("checked").textContent = "07.07.2027, " + e.checked + " Uhr MESZ";
+ get("state").textContent = e.label;
+ get("state").dataset.state = e.status;
+ get("sourceName").textContent = e.source;
+ get("technical").textContent = e.code + " · rhz-time-observer-v3 · simulationOnly=true · releaseAuthorized=false";
+ get("approve").disabled = e.status === "blocked";
+ get("approve").hidden = get("approve").disabled;
+ get("source").open = get("details").open = false;
+ get("message").textContent = messages.get(index) || "";
+ Array.from(get("queue").children).forEach((button, pos) => button.setAttribute("aria-pressed", String(pos === index)));
+ if (focus) get("band").focus();
+}
+examples.forEach((e, index) => {
+ const button = document.createElement("button");
+ button.type = "button";
+ button.setAttribute("aria-label", "Änderung prüfen: " + e.band + ", " + e.label);
+ const title = document.createElement("strong"), subtitle = document.createElement("small");
+ title.textContent = e.band; subtitle.textContent = e.label;
+ button.append(title, subtitle);
+ button.addEventListener("click", () => select(index, true));
+ get("queue").append(button);
+});
+function decision(text) {messages.set(selected, text); get("message").textContent = text;}
+get("approve").onclick = () => {if (examples[selected].status !== "blocked") decision("Freigabe lokal simuliert. Die Simulation erzeugt kein Paket.");};
+get("reject").onclick = () => decision("Ablehnung lokal simuliert.");
+get("later").onclick = () => decision("Für später in dieser geöffneten Vorschau zurückgestellt.");
+select(0, false);
+</script></body></html>
