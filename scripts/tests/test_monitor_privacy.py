@@ -21,6 +21,9 @@ from rockharz_checker.models import CheckerStatus
 
 
 STAMP = "2027-07-07T08:15:00Z"
+SUMMER = "Festival 2027 · Geprüft am 7. Juli um 10:15 Uhr (MESZ)"
+WINTER = "Festival 2027 · Geprüft am 14. Dezember 2026 um 13:00 Uhr (MEZ)"
+UNAVAILABLE_TEXT = "Das aktuelle Prüfergebnis ist nicht verfügbar. Ob der Spielplan noch stimmt, ist unklar."
 KEY = "hint_2027_" + "a" * 64
 MARK = {k: "PROBE_" + k.upper() + "_Ü" for k in (
     "band", "description", "source", "research", "spotify", "rights", "error", "nested", "filename",
@@ -162,7 +165,7 @@ class PrivacyTests(unittest.TestCase):
         self.assertEqual((out.getvalue(), err.getvalue()), ("", ""))
         return run, delivery
 
-    def assert_public(self, run, delivery, code, changes=0, reviews=0, trigger="schedule", stamp=STAMP):
+    def assert_public(self, run, delivery, code, changes=0, reviews=0, trigger="schedule", stamp=STAMP, local_time=SUMMER):
         self.assertEqual(delivery.workflow_output, "status=" + code)
         self.assertEqual(delivery.stderr, "")
         self.assertEqual(delivery.comments, ())
@@ -171,7 +174,7 @@ class PrivacyTests(unittest.TestCase):
         visible = delivery.stdout + delivery.workflow_output
         if code == "unavailable":
             self.assertIsNone(delivery.artifact)
-            self.assertEqual(delivery.summary, "Der Prüfstand kann zurzeit nicht bestätigt werden.")
+            self.assertEqual(delivery.summary, UNAVAILABLE_TEXT)
         else:
             self.assertEqual(list((run / "public").iterdir()), [delivery.artifact])
             self.assertEqual(delivery.artifact.name, "monitor-status.zip")
@@ -183,8 +186,15 @@ class PrivacyTests(unittest.TestCase):
             expected = {"outcome": code, "festivalYear": 2027, "checkedAt": stamp,
                         "changes": changes, "openReviews": reviews, "trigger": trigger}
             self.assertEqual(json.loads(raw), expected)
-            self.assertIn(f"Änderungen: {changes}", delivery.summary)
-            self.assertIn(f"Offene Prüfungen: {reviews}", delivery.summary)
+            wording = {
+                "unchanged": "Beim Abgleich des Spielplans wurden keine Änderungen festgestellt.",
+                "changed": ("Eine Änderung wurde erkannt. Ob sie schon veröffentlicht ist, geht aus dieser Prüfung nicht hervor."
+                            if changes == 1 else
+                            "Es wurden Änderungen erkannt. Ob sie schon veröffentlicht sind, geht aus dieser Prüfung nicht hervor."),
+                "review": "Die Redaktion muss die Angaben prüfen.",
+            }
+            manual = " · Manuell gestartet" if trigger == "workflow_dispatch" else ""
+            self.assertEqual(delivery.summary, f"{wording[code]} {local_time}{manual}")
             visible += raw + delivery.artifact.name
         for marker in MARK.values():
             for representation in (marker, quote(marker), json.dumps(marker)[1:-1],
@@ -286,7 +296,7 @@ class PrivacyTests(unittest.TestCase):
         self.case("fetch", "unavailable")
         run, d = self.simulate(private_worker("unchanged"), "workflow_dispatch")
         self.assert_public(run, d, "unchanged", trigger="workflow_dispatch")
-        self.assertIn("Manuell geprüft.", d.summary)
+        self.assertTrue(d.summary.endswith(" · Manuell gestartet"))
 
     def test_raw_candidate_and_legacy_upload_paths_positive_control(self):
         run = self.case("shift", "changed", 1, 1)
@@ -338,7 +348,83 @@ class PrivacyTests(unittest.TestCase):
                     trial = fixtures.Trial(private).monitor((move,))
                     return trial.report, trial.observe()
                 run, d = self.simulate(real)
-                self.assert_public(run, d, outcome, int(bool(move)), int(bool(move)), stamp=fixtures.NOW)
+                self.assert_public(run, d, outcome, int(bool(move)), int(bool(move)),
+                                   stamp=fixtures.NOW, local_time=WINTER)
+
+    def test_multiple_independent_changes_use_plural(self):
+        def worker(private):
+            trial = fixtures.Trial(private).monitor((15, -20))
+            return trial.report, trial.observe()
+
+        run, d = self.simulate(worker)
+        self.assert_public(run, d, "changed", 2, 2, stamp=fixtures.NOW, local_time=WINTER)
+
+    def test_first_running_order_without_open_decision(self):
+        def worker(private):
+            trial = fixtures.Trial(private).monitor((0,))
+            trial.witness["hadRunningOrder"] = False
+            return trial.report, trial.observe()
+
+        run, d = self.simulate(worker)
+        self.assert_public(run, d, "review", 0, 0, stamp=fixtures.NOW, local_time=WINTER)
+
+    def test_metadata_only_uses_combined_count_and_supplied_classification(self):
+        # Isolierte Projektion. Die Einstufung liefert der private Prüfer.
+        report = sample("shift")
+        report.update(changes=[], changesCount=0, metadataChangesCount=1,
+                      metadataChanges=[{"field": "startDate", "oldValue": MARK["nested"]}])
+        for classification, outcome in (("MANUAL_REVIEW", "review"), ("AUTO_ELIGIBLE", "changed")):
+            with self.subTest(classification=classification):
+                run, d = self.simulate(lambda _: (report, decision(report, classification)))
+                self.assert_public(run, d, outcome, 1, 1)
+
+    def test_manual_success_does_not_clear_stale_schedule(self):
+        from rockharz_checker.monitor_freshness import freshness
+        runs = [
+            dict(event="schedule", result="success", completeSources=True, completedAt="2027-07-07T07:45:00Z"),
+            dict(event="schedule", result="failure", completeSources=False, completedAt="2027-07-07T08:00:00Z"),
+            dict(event="workflow_dispatch", result="success", completeSources=True, completedAt=STAMP),
+        ]
+        state = freshness(STAMP, "festival", runs)
+        self.assertEqual((state["sourceFreshness"], state["automaticFreshness"]), ("RECENT", "STALE"))
+        for kind, code in (("shift", "changed"), ("band", "review")):
+            with self.subTest(code=code):
+                run, d = self.simulate(private_worker(kind), "workflow_dispatch")
+                self.assert_public(run, d, code, 1, 1, "workflow_dispatch")
+
+    def test_berlin_clock_transitions_and_calendar_boundaries(self):
+        for stamp, expected in (
+            ("2027-03-28T00:59:59Z", "28. März um 01:59 Uhr (MEZ)"),
+            ("2027-03-28T01:00:00Z", "28. März um 03:00 Uhr (MESZ)"),
+            ("2027-10-31T00:59:59Z", "31. Oktober um 02:59 Uhr (MESZ)"),
+            ("2027-10-31T01:00:00Z", "31. Oktober um 02:00 Uhr (MEZ)"),
+            ("2027-10-31T00:15:00Z", "31. Oktober um 02:15 Uhr (MESZ)"),
+            ("2027-10-31T01:15:00Z", "31. Oktober um 02:15 Uhr (MEZ)"),
+            ("2027-07-07T22:00:00Z", "8. Juli um 00:00 Uhr (MESZ)"),
+            ("2026-12-31T23:15:00Z", "1. Januar um 00:15 Uhr (MEZ)"),
+            ("2027-12-31T23:15:00Z", "1. Januar 2028 um 00:15 Uhr (MEZ)"),
+        ):
+            with self.subTest(stamp=stamp):
+                report = sample("unchanged")
+                report["status"].update(lastCheckAt=stamp, lastSuccessfulCheckAt=stamp)
+                report["status"]["lastSuccessfulSnapshot"]["checkedAt"] = stamp
+                report["timestamps"].update(lastCheck=stamp, lastSuccessfulCheck=stamp)
+                run, d = self.simulate(lambda _: (report, decision(report, "NO_CHANGE")))
+                self.assert_public(run, d, "unchanged", stamp=stamp,
+                                   local_time="Festival 2027 · Geprüft am " + expected)
+
+    def test_berlin_conversion_failure_is_private(self):
+        with patch.object(lab, "ZoneInfo", side_effect=ValueError(MARK["path"])):
+            run, d = self.simulate(private_worker("shift"), "workflow_dispatch")
+        self.assert_public(run, d, "unavailable")
+        self.assertFalse((run / "public").exists())
+
+    def test_inconsistent_success_timestamp_never_appears(self):
+        report = sample("unchanged")
+        report["timestamps"]["lastCheck"] = "2027-07-07T08:14:59Z"
+        run, d = self.simulate(lambda _: (report, decision(report, "NO_CHANGE")))
+        self.assert_public(run, d, "unavailable")
+        self.assertFalse((run / "public").exists())
 
     def test_existing_checkpoint_inline_and_comment_blocks_can_restore_privately(self):
         issue = {"title": state.TITLE, "locked": True, "body": state.EMPTY, "comments": 0}
@@ -528,7 +614,7 @@ calls = []
 d = simulate(Path.cwd(), format_worker(mode, calls))
 print(json.dumps([d.stdout, d.stderr, d.summary, d.issue, d.workflow_output, d.comments, d.artifact is None, calls]))
 """
-        expected = "Der Prüfstand kann zurzeit nicht bestätigt werden."
+        expected = UNAVAILABLE_TEXT
         for mode in ("stderr", "stdout", "warning", "warning_as_error", "raises", "nested_exit"):
             with self.subTest(mode=mode):
                 run = self.root / mode

@@ -1,22 +1,29 @@
 """Offline test fixture. It has no service client, release command, or production entry point."""
 from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from io import BytesIO, StringIO
 import json
 from pathlib import Path
 import re
+import sys
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from rockharz_checker.berlin_time import _windows_converter
 from rockharz_checker.time_observer import VERSION, fingerprint
 
 
 MESSAGES = {
-    "unchanged": "Spielplan geprüft. Keine Änderung festgestellt.",
-    "changed": "Der Vergleich hat Änderungen ergeben.",
-    "review": "Der Vergleich erfordert eine redaktionelle Prüfung.",
-    "unavailable": "Der Prüfstand kann zurzeit nicht bestätigt werden.",
+    "unchanged": "Beim Abgleich des Spielplans wurden keine Änderungen festgestellt.",
+    "changed": "Eine Änderung wurde erkannt. Ob sie schon veröffentlicht ist, geht aus dieser Prüfung nicht hervor.",
+    "review": "Die Redaktion muss die Angaben prüfen.",
+    "unavailable": "Das aktuelle Prüfergebnis ist nicht verfügbar. Ob der Spielplan noch stimmt, ist unklar.",
 }
+MULTIPLE_CHANGES = ("Es wurden Änderungen erkannt. Ob sie schon veröffentlicht sind, "
+                    "geht aus dieser Prüfung nicht hervor.")
+MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+          "September", "Oktober", "November", "Dezember")
 MAX_COUNT = 10000
 FAILED = {"outcome": "unavailable"}
 
@@ -84,15 +91,35 @@ class Delivery:
     artifact: Path | None
 
 
+def local_check_time(status):
+    checked = datetime.fromisoformat(status["checkedAt"])
+    require(checked.utcoffset() == timedelta(0))
+    try:
+        berlin = ZoneInfo("Europe/Berlin")
+    except ZoneInfoNotFoundError:
+        if sys.platform != "win32":
+            raise
+        local = _windows_converter()(checked)
+    else:
+        local = checked.astimezone(berlin).replace(tzinfo=None)
+    # Der UTC-Abstand unterscheidet auch die beiden gleichen Stunden im Herbst.
+    offset = local - checked.replace(tzinfo=None)
+    zone = {timedelta(hours=1): "MEZ", timedelta(hours=2): "MESZ"}[offset]
+    year = status["festivalYear"]
+    suffix = f" {local.year}" if local.year != year else ""
+    return (f"Festival {year} · Geprüft am {local.day}. {MONTHS[local.month - 1]}{suffix} "
+            f"um {local.hour:02d}:{local.minute:02d} Uhr ({zone})")
+
+
 def message(status, artifact=None):
     code = status["outcome"]
     line = MESSAGES[code]
     if code != "unavailable":
-        checked = datetime.fromisoformat(status["checkedAt"])
-        line += (f" Festival {status['festivalYear']}, geprüft am {checked:%d.%m.%Y um %H:%M:%S} Uhr (UTC)."
-                 f" Änderungen: {status['changes']}. Offene Prüfungen: {status['openReviews']}.")
+        if code == "changed" and status["changes"] > 1:
+            line = MULTIPLE_CHANGES
+        line += " " + local_check_time(status)
         if status["trigger"] == "workflow_dispatch":
-            line += " Manuell geprüft."
+            line += " · Manuell gestartet"
     return Delivery(line, "", line, "status=" + code, line, (), artifact)
 
 
