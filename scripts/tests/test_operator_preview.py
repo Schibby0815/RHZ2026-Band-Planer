@@ -709,7 +709,82 @@ REVIEW_PROBE = BROWSER_START + """
 """ + BROWSER_END
 
 
+VISITOR_PROBE = BROWSER_START + """
+   const impact=()=>main.querySelector('.impact')?.innerText||'';
+   const has=(...parts)=>parts.every(t=>impact().includes(t));
+   const field=(k,v)=>{
+     const input=main.querySelector('[data-field="'+k+'"]');
+     input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));fits('field '+k)
+   };
+   const reach=a=>{
+     const b=get(a);
+     b.scrollIntoView({block:'center'});
+     const r=b.getBoundingClientRect();
+     expect(r.top>=0&&r.bottom<=nav.getBoundingClientRect().top+1&&
+       b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),a+' erreichbar')
+   };
+   for(const scheme of ['light','dark'])for(const size of [16,20,24]){
+     document.documentElement.style.colorScheme=scheme;
+     document.documentElement.style.fontSize=size+'px';
+     restart();click('list');
+     const expected=[
+       ['Beginn und Ende jeweils 15 Minuten später','Dauer unverändert','Favorit','Erinnerungen'],
+       ['Talbühne','Favorit','Bühne in aktiven Erinnerungen'],
+       ['ohne bisherige Zuordnung','Favoriten'],
+       ['Auftritt entfällt','Favoritenmarkierung','deaktiviert'],
+       ['eigener Auftritt','Keine Übertragung','Nachtmoor','Eisenflut'],
+       ['Profiltext','Erinnerungszeiten bleiben gleich'],
+       ['widersprüchlich','Keine verlässliche'],
+       ['unvollständig','Ende und Dauer prüfen']
+     ];
+     expected.forEach((parts,i)=>{
+       click('case-'+i);
+       expect(has('Auswirkungen für Besucher',...parts),'Fall '+i);
+       expect(main.querySelectorAll('.impact').length===1,'ein Bereich');
+       if(i<6){
+         const proof=Array.from(main.querySelectorAll('summary')).find(e=>e.innerText.includes(i?'Quellenbeleg anzeigen':'Quellen vergleichen'));
+         proof.click();fits('Quelle '+i);
+         const evidence=proof.parentElement.innerText;
+         expect(evidence.includes('Simulation')&&evidence.includes('13:03 Uhr (MESZ)'),'Quelle '+i);
+         if(i===0)expect(evidence.includes('Festivalspielplan')&&evidence.includes('Bandseite')&&has('7. Juli 2027'),'Zeitquellen');
+         if(i===1)expect(evidence.includes('Keine einzelne Quelle')&&has('Prüfzeitpunkt unbekannt'),'keine Belege erfinden');
+         reach(i===4?'identity':'approve')
+       }else{
+         expect(!get('approve')&&get('slot-src-0'),'Klärung');
+         if(i===6)expect(get('slot-src-1')&&main.innerText.includes('19:30')&&main.innerText.includes('19:00'),'Widerspruch');
+         reach('slot-own')
+       }
+       click('list')
+     });
+     path('case-0','change');
+     expect(has('Fassung 2','Neue Prüfung ausstehend')&&!has('13:03')&&get('approve').disabled,'veraltet');
+     click('recheck');
+     expect(has('13:06','30 Minuten später')&&!get('approve').disabled,'neue Zeit');
+     path('slot-edit','slot-own');field('start','18:00');field('length','45');field('reason','Bühnenansage');
+     expect(main.innerText.includes('Dauer von 30 auf 45 Minuten'),'Dauer im Entwurf');
+     reach('slot-save');click('slot-save');
+     expect(has('Dauer von 30 auf 45 Minuten','Deine Zeitentscheidung','noch nicht erneut geprüft'),'Dauer bestätigt');
+     click('sweep-same');
+     expect(has('13:06','Erneut geprüft','13:21'),'Prüfung und Entscheidung');
+     click('sweep-diff');
+     expect(has('Neue Angaben','13:36')&&!has('Deine Zeitentscheidung','13:06')&&!get('approve'),'neue Quellen');
+     path('slot-outage','recheck');
+     expect(has('13:36')&&!has('13:37'),'Ausfall');
+     path('slot-outage','recheck');expect(has('13:38'),'Wiederanlauf');
+     restart();path('sys','mixed','login','factor','list','case-0');
+     expect(has('Glutwald','Waldzeichen','15 Minuten später','widersprüchlich')&&get('approve').disabled,'gemeinsame Folgen');
+     reach('slot-resolve');
+     restart();path('case-0','cut','approve','consent','during','recover');
+     expect(has('Neue Prüfung ausstehend')&&!has('Freigegeben')&&!s.pkg,'alte Zustimmung');
+     click('recheck');expect(has('30 Minuten später')&&!get('approve').disabled,'erneut verfügbar');
+   }
+""" + BROWSER_END
+
+
 class OperatorPreviewTest(unittest.TestCase):
+    def test_mobile_visitor_impact_and_evidence(self):
+        self._check_page(PAGE, VISITOR_PROBE)
+
     def test_mobile_joint_decisions_and_drafts(self):
         self._check_page(PAGE, REVIEW_PROBE)
 
@@ -761,7 +836,9 @@ class OperatorPreviewTest(unittest.TestCase):
                         self.assertEqual(PAGE.name, result["link"])
                         self.assertTrue((page.parent / result["link"]).is_file())
                         continue
-                    if probe == TIMED_PROBE:
+                    if probe == VISITOR_PROBE:
+                        self.assertGreaterEqual(result["steps"], 300, result)
+                    elif probe == TIMED_PROBE:
                         self.assertEqual(22, result["steps"], result)
                     elif probe == TIME_PROBE:
                         self.assertGreaterEqual(result["steps"], 677, result)

@@ -7,6 +7,20 @@
 
 **Stand 17.12.2026.** Die Gestaltungsvorlage ist bestätigt. Die [Festivalzentrale](PHASE_09G_BETREIBER_MOBIL_VORSCHAU.html) lässt sich direkt als lokale Datei öffnen. Anmeldung und zweiten Faktor simulieren. Es werden weder Zugangsdaten noch eine Netzwerkverbindung benötigt. Alle Änderungen verfallen beim Neuladen. Die gemeinsame [Abnahme mit 80 Punkten](PHASE_09G_PI_PRUEFLISTE.html) steht noch aus.
 
+### Auswirkungen für Besucher · Entscheidung vom 17.12.2026
+
+Der Betreiber verwendet künftig eine einzige Festivalzentrale. Die [frühere Freigabevorschau](PHASE_09G_FREIGABEVORSCHAU.html) bleibt als unveränderter Entwicklungsnachweis erhalten. Es gibt keinen zweiten Freigabeweg. Die folgenden Hinweise ergänzen ausschließlich die lokale Simulation.
+
+**Was ein Besucher erwarten kann.** In der Detailansicht stehen die Folgen der jeweiligen Änderung. Bei Zeitkorrekturen ergibt sich der Unterschied aus den beiden Zeitintervallen, auch bei einer reinen Änderung der Dauer. Solange Angaben fehlen oder einander widersprechen, bleibt die neue Erinnerungszeit offen. Im Mischpaket sind die Folgen pro Auftritt getrennt dargestellt. Die Sperre einer Teilfreigabe bleibt bestehen.
+
+- Die App [ordnet Favoriten pro Festivaljahr dem Auftritt zu](../app/src/main/java/com/rhz2026bandplaner/data/FestivalRepositoryManager.kt#L199-L201). Eine Verschiebung mit gleicher Auftrittskennung erhält die Zuordnung. Eine Ersatzband braucht einen eigenen Eintrag. Favoriten und Erinnerungen dürfen nicht auf sie übergehen. Im vereinfachten Bühnenplan der Simulation steht ein Platzhalter für die Besetzung. Er belegt keine produktive Vergabe von Auftrittskennungen.
+- Nach einer bestätigten [Updateübernahme](../app/src/main/java/com/rhz2026bandplaner/data/OnlineUpdateManager.kt#L640-L660) versucht die App den [Erinnerungsabgleich](../app/src/main/java/com/rhz2026bandplaner/logic/DynamicAlarmReconciler.kt#L128-L154). Er setzt das aktive, nicht archivierte Jahr, einen Favoriten, aktivierte Erinnerungen, die Benachrichtigungserlaubnis, eine gültige Spielzeit und einen noch ausstehenden Auslösezeitpunkt voraus. Beginn und Vorlauf bestimmen die Uhrzeit. Ein geändertes Ende löst ebenfalls einen neuen Abgleich aus. Bei einem Bühnenwechsel aktualisiert sich der Hinweis auf die Bühne.
+- Bei einer Absage bleibt die Markierung dem abgesagten Eintrag zugeordnet. Die App entfernt dessen Alarm beim Abgleich und [unterdrückt veraltete Benachrichtigungen](../app/src/main/java/com/rhz2026bandplaner/NotificationReceiver.kt#L154-L177). Bei einem fehlenden Auftritt unterdrückt die App ebenfalls die Benachrichtigung. Ob ein bestimmtes Gerät aktualisiert wurde, ist der Zentrale unbekannt. Die Simulation nutzt keine Besucherdaten.
+
+**Welcher Stand wurde geprüft?** Allgemeine Vergleiche, Prüfungen des konkreten Vorschlags und persönliche Zeitentscheidungen sind getrennt. Die Uhr läuft ab dem 7. Juli 2027 in virtuellen Berliner Minuten. Eine neue Fassung erbt keinen Prüfvermerk und keine Freigabe der alten Fassung. Der Entscheidungsverlauf erhält den Quellenstand der damaligen Entscheidung. Bei fehlenden Zeitpunkten oder Belegen wird die Lücke benannt. Die vorhandenen Karten dienen weiterhin zur Auswahl einzelner Spielzeiten. Angaben ohne benannte Quelle bleiben als Vorschlag erkennbar.
+
+Die persönliche Kurzsichtung mit sechs unabhängigen Beispielen bleibt getrennt von den automatisierten Tests. Die frühere 80-Punkte-Liste bleibt für die Dokumentation bestehen. Für die aktuelle gemeinsame Sichtung genügt die Kurzfassung im lokalen Buildbereich.
+
 Die Startseite beantwortet zuerst „Was muss ich entscheiden?“. Darunter stehen die Arbeit des Systems, blockierte Fälle mit Grund und der Verlauf. Es können zugleich aktuelle Daten und ein gestörter Zeitplan vorliegen. Eine manuelle Prüfung ersetzt den fehlenden automatischen Erfolg nicht. „Alles erledigt“ setzt einen funktionierenden Betrieb ohne ausstehende Aufgaben voraus.
 
 <a id="betreiberhinweise"></a>

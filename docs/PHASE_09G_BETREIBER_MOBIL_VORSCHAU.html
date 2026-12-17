@@ -166,6 +166,11 @@ footer button{border:0;background:none;color:inherit;font-weight:500;max-width:3
 .timeform select{font-size:1rem}
 .timepair{grid-template-columns:repeat(auto-fit,minmax(min(9.2rem,100%),1fr));margin:0}
 .timeform button{height:auto;white-space:normal}
+.impact{border-left:3px solid var(--brand);background:var(--soft);border-radius:0 12px 12px 0;padding:.65rem .85rem;margin:.7rem 0;overflow-wrap:anywhere}
+.impact h3{margin:0 0 .25rem;font-size:.95rem;color:var(--brand)}
+.impact p{font-size:.92rem;line-height:1.45}
+.exam{display:block;color:var(--muted);font-size:.81rem;line-height:1.45;margin-top:.35rem}
+.exam+p{border-top:1px solid var(--rule);padding-top:.55rem;margin-top:.55rem}
 </style>
 </head>
 <body>
@@ -247,8 +252,8 @@ const seed=[
  ['Glutwald','Zeitverschiebung','18:00–18:30','18:15–18:45','Felsbühne','Gleiche Bühne, gleicher Tag, unverändert 30 Minuten. Im Zielbetrieb für die Automatik geeignet. Heute entscheidest du.'],
  ['Kupfermond','Bühnenwechsel','Felsbühne','Talbühne','20:00–20:45','Den neuen Ort und den Weg für Besucher prüfen.'],
  ['Fjordfunken','Neue Band','Noch nicht im Programm','16:00–16:40','Talbühne','Das Profil ist ein Recherchevorschlag. Bitte Angaben und Zuordnungen einzeln prüfen.'],
- ['Schwarzfarn','Absage','21:00–21:50','Entfällt','Felsbühne','Eintrag als abgesagt markieren. Kein Übertrag von Favoriten oder Erinnerungen.'],
- ['Eisenflut','Ersatzband','Nachtmoor','Eisenflut','Felsbühne · 15:00–15:40','Nachtmoor entfällt. Eisenflut erhält eine eigene Auftrittskennung. Favoriten und Erinnerungen bleiben beim alten Auftritt.'],
+ ['Schwarzfarn','Absage','21:00–21:50','Entfällt','Felsbühne','Eintrag als abgesagt markieren.'],
+ ['Eisenflut','Ersatzband','Nachtmoor','Eisenflut','Felsbühne · 15:00–15:40','Nachtmoor entfällt. Prüfe die eigene Auftrittskennung von Eisenflut.'],
  ['Sternbruch','Bandprofil','Duo seit 2018','Trio seit 2025','Biografie','Geänderter Pressetext. Besetzung mit der Bandmeldung abgleichen.'],
  ['Ascheregen','Zeitkonflikt','Webseite 19:00','Spielplan 19:30','Talbühne','Zwei unterschiedliche Anfangszeiten. Bitte die Zeit persönlich klären.'],
  ['Morgenrot','Spielplan unvollständig','22:00–23:00','22:15–?','Felsbühne','Das Ende fehlt in der Running Order. Dauer und Überschneidungen sind ungeklärt.']
@@ -283,7 +288,7 @@ function advance(minutes){
 function compare(automatic){
  if(s.down||s.fail.internet||s.fail.source)return false;
  s.success=s.time;s.checked=now();s.fail.stale=false;s.fail.resume=false;
- for(const x of s.cases)if(x.slot)x.slot.checked=s.checked;
+ for(const x of s.cases)if(x.slot){x.slot.checked=s.checked;x.slot.observed=s.success}
  if(automatic){
    s.plan=s.time;s.autoSuccess=s.time;s.automatic=now();s.fail.auto=false;
  }
@@ -442,7 +447,7 @@ const entry=()=>s.cases[s.id];
 const grounds=['Auskunft des Veranstalters','Bühnenansage','Aushang vor Ort','Aktuellere offizielle Quelle','Eigene redaktionelle Prüfung','Sonstiges'];
 const placeKey=x=>JSON.stringify([2027,x.slot.event,x.slot.band,x.name,x.place,x.slot.day]);
 const sourceKey=x=>JSON.stringify(x.slot.sources);
-const recordTime=()=> (7+Math.floor(s.time/1440))+'. Juli · '+now()+' Uhr';
+const recordTime=()=>checkedTime(s.time);
 const sameTime=(a,b)=>a&&b&&a.start===b.start&&a.end===b.end;
 const span=t=>t?t.start+'–'+t.end:'Keine bestätigte Zeit';
 const onStage=(stage,start,end,name)=>({stage,start,end,name});
@@ -453,7 +458,7 @@ const needsTime=x=>!!x.slot&&(x.hard||x.disputed);
 const mayClarify=x=>needsTime(x)&&identityOK(x);
 const identityOK=x=>!!x.slot&&x.slot.key===placeKey(x)&&s.cases.filter(y=>y.slot?.event===x.slot.event).length===1;
 function addSlot(x,event,band,sources){
- x.slot={event,band,day:'2027-07-07',sources,checked:s.checked};
+ x.slot={event,band,day:'2027-07-07',sources,checked:s.checked,observed:s.success};
  x.slot.key=placeKey(x);
  x.slot.log=[]
 }
@@ -526,7 +531,7 @@ function pairOverview(foot){
  const headline=firstOpen?(!timeResolved(second)?'Beide Spielzeiten klären':'Wann spielt '+first.name+'?'):
    both?'Beide Spielzeiten im Überblick':'Wann spielt '+second.name+'?';
  return title(ready?'Nur gemeinsam freigeben':'Gesperrt · Keine Teilfreigabe',headline,'Mischpaket · Zwei Änderungen im selben Update',ready?'pen':'lock',ready?'':'bad')+
-   pairRows()+(first.disputed?sourceCards(first,false):'')+
+   pairRows()+visitorInfo(first,true)+(first.disputed?sourceCards(first,false):'')+
    note((timed()?'Der Pi prüft alle 15 Minuten nach. ':'Überwachung prüfen. ')+
      (ready?'Prüfe den vollständigen Vorschlag vor der gemeinsamen Freigabe.':'Du kannst jede Zeit einzeln klären. Nur beide Änderungen zusammen können veröffentlicht werden.'))+
    actions(btn('slot-first','Spielzeit von '+first.name+(firstOpen?' klären':' erneut bearbeiten'),firstOpen?'main':'','pen'),
@@ -607,7 +612,7 @@ function saveTime(x,d,t){
  const old=previous(x),prior=x.ruling,original=x.rev;
  dropOffer(x);nextRevision(x);x.seen=x.rev;
  x.ruling={key:d.key,name:x.name,origin:original,rev:x.rev,base:s.count,sources:d.sources,choice:d.choice,
-   reason:d.reason,note:d.note,at:recordTime(),checked:x.slot.checked,time:t.time,before:old?span(old):null,replaces:prior?.rev};
+   reason:d.reason,note:d.note,at:recordTime(),checked:x.slot.checked,observed:x.slot.observed,time:t.time,before:old?span(old):null,replaces:prior?.rev};
  s.ledger.unshift(x.ruling);x.accepted=d.sources;x.disputed=false;x.hard=false;x.confirmation='';
  x.status=t.unchanged&&!inPair(x)?'Beibehalten':'Manuell geklärt';
  x.old=span(old);x.next=span(t.time);
@@ -654,7 +659,7 @@ function slotSweep(x,mode,go){
        if(mode==='one')break
      }
    }else if(mode==='diff'||mode==='both'||mode==='gap-new'&&i===5)rows=alteredReports(x,mode==='both');
-   reconcile(x,rows);events.push(now()+' · '+x.name+' · '+assignment(x))
+   reconcile(x,rows);markExam(x);events.push(now()+' · '+x.name+' · '+assignment(x))
  }
  if(gap){
    s.trip={start:clockAt(s.time-180),end:now(),events,ok,title:'Drei Stunden ohne Empfang',message:x.name+' · '+assignment(x)+'. Keine automatische Zustimmung.'};
@@ -666,14 +671,14 @@ function sourceCards(x,selectable){
  return x.slot.sources.map(([label,start,end],i)=>{
    const period=end?start+'–'+end:start;
    const details='Gemeldeter Beginn '+start+' Uhr · '+(end?'Ende '+end+' Uhr · '+interval({start,end}).duration+' Min.':'Ende und Dauer unbekannt')+
-     (x.slot.checked?' · geprüft um '+x.slot.checked+' Uhr':'');
+     ' · Simulation · Quellenprüfung · '+checkedTime(x.slot.observed);
    return (selectable?btn('slot-src-'+i,label+' übernehmen · '+period+' Uhr'):'')+more(label+' · '+period+' Uhr',details)
  }).join('')
 }
 function decisionEvidence(x){
  return s.ledger.filter(r=>!x||r.key===placeKey(x)).map(r=>
    '<p><b>'+r.name+' · Fassung '+r.rev+'</b><br>'+r.at+' · '+(r.before||'Keine bestätigte Zeit')+' → '+span(r.time)+
-   (r.replaces?' · ersetzt Entscheidung '+r.replaces:'')+'<br>Ursprung '+r.origin+' · geprüft '+r.checked+' Uhr · '+JSON.parse(r.sources).map(row=>row.filter(Boolean).join(' ')).join(' / ')+
+   (r.replaces?' · ersetzt Entscheidung '+r.replaces:'')+'<br>Ursprung '+r.origin+' · Quellenprüfung · '+checkedTime(r.observed)+' · '+JSON.parse(r.sources).map(row=>row.filter(Boolean).join(' ')).join(' / ')+
    '<br>'+r.reason+(r.note?' · '+esc(r.note):'')+'</p>').join('')
 }
 const pairText=x=>linked(x)?'Gemeinsamer Vorschlag · '+s.cases[0].name+' '+s.cases[0].next+' Uhr und '+x.name+' '+x.next+' Uhr':'';
@@ -691,10 +696,10 @@ function timeDetail(x,foot,controls){
   return title(needsTime(x)?'Deine Entscheidung wird benötigt':'Freiwillige Bearbeitung','Wann spielt '+x.name+'?',ctx)+
    (inPair(x)?notice('Mischpaket · '+counterpart(x).name+' · '+pairStatus(counterpart(x))+'. Nur gemeinsam veröffentlichen.'):'')+
    note(brief)+'<p class="muted">'+prior+'</p>'+
-   (r?info([['Deine letzte Entscheidung',span(r.time)],['Aktuelle Angaben',x.slot.sources.map(v=>v[1]+(v[2]?'–'+v[2]:'')).join(' / ')]]):'')+
+   (r?info([['Deine letzte Entscheidung · Fassung '+r.rev,span(r.time)],['Aktuelle Angaben',x.slot.sources.map(v=>v[1]+(v[2]?'–'+v[2]:'')).join(' / ')]]):'')+
    '<div class="timeform" data-time-state>'+
     (x.status!=='Offen'?'<div>Aktueller Stand · '+tag(x.status)+'</div>':'')+
-    '<div>'+ (needsTime(x)?tag('Gesperrt für Veröffentlichung','bad'):tag('Neue Auswahl · noch nicht bestätigt'))+'</div></div>'+
+    '<div>'+ (needsTime(x)?tag('Gesperrt für Veröffentlichung','bad'):tag('Neue Auswahl · noch nicht bestätigt'))+'</div></div>'+visitorInfo(x)+
    (fresh()&&x.seen===x.rev?'<div class="timeform">'+sourceCards(x,true)+primary('slot-own','Eigene Spielzeit eintragen','pen')+
     (old?btn('slot-keep','Veröffentlichte Zeit beibehalten · '+span(old)):'')+'</div>':notice('Bitte zuerst die aktuelle Fassung prüfen.'))+
    btn('recheck','Quellen erneut prüfen',fresh()&&x.seen===x.rev?'minor':'main','retry')+
@@ -706,7 +711,7 @@ function timeDetail(x,foot,controls){
  if(linked(x)&&!timeResolved(counterpart(x))){
    const other=counterpart(x);
    return title('Manuell geklärt · Mischpaket gesperrt',x.name+' · '+x.next+' Uhr',ctx)+pairRows()+
-    note('Deine Zeit bleibt gespeichert. Kläre zuerst die noch offene Zeit. Eine Teilfreigabe ist ausgeschlossen.')+
+    visitorInfo(x,true)+note('Deine Zeit bleibt gespeichert. Kläre zuerst die noch offene Zeit. Eine Teilfreigabe ist ausgeschlossen.')+
     primary('slot-first','Spielzeit von '+other.name+' klären','pen')+
     btn('slot-edit','Spielzeit erneut bearbeiten')+btn('recheck','Quellen erneut prüfen')+tail+lab(editTests(x))
  }
@@ -717,7 +722,7 @@ function timeDetail(x,foot,controls){
   'Spielzeit, Bühne und Überschneidungen geprüft. Nach deiner Freigabe folgen Signatur und beide Sicherungen.';
  return title(blocked(x)?'Gesperrt · '+x.status:x.status,x.name+' · Manuelle Korrektur',ctx)+movementBox(x)+
   '<p>'+interval(r.time).duration+' Minuten · Fassung '+r.rev+'</p>'+
-  (linked(x)?notice(pairText(x))+pairRows():'')+note(text)+(x.confirmation?notice(x.confirmation,'ok'):'')+
+  (linked(x)?notice(pairText(x))+pairRows():'')+visitorInfo(x,linked(x))+note(text)+(x.confirmation?notice(x.confirmation,'ok'):'')+
   (ready?(!fresh()||x.rev!==x.seen?primary('recheck','Fassung erneut prüfen','retry'):
    btn('approve',linked(x)?'Beide Spielzeiten gemeinsam freigeben':'Korrigierte Spielzeit freigeben','main','ok',!!errors.length)):
    granted?primary('packet','Freigabe im Paket ansehen','box'):'')+
@@ -730,7 +735,7 @@ function timeDetail(x,foot,controls){
 function timePreview(x,d){
  const t=slotCheck(x,d);
  return (t.error?notice(t.error,'bad'):notice('<b>'+t.detail+'</b><br>'+t.dates+(t.unchanged?'<br>Spielzeit bleibt unverändert.':'')+
-   (interval(t.time).duration>360?'<br>Langer Auftritt · bitte besonders prüfen.':''),'ok'))+
+   (interval(t.time).duration>360?'<br>Langer Auftritt · bitte besonders prüfen.':''),'ok')+note(timeImpact(x,t.time)))+
    (t.required?'<p>'+t.required+'</p>':'')
 }
 function editor(){
@@ -793,7 +798,7 @@ function refreshDetail(x,go){
  if(!fresh())return go('detail',(outage?'Verbindung beim Prüfen abgebrochen. ':
    s.fail.internet?'Heimanschluss offline. ':'Pflichtquelle nicht erreichbar. ')+
    'Kein neuer Vergleich. Letzter Erfolg um '+s.checked+' Uhr. '+(x.slot?'Weiterhin veröffentlicht · '+span(previous(x)):''));
- for(const y of inPair(x)?pairMembers():[x])y.seen=y.rev;
+ for(const y of inPair(x)?pairMembers():[x]){y.seen=y.rev;markExam(y)}
  if(!x.slot)return go('detail',result);
  const status=needsTime(x)?(x.disputed?'Neue Abweichung. ':'Die Zeit bleibt offen. ')+'Bitte persönlich klären.':
    x.ruling?'Keine neue Abweichung. Deine Zeitentscheidung gilt weiterhin. Du musst sie nicht erneut bestätigen.':'Keine neue Abweichung.';
@@ -820,7 +825,7 @@ function timeAction(x,a,go){
  if(a==='slot-change'||a==='slot-peer-change'&&inPair(x)){
    const changed=a==='slot-change'?x:counterpart(x);
    if(!compare(false))return go(s.page,'Vergleich fehlgeschlagen. Kein neuer Stand.');
-   reconcile(changed,alteredReports(changed,true));
+   reconcile(changed,alteredReports(changed,true));markExam(changed);
    return go(s.page,changed.name+' · Neue Abweichung. Die bisherige Freigabe gilt nicht mehr.')
  }
  if(a==='slot-other'&&!inPair(x)&&x!==s.cases[0]){
@@ -1018,6 +1023,78 @@ function checklist(x,pk){
  return more('Voraussetzungen und Details',rows(...checks.map(([yes,t])=>[yes?'ok':'clock',t,yes?'Bestätigt':'Ausstehend']))+
    '<p>Fassung '+x.rev+' · '+(blocked(x)?'BLOCKED':x.evidence&&!x.ruling?'Zeitregel separat prüfen':'MANUAL_REVIEW')+' · simulationOnly</p>')
 }
+// Nur Anzeige. Die virtuelle Uhr zählt Berliner Minuten ab dem 7. Juli 2027.
+function checkedTime(minutes){
+ if(!Number.isInteger(minutes))return 'Zeitpunkt unbekannt';
+ const day=new Date(Date.UTC(2027,6,7+Math.floor(minutes/1440)));
+ const date=day.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+ return date+' · '+clockAt(minutes)+' Uhr'+(day.getUTCFullYear()===2027&&day.getUTCMonth()===6?' (MESZ)':' (Ortszeit Berlin)')
+}
+function markExam(x){
+ const last=x.exam;
+ x.exam={rev:x.rev,at:s.time,again:last?.rev===x.rev||x.ruling?.rev===x.rev};
+}
+function revisionInfo(x){
+ const exam=x.exam?.rev===x.rev?x.exam:null;
+ const choice=x.ruling?.rev===x.rev?x.ruling:null;
+ const verdict=x.verdict?.rev===x.rev&&[x.verdict.status,'Veröffentlicht'].includes(x.status)?x.verdict:null;
+ const rows=['Fassung '+x.rev+' · '+(exam?(exam.again?'Erneut geprüft am ':'Geprüft am ')+checkedTime(exam.at):
+   x.seen!==x.rev?'Neue Prüfung ausstehend':choice?'Seit der Zeitentscheidung noch nicht erneut geprüft':
+   x.slot?.observed!=null?'Quellen geprüft am '+checkedTime(x.slot.observed):'Prüfzeitpunkt unbekannt')];
+ if(choice)rows.push('Deine Zeitentscheidung · '+choice.at);
+ if(verdict)rows.push(verdict.status+' · '+checkedTime(verdict.at));
+ return '<small class="exam">'+rows.join('<br>')+'</small>'
+}
+function timeImpact(x,draft){
+ if(!draft&&(needsTime(x)||x.seen!==x.rev)){
+   const starts=new Set(x.slot.sources.map(row=>row[1]));
+   return (x.disputed?'Neue Angaben müssen geklärt werden.':starts.size>1?'Der Beginn ist widersprüchlich.':'Die Spielzeit ist unvollständig.')+
+    ' Keine verlässliche neue Erinnerungszeit. Erst Beginn, Ende und Dauer prüfen.'
+ }
+ const [start,end]=x.next.split('–'),next=draft||{start,end};
+ const before=draft?span(previous(x)):x.ruling?x.ruling.before:x.old;
+ const after=interval(next);
+ if(!after)return 'Zeiten vor der Übernahme prüfen.';
+ if(!before||!before.includes('–'))return 'Keine bisherige Spielzeit zum Vergleich. Nach Übernahme kann die App Erinnerungen für den neuen Beginn planen.';
+ const [a,b]=before.split('–'),prior=interval({start:a,end:b});
+ if(!prior)return 'Bisherige Zeit ungeklärt. Erinnerungen prüfen.';
+ const shift=after.from-prior.from;
+ if(!shift&&prior.duration===after.duration)return 'Die Spielzeit bleibt gleich. Keine zeitliche Anpassung der Erinnerung nötig.';
+ const delta=Math.abs(shift)+(Math.abs(shift)===1?' Minute ':' Minuten ')+(shift>0?'später':'früher');
+ const timing=prior.duration===after.duration?'Beginn und Ende jeweils '+delta+'. Bühne und Dauer unverändert.':
+   (shift?'Beginn '+delta+'. ':'Beginn unverändert. ')+'Dauer von '+prior.duration+' auf '+after.duration+' Minuten. Überschneidungen prüfen.';
+ return timing+' Der Favorit bleibt beim selben Auftritt. '+(shift?
+   'Nach Übernahme gleicht die App aktive Erinnerungen mit dem neuen Beginn ab.':
+   'Die Erinnerungszeit bleibt gleich. Die App prüft das neue Ende nach Übernahme.')
+}
+function visitorText(x){
+ if(x.slot)return identityOK(x)?timeImpact(x):'Zuordnung offen. Erst den Auftritt eindeutig klären.';
+ if(x.seen!==x.rev)return 'Neue Angaben erst prüfen. Die Folgen sind noch offen.';
+ switch(x.kind){
+  case 'Bühnenwechsel':return 'Neuer Weg zur '+x.next+'. Beim selben Auftritt bleibt der Favorit erhalten. Nach Übernahme aktualisiert die App die Bühne in aktiven Erinnerungen.';
+  case 'Absage':return 'Der Auftritt entfällt. Bei einer Absage bleibt die Favoritenmarkierung am bisherigen Eintrag. Nach Übernahme deaktiviert die App dessen Erinnerung.';
+  case 'Ersatzband':return x.next+' ist ein eigener Auftritt. Keine Übertragung von Favoriten oder Erinnerungen von '+x.old+'. Bei Interesse neu als Favorit markieren.';
+  case 'Neue Band':return 'Neuer Auftritt ohne bisherige Zuordnung. Nach Übernahme können Besucher ihn als Favoriten markieren und Erinnerungen nutzen.';
+  case 'Bandprofil':return 'Nur der Profiltext ändert sich. Spielzeiten, Favoriten und Erinnerungszeiten bleiben gleich.';
+  default:return 'Folgen für Besucher noch zu prüfen.'
+ }
+}
+function visitorInfo(x,joint=false){
+ const members=joint?pairMembers():[x];
+ return '<section class="impact"><h3>Auswirkungen für Besucher</h3>'+members.map(y=>
+   '<p>'+(joint?'<b>'+y.name+'</b> · ':'')+visitorText(y)+'</p>'+revisionInfo(y)).join('')+'</section>'
+}
+function evidence(x){
+ const rows=x.slot?x.slot.sources.map(([label,start,end])=>'<div>'+esc(label)+(label==='Bandseite'?' von '+esc(x.name):'')+' · '+start+(end?'–'+end+' Uhr':' Uhr · Ende offen')+'</div>').join(''):
+   x===s.cases[2]?'<div>Bandseite · fjordfunken.invalid und Pressemappe</div>':
+   '<div>Keine einzelne Quelle hinterlegt.</div>';
+ return more(x.slot?'Quellen vergleichen':'Quellenbeleg anzeigen',
+   '<b>Simulation · '+x.name+'</b>'+rows+
+   (x.slot?'<div>+'+x.delta+' Minuten · Dauer vorher / neu · 30 / 30 Min.</div>':'<div>Vorschlag · '+movement(x)+'</div>')+
+   (x.slot?'<div>Quellenprüfung · '+checkedTime(x.slot.observed)+'</div>':'')+
+   '<div>Letzter allgemeiner Vergleich · '+checkedTime(s.success)+'</div>')
+}
+
 function detail(){
  const x=entry(),i=s.id,shift=i===0,band=i===2,rejected=x.status==='Abgelehnt',sent=x.status==='Veröffentlicht';
  const stale=x.seen!==x.rev,errors=reasons(x),approved=x.status==='Freigegeben';
@@ -1028,17 +1105,15 @@ function detail(){
    btn('miss','Zustimmung nicht zustellen')+btn('change','Quelle vor Zustimmung ändern')+
    (!s.manual&&!wait?['signer','github'].map(k=>btn('interrupt-'+k,
      (x.interrupt===k?'✓ Vorgemerkt · ':'')+(k==='signer'?'Signierdienst':'GitHub')+' bei Vorbereitung ausfallen lassen')).join(''):'');
- const source=more('Quellen vergleichen',
-  shift?'<div>Festivalspielplan · '+x.next+' Uhr</div><div>Bandseite von '+name+' · '+x.next+' Uhr</div><div>+'+x.delta+' Minuten · Dauer vorher / neu · 30 / 30 Min.</div>':
-  '<div>'+name+' · '+x.kind+'</div>'+(band?'<div>Bandseite · fjordfunken.invalid und Pressemappe</div>':'')+'<div>'+movement(x)+' · '+x.place+'</div><div>'+x.why+'</div>');
+ const source=evidence(x);
  const foot=checklist(x,(s.pkg?.id===i||x.mixed&&s.pkg?.group!=null)?s.pkg:null)+btn('list','Alle Änderungen','minor','list');
  if(x.slot&&(!x.mixed||s.editSlot===i)&&(x.hard||x.ruling||s.editSlot===i))return timeDetail(x,foot,controls);
  if(mixed)return pairOverview(foot);
  const label=sent||rejected||approved?x.status:wait?'Gesperrt · Wir warten':refresh?'Prüfung nötig':x.status==='Zurückgestellt'?x.status:'Du bist dran';
- const intro=title(label,name+' '+(tasks[i]?.[0]||'wartet auf Bestätigung'),ctx,wait?'lock':refresh?'retry':approved||sent?'ok':'pen',wait?'bad':'')+movementBox(x);
+ const intro=title(label,name+' '+(tasks[i]?.[0]||'wartet auf Bestätigung'),ctx,wait?'lock':refresh?'retry':approved||sent?'ok':'pen',wait?'bad':'')+movementBox(x)+visitorInfo(x);
  if(sent||rejected)return intro+note(sent?'Das Update ist verfügbar. Die Übernahme bestätigt jeder Besucher selbst.':'Deine Ablehnung bleibt gespeichert. Es wird kein Update vorbereitet.')+source+foot;
  if(approved)return intro+note('Du hast zugestimmt. Das Update ist noch nicht veröffentlicht.')+
-    actions(primary('packet','Freigabe im Paket ansehen','box'))+foot;
+    actions(primary('packet','Freigabe im Paket ansehen','box'))+source+foot;
  if(wait)return intro+note(blockReason(x)+' '+(timed()?'Du musst gerade nichts tun. Der Pi prüft alle 15 Minuten nach.':'Der automatische Vergleich ist gestört.'))+
     source+primary('recheck','Quellen erneut prüfen','retry')+foot;
  const question=shift?'<b>Stimmt die Verschiebung um '+x.delta+' Minuten?</b> Beide Quellen nennen dieselbe Zeit. Die Freigabe allein veröffentlicht noch nichts.':
@@ -1147,7 +1222,7 @@ function guidedPacket(){
 
 function approval(){
  const x=entry();
- return heading('Entscheidung bestätigen','Nur Redaktion')+card(pairText(x)||x.name,'<p>'+x.kind+' · '+movement(x)+' · '+x.place+'</p>'+
+ return heading('Entscheidung bestätigen','Nur Redaktion')+card(pairText(x)||x.name,'<p>'+x.kind+' · '+movement(x)+' · '+x.place+'</p>'+visitorInfo(x,linked(x))+
  (s.id===2?info([['Land',esc(s.profile.country)],['Gründung',esc(s.profile.year)],['Spotify','Kein Link'],['Bild',s.image==='Genehmigt'?'Motiv B mit Nachweis':'Keines']]):'')+
  '<p>Fassung '+x.seen+' für den nächsten Teststand freigeben? Signierung und Veröffentlichung folgen gesondert.</p>'+
  (s.cut?notice('Probe aktiv · Empfang bricht nach dem Senden ab.'):'')+
@@ -1270,6 +1345,7 @@ function checked(automatic=false){
 const confirmed=x=>x.confirmedRev===x.rev;
 function nextRevision(x){
  x.rev++;
+ delete x.exam;delete x.verdict;
  delete x.confirmedRev;
  if(x===s.cases[2]){
    // Keep the historical decision, but never reuse image checks for another revision.
@@ -1278,6 +1354,7 @@ function nextRevision(x){
  }
 }
 function revise(x){
+ if(x.slot){x.slot.observed=null;x.slot.checked=null}
  if(x.slot&&(x.hard||x.ruling||inPair(x))){
    reconcile(x,alteredReports(x));x.seen=x.rev-1;return
  }
@@ -1483,7 +1560,7 @@ function update(a){
  if(a==='later'||a==='reject'){
    s.edit=false;
    if(blocked(x)&&!(mayClarify(x)&&a==='later')||inPair(x)&&a==='reject')return;
-   invalidate(x);x.status=a==='later'?'Zurückgestellt':'Abgelehnt';s.history.unshift(x.name+' · '+x.status);
+   invalidate(x);x.status=a==='later'?'Zurückgestellt':'Abgelehnt';if(a==='reject')x.verdict={rev:x.rev,status:x.status,at:s.time};s.history.unshift(x.name+' · '+x.status);
    return go('detail','✓ '+x.status)
  }
  if(a==='approve'||a==='consent'){
@@ -1505,7 +1582,9 @@ function update(a){
        return go('detail')
      }
    }
-   x.status='Freigegeben';s.history.unshift((pairText(x)||x.name)+' · Freigegeben · Fassung '+x.rev+' · Basis '+s.count);
+   x.status='Freigegeben';
+    x.verdict={rev:x.rev,status:x.status,at:s.time};
+    s.history.unshift((pairText(x)||x.name)+' · Freigegeben · Fassung '+x.rev+' · Basis '+s.count);
     x.signedOffer=s.offer;
     s.pkg={...offer,stage:0};
    if(s.pending!==null){
