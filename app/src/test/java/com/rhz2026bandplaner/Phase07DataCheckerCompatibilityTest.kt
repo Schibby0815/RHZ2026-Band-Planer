@@ -175,7 +175,10 @@ class Phase07DataCheckerCompatibilityTest {
         assertEquals(EventType.SIGNING, archSigning.type)
         assertEquals("Signing Area", archSigning.stage)
         assertEquals(java.time.LocalDateTime.of(2027, 7, 7, 16, 0), archSigning.startTime)
-        assertEquals(java.time.LocalDateTime.of(2027, 7, 7, 16, 30), archSigning.endTime)
+        assertNull("Only the signing start is given for Arch Enemy", archSigning.endTime)
+        val amonSigning = requireNotNull(eventsById["evt_rhz_2027_band_amon_amarth_sig_1"])
+        assertEquals(java.time.LocalDateTime.of(2027, 7, 10, 18, 0), amonSigning.startTime)
+        assertEquals(java.time.LocalDateTime.of(2027, 7, 10, 18, 45), amonSigning.endTime)
 
         // New band profile has no unapproved external media
         val bgProfile = success.bands.firstOrNull { it.bandId == "band_blind_guardian" }

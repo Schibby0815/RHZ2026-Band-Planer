@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 import shutil
 import subprocess
 import tempfile
@@ -427,7 +426,7 @@ def _stamp_published_at_on_target_year(
         manifest_path.write_bytes(manifest_bytes)
 
 
-def sign_and_publish_package(
+def _stage_signed_package(
     candidate_dir: Path,
     output_published_dir: Path,
     schema_dir: Path,
@@ -440,6 +439,7 @@ def sign_and_publish_package(
     target_year: Optional[int] = None,
     expect_data_change: bool = True,
     publish_state_file: Optional[Path] = None,
+    stamp_year: bool = True,
 ) -> PublishResult:
     """
     Validates an unpublished candidate package, stamps `publishedAt` on non-archived target year,
@@ -468,6 +468,10 @@ def sign_and_publish_package(
         publish_state_file=publish_state_file,
     )
 
+    if publish_state_file is not None and publish_state_file.exists():
+        raise SigningError("Statusdatei für historisches Testpaket existiert bereits.")
+    if output_published_dir.exists():
+        raise SigningError("Veröffentlichungsziel existiert bereits.")
     pub_ts = published_at or datetime.now(timezone.utc).replace(microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     # Enforce monotonic packageSequence against previous published index if present
@@ -492,7 +496,8 @@ def sign_and_publish_package(
             dest.write_bytes(raw)
 
         # 2. Stamp publishedAt on active non-archived year if null
-        _stamp_published_at_on_target_year(staging_dir, pub_ts, target_year)
+        if stamp_year:
+            _stamp_published_at_on_target_year(staging_dir, pub_ts, target_year)
 
         # 3. Full schema + domain validation
         val_report = validate_package_directory(staging_dir, schema_dir, allow_signed_index_files=False)
@@ -549,11 +554,10 @@ def sign_and_publish_package(
         if not verify_res.is_valid:
             raise SigningError("Selbstprüfung des signierten Pakets fehlgeschlagen: " + "; ".join(verify_res.errors))
 
-        # 8. Atomically replace output_published_dir
+        # The caller owns a fresh staging parent. Never remove an existing release.
         if output_published_dir.exists():
-            _assert_no_symlinks_inside(output_published_dir, "Ziel-Veröffentlichungs-Verzeichnis")
-            shutil.rmtree(output_published_dir)
-        shutil.move(str(staging_dir), str(output_published_dir))
+            raise SigningError("Veröffentlichungsziel existiert bereits.")
+        staging_dir.rename(output_published_dir)
 
         # 9. Update persistent publish_state.json if requested
         if publish_state_file is not None:
@@ -567,9 +571,9 @@ def sign_and_publish_package(
                 "years": index_obj["years"],
                 "indexSha256": compute_sha256(index_bytes),
             }
-            tmp_state = publish_state_file.with_suffix(".json.tmp")
-            tmp_state.write_text(json.dumps(state_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            os.replace(tmp_state, publish_state_file)
+            with publish_state_file.open("x", encoding="utf-8") as state:
+                json.dump(state_payload, state, ensure_ascii=False, indent=2)
+                state.write("\n")
 
         return PublishResult(
             published_dir=output_published_dir,
@@ -586,6 +590,18 @@ def sign_and_publish_package(
         if staging_dir.exists():
             shutil.rmtree(staging_dir, ignore_errors=True)
         raise
+
+
+def sign_and_publish_package(candidate_dir, output_published_dir, schema_dir, private_key_pem,
+                             key_id, channel, package_sequence, published_at=None, previous_published_dir=None,
+                             target_year=None, expect_data_change=True, publish_state_file=None):
+    """Compatibility entry point exclusively for the historical archive fixtures #1–#14."""
+    if (channel != "archive_test" or not 1 <= package_sequence <= 14
+            or not key_id.startswith(("rhz-test-", "rhz-archivetest-"))):
+        raise SigningError("Reguläre Pakete benötigen die inhaltsgebundene Veröffentlichungsfreigabe.")
+    return _stage_signed_package(candidate_dir, output_published_dir, schema_dir, private_key_pem,
+                                 key_id, channel, package_sequence, published_at, previous_published_dir,
+                                 target_year, expect_data_change, publish_state_file)
 
 
 def verify_signed_package(

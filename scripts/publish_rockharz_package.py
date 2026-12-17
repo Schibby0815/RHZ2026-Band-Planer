@@ -1,25 +1,14 @@
 #!/usr/bin/env python3
-"""Gated CLI to sign, verify, and stage a validated ROCKHARZ data package for static hosting (Phase 08).
-
-Strictly separates unpublished candidates/reports from published signed packages.
-Never embeds or commits private keys.
-"""
-
-from __future__ import annotations
-
+"""Verify packages or prepare, authorize and export immutable local releases."""
 import argparse
-import json
 import os
-import sys
 from pathlib import Path
-from typing import List, Optional
+import sys
+import json
+from typing import List
 
-from rockharz_checker.signing import (
-    SigningError,
-    TrustedKeyEntry,
-    sign_and_publish_package,
-    verify_signed_package,
-)
+from rockharz_checker import release_gate as gate
+from rockharz_checker.signing import TrustedKeyEntry, verify_signed_package
 
 
 def _load_keyring(keyring_path: Path) -> List[TrustedKeyEntry]:
@@ -37,103 +26,59 @@ def _load_keyring(keyring_path: Path) -> List[TrustedKeyEntry]:
     return entries
 
 
-def build_arg_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        description="RHZ Band Planer – Freigabe-, Signier- und Prüfwerkzeug für Online-Datenpakete (Phase 08)."
-    )
-    p.add_argument("--verify-only", action="store_true", help="Nur bestehendes signiertes Paket prüfen.")
-    p.add_argument("--candidate-dir", type=Path, help="Pfad zum geprüften, unveröffentlichten Kandidatenpaket.")
-    p.add_argument("--output-dir", type=Path, required=True, help="Zielverzeichnis für signiertes Paket (oder Prüfziel bei --verify-only).")
-    p.add_argument("--schema-dir", type=Path, required=True, help="Pfad zu app/src/main/resources/schema.")
-    p.add_argument("--channel", choices=["production", "archive_test"], default="production")
-    p.add_argument("--package-sequence", type=int, default=1, help="Monoton steigende Paket-Sequenznummer.")
-    p.add_argument("--key-id", type=str, help="Key-ID des signierenden Ed25519-Schlüssels.")
-    p.add_argument(
-        "--private-key-env",
-        type=str,
-        default="RHZ_DATA_SIGNING_PRIVATE_KEY_PEM",
-        help="Name der Umgebungsvariable mit PKCS#8-PEM-Privatschlüssel.",
-    )
-    p.add_argument("--private-key-file", type=Path, default=None, help="Lokaler Pfad zu privater PEM-Datei (nur lokal/Test).")
-    p.add_argument("--keyring-file", type=Path, default=None, help="JSON-Keyring mit vertrauenswürdigen Public Keys (für --verify-only).")
-    p.add_argument("--previous-published-dir", type=Path, default=None, help="Vorheriger veröffentlichter Stand für Archiv-/Versionsschutz.")
-    p.add_argument("--publish-state-file", type=Path, default=None, help="Persistente publish_state.json.")
-    p.add_argument("--published-at", type=str, default=None, help="Optionaler ISO-8601-UTC-Zeitstempel.")
-    p.add_argument("--target-year", type=int, default=None, help="Zieljahr für publishedAt-Stempel.")
-    p.add_argument("--allow-unchanged-version", action="store_true", help="Baseline-Prüfung erlaubt gleiche dataVersion.")
-    return p
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    if "--verify-only" in argv:
+        parser.add_argument("--verify-only", action="store_true", required=True)
+        for option in ("output-dir", "schema-dir", "keyring-file"):
+            parser.add_argument("--" + option, type=Path, required=True)
+        parser.add_argument("--channel", choices=gate.FLOORS, default="production")
+        parser.add_argument("--package-sequence", type=int, default=1)
+        parser.add_argument("--previous-published-dir", type=Path)
+        args = parser.parse_args(argv)
+        result = verify_signed_package(args.output_dir, args.schema_dir, _load_keyring(args.keyring_file),
+                                       args.channel, args.package_sequence, args.previous_published_dir)
+        print("OK" if result.is_valid else "\n".join(result.errors))
+        return 0 if result.is_valid else 1
 
-
-def main(argv: Optional[List[str]] = None) -> int:
-    args = build_arg_parser().parse_args(argv)
-
-    if args.verify_only:
-        if not args.keyring_file or not args.keyring_file.is_file():
-            print("FEHLER: --verify-only erfordert eine gültige --keyring-file.", file=sys.stderr)
-            return 2
-        keys = _load_keyring(args.keyring_file)
-        res = verify_signed_package(
-            package_dir=args.output_dir,
-            schema_dir=args.schema_dir,
-            trusted_keys=keys,
-            expected_channel=args.channel,
-            min_package_sequence=args.package_sequence,
-            previous_verified_dir=args.previous_published_dir,
-        )
-        if not res.is_valid:
-            print("VERIFIKATION FEHLGESCHLAGEN:", file=sys.stderr)
-            for err in res.errors:
-                print(f"  - {err}", file=sys.stderr)
-            return 1
-        print(
-            f"OK: Signiertes Paket verifiziert (channel={args.channel}, "
-            f"sequence={res.index_data['packageSequence']}, keyId={res.verified_key_id})."  # type: ignore[index]
-        )
-        return 0
-
-    if not args.candidate_dir or not args.key_id:
-        print("FEHLER: Signierung erfordert --candidate-dir und --key-id.", file=sys.stderr)
-        return 2
-
-    priv_pem_bytes: Optional[bytes] = None
-    if args.private_key_file is not None:
-        priv_pem_bytes = args.private_key_file.read_bytes()
+    modes = parser.add_subparsers(dest="action", required=True)
+    for name in ("init", "prepare", "publish", "export"):
+        sub = modes.add_parser(name)
+        sub.add_argument("--release-root", type=Path, required=True)
+        sub.add_argument("--channel", choices=gate.FLOORS, required=True)
+        if name == "init":
+            sub.add_argument("--review-public-key", required=True)
+            sub.add_argument("--signing-public-key", required=True)
+            sub.add_argument("--key-id", required=True)
+            sub.add_argument("--editorial-file", type=Path, required=True)
+        else:
+            sub.add_argument("--package-sequence", type=int, required=True)
+        if name in ("prepare", "publish"):
+            sub.add_argument("--monitor-dir", type=Path, required=True)
+            sub.add_argument("--approval-file", type=Path, required=True)
+        if name == "publish":
+            sub.add_argument("--approval-signature", type=Path, required=True)
+            sub.add_argument("--private-key-env", required=True)
+    args = parser.parse_args(argv)
+    common = args.release_root, args.channel
+    if args.action == "init":
+        gate.initialize(*common, args.review_public_key, args.signing_public_key, args.key_id, args.editorial_file)
+    elif args.action == "export":
+        print(gate.export(*common, args.package_sequence))
+    elif args.action == "prepare":
+        receipt = gate.prepare(*common, args.monitor_dir, args.package_sequence)
+        with args.approval_file.open("xb") as target:
+            target.write(receipt)
     else:
-        env_val = os.environ.get(args.private_key_env, "").strip()
-        if env_val:
-            priv_pem_bytes = (env_val + "\n").encode("utf-8")
-
-    if not priv_pem_bytes:
-        print(
-            f"FEHLER: Kein Ed25519-Privatschlüssel bereitgestellt (weder --private-key-file noch ${args.private_key_env}).",
-            file=sys.stderr,
-        )
-        return 2
-
-    try:
-        pub = sign_and_publish_package(
-            candidate_dir=args.candidate_dir,
-            output_published_dir=args.output_dir,
-            schema_dir=args.schema_dir,
-            private_key_pem=priv_pem_bytes,
-            key_id=args.key_id,
-            channel=args.channel,
-            package_sequence=args.package_sequence,
-            published_at=args.published_at,
-            previous_published_dir=args.previous_published_dir,
-            target_year=args.target_year,
-            expect_data_change=not args.allow_unchanged_version,
-            publish_state_file=args.publish_state_file,
-        )
-        print(
-            f"VERÖFFENTLICHUNGSPAKET ERZEUGT: dir={pub.published_dir}, channel={pub.channel}, "
-            f"sequence={pub.package_sequence}, files={pub.file_count}, indexSha256={pub.index_sha256}"
-        )
-        return 0
-    except (SigningError, Exception) as exc:
-        print(f"FEHLER BEI SIGNIERUNG/FREIGABE: {exc}", file=sys.stderr)
-        return 1
+        print(gate.publish(*common, args.monitor_dir, args.package_sequence, args.approval_file.read_bytes(),
+                           args.approval_signature.read_bytes(), os.environ[args.private_key_env].encode()))
+    return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        sys.exit(main())
+    except Exception as exc:
+        print(f"Freigabeprüfung fehlgeschlagen: {exc}", file=sys.stderr)
+        sys.exit(1)

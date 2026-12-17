@@ -116,6 +116,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--research-seconds", type=int, choices=range(0, 241), default=0, metavar="0..240",
                         help="Separates Zeitbudget für ergänzende Recherche auf Linux-Runnern.")
     parser.add_argument("--source-inventory", action="store_true", help="Startseite, WP-Index und RSS zusätzlich prüfen.")
+    parser.add_argument("--record-provenance", action="store_true", help="Herkunft für eine spätere lokale Paketfreigabe erfassen.")
+    parser.add_argument("--editorial-file", type=Path, help="Entscheidungsregister für diesen Monitorlauf.")
     return parser
 
 
@@ -128,11 +130,15 @@ def main(argv: list[str] | None = None) -> int:
         polite_delay_seconds=args.polite_delay,
     )
 
+    if args.record_provenance:
+        from rockharz_checker.release_gate import monitor_origin, write_origin
+        origin = monitor_origin(args.published_baseline_dir or args.baseline_dir)
     result = execute_check(
         baseline_dir=args.baseline_dir,
         schema_dir=args.schema_dir,
         output_dir=args.output_dir,
         state_file=args.state_file,
+        editorial_file=args.editorial_file,
         overrides_file=args.overrides_file,
         explicit_year=args.year,
         dry_run=True,
@@ -144,6 +150,9 @@ def main(argv: list[str] | None = None) -> int:
         research_dir=args.research_dir,
         research_seconds=args.research_seconds,
     )
+
+    if args.record_provenance and result.exit_code == 0 and result.candidate_dir:
+        write_origin(args.output_dir, origin, args.published_baseline_dir or args.baseline_dir)
 
     if args.source_inventory and not args.fixture_dir and result.report_json_path:
         from rockharz_checker.config import BASE_URL, RSS_FEED_URL, ROBOTS_TXT_URL
