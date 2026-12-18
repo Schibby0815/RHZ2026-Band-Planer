@@ -7,15 +7,16 @@ from pathlib import Path
 import re
 import sqlite3
 
-from rockharz_checker import release_gate as gate
+from time_observer_fixture import DAYS, ORDER, role_bytes
+from rockharz_checker import release_gate as gate, time_observer as rule
 from rockharz_checker.monitor_freshness import INTERVAL_MINUTES
 from rockharz_checker.release_checkpoint import transaction
 from rockharz_checker.release_provenance import authenticated
 from rockharz_checker.validator import parse_iso_utc_timestamp
 
 
-ROLES = {"bands", "days", "order", "abc", "signings"}
-VERSION = "festival-selection-lab-v2"
+ROLES = frozenset(rule.SOURCE_URLS) | {"days", "order"}
+VERSION = "festival-selection-lab-v4"
 
 
 class Hold(ValueError):
@@ -28,6 +29,7 @@ def need(ok, code):
 
 
 def stamp(raw):
+    need(isinstance(raw, str), "CLOCK")
     value = parse_iso_utc_timestamp(raw)
     need(value is not None, "CLOCK")
     return value
@@ -39,6 +41,65 @@ def digest(value):
 
 def sha(value):
     return isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value) is not None
+
+
+def verify_roles(body, public, work, head, selected_run):
+    """Check independent monitor evidence, not just the signed selection summary."""
+    comparison = body["comparison"]
+    proof = body.get("witness")
+    need(isinstance(proof, dict) and digest(proof) == comparison["witnessSha256"], "SOURCE_BINDING")
+    witness = authenticated(proof, public)
+    try:
+        need(witness["simulationOnly"] is True and witness["schema"] == rule.WITNESS_SCHEMA
+             and gate.canonical(witness["origin"]) == gate.canonical(selected_run)
+             and gate.canonical(witness["head"]) == gate.canonical(head)
+             and gate.canonical(witness["sequence"]) == gate.canonical(comparison["candidateSequence"])
+             and witness["festivalId"] == comparison["festivalId"]
+             and witness["conflicts"] == []
+             and witness["candidateSha256"] == comparison["candidateSha256"]
+             and witness["reportSha256"] == comparison["reportSha256"]
+             and witness["checkedAt"] == comparison["checkedAt"], "SOURCE_BINDING")
+        declared = witness["declaredOther"]
+        need(isinstance(declared, list) and all(isinstance(item, str) and item for item in declared)
+             and len(set(declared)) == len(declared), "DECLARATIONS")
+        items, responses = witness["sources"], witness["responses"]
+        need(set(items) == ROLES and set(responses) == set(rule.SOURCE_URLS.values()), "SOURCES")
+        contents = role_bytes(responses)
+        need(json.loads(contents["order"])["content"]["rendered"] == witness["orderHtml"], "SOURCE_BINDING")
+        urls = dict(rule.SOURCE_URLS, days=DAYS, order=ORDER)
+        need(comparison["runningOrderUrl"] == items["order"]["url"] == urls["order"], "ORDER_URL")
+        for role, src in body["sources"].items():
+            item = items[role]
+            parent = {"order": "orderSearch", "days": "news"}.get(role, role)
+            response = responses[urls[parent]]
+            need(response["url"] == urls[parent] and type(response["status"]) is int and response["status"] == 200
+                 and item["version"] == response["versions"][role]
+                 and item["url"] == urls[role] and item["read"] == response["read"]
+                 and item["sha"] == gate.digest(contents[role])
+                 and src == {key: item[key] for key in ("url", "sha", "version", "read")},
+                 "SOURCE_BINDING")
+        # Replay against this attempt's local monitor output, never a path supplied by the summary.
+        capture = witness["capture"]
+        need(isinstance(capture, str) and re.fullmatch("[0-9a-f]{32}", capture), "CAPTURE")
+        folder = work / capture
+        record = gate.read_json(folder / "inputs.json")
+        need(type(record["hasCandidate"]) is bool
+             and gate.canonical(record["origin"]) == gate.canonical(selected_run)
+             and record["versions"] == {role: item["version"] for role, item in items.items()}
+             and record["hashes"] == {role: item["sha"] for role, item in items.items()}, "CAPTURE")
+        baseline = work / "baseline"
+        candidate = folder / "candidate_package" if record["hasCandidate"] else baseline
+        observed = rule.observe(baseline, candidate, gate.read_json(folder / "change_report.json"), proof,
+                                observer_key=public, head=head, editorial=folder / "editorial.json",
+                                selected_run=selected_run)
+        need(gate.canonical(observed) == gate.canonical(comparison),
+             "OBSERVATION_MISMATCH_" + observed["packageResult"])
+    except Hold:
+        raise
+    except OSError as exc:
+        raise Hold("CAPTURE") from exc
+    except (KeyError, ValueError, TypeError, AttributeError) as exc:
+        raise Hold("SOURCE_BINDING") from exc
 
 
 def source_order(earlier, later):
@@ -60,7 +121,7 @@ def source_order(earlier, later):
 
 class SelectionLab:
     def __init__(self, path, scope):
-        # Old scopes did not bind the year or preserve both authenticated answers.
+        # Earlier ledgers may contain accepted summaries that were never replayed.
         need(scope.get("schema") == VERSION and scope.get("simulationOnly") is True, "SCOPE")
         year, seq, channel = scope.get("festivalYear"), scope.get("sequence"), scope.get("channel")
         need(type(year) is int and year >= 2026 and scope.get("festivalId") == f"rhz-{year}", "SCOPE")
@@ -70,8 +131,13 @@ class SelectionLab:
         self.scope = scope
 
     def initialize(self):
-        keys = [b64decode(self.scope[k], validate=True) for k in ("observer", "reviewer", "signer")]
-        need(len(set(keys)) == 3 and all(len(k) == 32 for k in keys), "KEY_ROLES")
+        # A ledger without an origin can record dispatch conflicts, never complete comparisons.
+        roles = ["observer", "reviewer", "signer"]
+        if "origin" in self.scope or "witnessKey" in self.scope:
+            roles.append("witnessKey")
+        need(all(k in self.scope for k in roles), "KEY_ROLES")
+        keys = [b64decode(self.scope[k], validate=True) for k in roles]
+        need(len(set(keys)) == len(roles) and all(len(k) == 32 for k in keys), "KEY_ROLES")
         # Never initialize implicitly during a restart.
         with self.path.open("xb"):
             pass
@@ -112,8 +178,8 @@ class SelectionLab:
 
     def finish(self, envelope):
         body = authenticated(envelope, self.scope["observer"])
-        need(body["scope"] == digest(self.scope), "SCOPE")
-        key = body["run"], body["attempt"]
+        need(isinstance(body, dict) and body.get("scope") == digest(self.scope), "SCOPE")
+        key = body.get("run"), body.get("attempt")
         need(all(type(i) is int and i > 0 for i in key), "IDENTITY")
         with transaction(self.path) as db:
             self.check_scope(db)
@@ -126,7 +192,10 @@ class SelectionLab:
                            (*key, gate.digest(raw), gate.canonical(envelope)))
                 db.execute("UPDATE runs SET conflict=1 WHERE run=? AND attempt=?", key)
             elif row[1] is None:
-                self.validate_result(body, row[0], key)
+                try:
+                    self.validate_result(body, row[0], key)
+                except (KeyError, TypeError, AttributeError) as exc:
+                    raise Hold("INCOMPLETE_EVIDENCE") from exc
                 db.execute("UPDATE runs SET result=?, signature=? WHERE run=? AND attempt=?",
                            (raw, envelope["signature"], *key))
         need(not conflict, "IDENTITY_CONFLICT")
@@ -138,8 +207,9 @@ class SelectionLab:
         need(start <= end and body["start"] == registered_start, "CLOCK")
         need(body["status"] in {"complete", "incomplete", "failed"}, "STATUS")
         if body["status"] == "complete":
+            need("origin" in self.scope and "witnessKey" in self.scope, "KEY_ROLES")
             comparison = body["comparison"]
-            need(comparison["ruleVersion"] == "rhz-time-observer-v3" and comparison["simulationOnly"] is True
+            need(comparison["ruleVersion"] == rule.VERSION and comparison["simulationOnly"] is True
                  and comparison["releaseAuthorized"] is False, "OBSERVER")
             year = comparison.get("festivalYear")
             previous = comparison.get("previousSequence")
@@ -157,13 +227,16 @@ class SelectionLab:
             origin = comparison.get("simulatedOrigin")
             need(isinstance(origin, dict) and type(origin.get("runId")) is int
                  and type(origin.get("attempt")) is int, "BINDING")
-            need(comparison["packageResult"] in {"AUTO_ELIGIBLE", "MANUAL_REVIEW", "NO_CHANGE", "BLOCKED"}
+            selected_run = dict(self.scope["origin"], runId=key[0], attempt=key[1])
+            need(result in rule.RANK
                  and all(sha(comparison[k]) for k in ("candidateSha256", "reportSha256", "witnessSha256"))
                  and comparison["baselineSha256"] == self.scope["parent"]
                  and comparison["channel"] == self.scope["channel"] and comparison["festivalId"] == self.scope["festivalId"]
-                 and origin == dict(self.scope["origin"], runId=key[0], attempt=key[1]),
+                 and gate.canonical(origin) == gate.canonical(selected_run),
                  "BINDING")
-            need(set(body["sources"]) == ROLES, "SOURCES")
+            need(isinstance(body.get("sources"), dict) and set(body["sources"]) == ROLES, "SOURCES")
+            head = dict(channel=self.scope["channel"], sequence=self.scope["sequence"], sha256=self.scope["parent"])
+            verify_roles(body, self.scope["witnessKey"], self.path.parent, head, selected_run)
             for src in body["sources"].values():
                 read = stamp(src["read"])
                 need(sha(src["sha"]) and start <= read <= stamp(comparison["checkedAt"]) <= end
@@ -207,8 +280,8 @@ class SelectionLab:
         need(stage in previous, "STAGE")
         payload = dict(schema=VERSION, scope=digest(self.scope), ticket=ticket, simulationOnly=True,
                        releaseAuthorized=False)
-        need(authenticated(approval, self.scope["reviewer"]) == payload, "APPROVAL")
-        need(authenticated(signature, self.scope["signer"]) == payload, "SIGNATURE")
+        need(gate.canonical(authenticated(approval, self.scope["reviewer"])) == gate.canonical(payload), "APPROVAL")
+        need(gate.canonical(authenticated(signature, self.scope["signer"])) == gate.canonical(payload), "SIGNATURE")
         with transaction(self.path) as db:
             self.check_scope(db)
             active = db.execute("SELECT ticket FROM stages WHERE stage='active'").fetchone()

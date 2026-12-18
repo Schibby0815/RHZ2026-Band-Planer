@@ -177,6 +177,39 @@ class TimeObserverTest(unittest.TestCase):
         t.bind()
         self.verify(t,"BLOCKED","IDENTITY")
 
+    def test_collection_sources_require_complete_authenticated_evidence(self):
+        for role in ("news", "orderSearch"):
+            for problem in ("failed", "conflict", "missing"):
+                with self.subTest(role=role, problem=problem):
+                    trial = self.make()
+                    source = trial.witness["sources"][role]
+                    if problem == "failed":
+                        # Keep the summary successful but the last actual request failed.
+                        trial.report["sourceRequests"].append({"url": source["url"], "status": 503})
+                    elif problem == "conflict":
+                        trial.witness["conflicts"].append({"role": role, "url": source["url"]})
+                    else:
+                        del trial.witness["sources"][role]
+                    trial.bind()
+                    result = self.verify(trial, "BLOCKED", "SOURCE")
+                    self.assertNotIn("EVIDENCE", [row["code"] for row in result["findings"]])
+
+    def test_rebound_report_year_and_http_status_require_integers(self):
+        t = self.make()
+        original = deepcopy(t.report)
+        for section, field, invalid, code in (
+                (None, "targetYear", 2027.0, "IDENTITY"), (None, "targetYear", True, "IDENTITY"),
+                ("sourcesChecked", "status", 200.0, "SOURCE"), ("sourceRequests", "status", 200.0, "SOURCE"),
+                ("sourcesChecked", "status", True, "SOURCE"), ("sourceRequests", "status", True, "SOURCE"),
+                ("sourcesChecked", "detectedYear", 2027.0, "SOURCE")):
+            with self.subTest(section=section, field=field, value=invalid):
+                t.report = deepcopy(original)
+                row = t.report if section is None else next(
+                    item for item in reversed(t.report[section]) if item["url"] == rule.SOURCE_URLS["bands"])
+                row[field] = invalid
+                t.bind()
+                self.verify(t, "BLOCKED", code)
+
     def test_incomplete_failed_conflicting_sources_and_wrong_slot(self):
         t = self.make()
         original = deepcopy(t.witness)
