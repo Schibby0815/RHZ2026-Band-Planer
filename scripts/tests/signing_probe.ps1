@@ -16,7 +16,7 @@ $expected = [ordered]@{}
 
 # The two pins are for LF bytes. Update only after reviewing a new reference.
 $pin = '88c6c46162e39b8de41b9aea57ca18c86341514ff739e9cf16ef8e62ff7db47f'
-$helperPin = '14416d9d1fa783c77a7f3c8f69680270af87a51ac45341fe7dde02c00aa83767'
+$helperPin = 'f494b7dcda81ecf020a66978e1c1bd50e5a605e0bcaa2839946267b6aec1c20d'
 
 function Get-ProbeDigest([byte[]]$Bytes) {
     [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($Bytes)).ToLowerInvariant()

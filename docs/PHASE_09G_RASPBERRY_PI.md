@@ -19,7 +19,7 @@ Stand vom 17.12.2026 laut separater Einrichtung und dortigem Abgleich. Hier kein
 |---|---|
 | **Bereits passend eingerichtet** | Debian Trixie ARM64 auf Pi 4 mit SSD, SSH per Schlüssel, Firewall und automatische Debian-Sicherheitsupdates. Dienstkonto `rhz-monitor` ohne interaktive Anmeldung, für den Dienst schreibgeschütztes Programm unter `/opt/rhz-monitor`, Daten unter `/var/lib/rhz-monitor`, isolierte Umgebung `/opt/rhz-monitor/venv` mit Python 3.13.5. Zeitzone, Sommer- und Winterzeit, Zertifikate, SQLite und Schreibrechte erfolgreich geprüft gemeldet. |
 | **Noch zu prüfen** | LAN nach der separaten Umstellung, synchronisierte Zeit nach Kaltstart, SSD-Durchsatz und Zustand, Last und Dauerbetrieb, rekursive Rechte, weitere Dienstrollen sowie physisch unabhängige Sicherung und Wiederanlauf. |
-| **Später erforderlich** | Eigene Konten und Verzeichnisse je Rolle, geschützte Übergaben, privater Handy-Zugang und Sitzungsentzug, Regel für Wartung und Neustart, verbindliche Referenz, Sicherungsrechte, Wiederherstellungsprobe, unabhängige Ausfallkontrolle. Abhängigkeiten und tatsächlich verwendeten Ed25519-Prüfweg unter ARM64 separat belegen. |
+| **Später erforderlich** | Eigene Konten und Verzeichnisse je Rolle, geschützte Übergaben, privater Handy-Zugang und Sitzungsentzug, Regel für Wartung und Neustart, verbindliche Referenz, Sicherungsrechte, Wiederherstellungsprobe, unabhängige Ausfallkontrolle. Die isolierte Ed25519-Probe ist in Schritt 12b belegt. Die Betriebsumgebung bleibt getrennt zu prüfen. |
 | **Bis zur ausdrücklichen Freigabe zurückstellen** | ROCKHARZ-Dauerbetrieb, Timer, Netzzugänge, NAS-Anbindung, externe Beobachter, Zustellwege, Schlüsselbereitstellung und Ausgabe. Erst gesondert freigegebene lokale Vorarbeiten und isolierter Geräteversuch, danach eigene Betriebsentscheidung. |
 | **Mögliche Konflikte mit der bisherigen Einrichtung** | Schreibversuche für Cache, temporäre Daten oder Testausgaben im Programmbaum in eigene Arbeitsbereiche verlagern. Keine Freigabe des gesamten Verzeichnisses. Die Monitor-Umgebung darf für den Signierer weder veränderbare Bibliotheken noch Startskripte liefern. Firewall kann spätere Abrufe und privaten Zugang begrenzen. Keine pauschale Portöffnung. Updates oder Neustarts dürfen einen Auftrag nicht doppelt starten. SSH-Zugang ist keine Signierberechtigung. |
 
@@ -55,14 +55,16 @@ Die Basis passt zu einem isolierten Monitor. Die Trennung der übrigen Rollen l�
 
 ## Übergabe für die Signierungsprobe
 
-**ARM64-Probe noch offen.** Die korrigierte Windows-Probe wurde am 18.12.2026 unabhängig geprüft und gemeinsam abgenommen. Nach bestätigter GitHub-Sicherung den gesicherten Commit als Quelle verwenden. Die Ausführung auf dem Pi benötigt eine eigene Freigabe im Server-Chat. Den Offlinecheck 1.1 und sein Konto unverändert lassen. [Windows-Ergebnisse und Grenzen](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#wiederherstellung-aus-git).
+**Schritt 12b am 18.12.2026 bestanden.** Nach der [Windows-Abnahme](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#wiederherstellung-aus-git) liefen 32 und 33 auf dem Pi 4 mit dem gesicherten Stand `1b0d4d4`, Python 3.13.5 und `cryptography` 43.0.0 zweimal mit je 2/2 (8,906 und 8,909 s). Sechs verschiedene flüchtige Schlüssel laut Steuerung. Der unabhängige Abgleich bestätigte die Übereinstimmung von Messwerten, Konsolenauszügen, Bericht und Git-Transportbestand. Die 165 Offline-Tests aus Schritt 8 bleiben ein eigener Nachweis. Die Probe betraf ausschließlich Folge 2 im Archivtest. Der Server-Chat betreut weiterhin die Einrichtung.
+
+**Historischer Übergabeplan und Vorgaben für eine gesondert freigegebene Wiederholung**
 
 1. Separates Testkonto ohne Netz, Zugangsdaten oder Bestandsarchive. Je Methode unter einem frischen privaten Verzeichnis die Unterordner `input` und `work` anlegen. Nur `work` ist für die Testausgaben bestimmt. Die [71 Eingaben](../scripts/tests/signing_probe.sha256), die Liste selbst und die [Testhilfe](../scripts/tests/signing_probe.py) unter `input` mit relativen Projektpfaden bereitstellen. Vor dem Start gegen die unabhängig bestätigten Sollwerte prüfen.
-2. Python 3.13.5 auf ARM64 ist aus Schritt 8 bekannt. Verfügbarkeit und Funktion von `cryptography` mit Ed25519, PKCS#8, PEM und rohen öffentlichen Schlüsseln bleiben offen. Bei fehlender Unterstützung stoppen. Kein automatischer OpenSSL-Prozess.
+2. Ed25519 mit PKCS#8, PEM und rohen öffentlichen Schlüsseln vorab in der isolierten Umgebung prüfen. Bei fehlender Unterstützung stoppen. Kein automatischer OpenSSL-Prozess.
 3. Der Windows-Starter bleibt auf Windows. Im Serverauftrag die äußeren Kontrollen unter Linux nachbilden. Nur die geprüften Dateien zulassen, vor und nach jedem Test Original und Kopie mit SHA-256 abgleichen. Jeweils aus `input/scripts/tests` mit bereinigter Umgebung und `TMPDIR` auf dem leeren `work` genau `python3 -E -s -B -m unittest -v signing_probe.case32` bzw. `signing_probe.case33` starten. Importliste, Auditverhalten, Pfadschutz, Einzelzeiten, Rückgabewerte und Speicher einschließlich Kindern prüfen. Eigene temporäre Bäume auch bei Fehlern entfernen.
-4. Zweimal 2/2 ohne Auslassungen, Code 0, verschiedene Schlüssel, unveränderte Eingaben und vollständige Bereinigung erwarten. Die tatsächliche Erprobung auf ARM64, ein unabhängiger Leser und die reguläre Freigabekette stehen aus.
+4. Zweimal 2/2 ohne Auslassungen, Code 0, verschiedene Schlüssel, unveränderte Eingaben und vollständige Bereinigung erwarten. Für die reguläre Kette auf dem Pi bleiben getrennte Rollen, unabhängiges Rücklesen, Last, Stromverbrauch und Wiederanlauf offen.
 
-**Reproduzierbarer Übergabebestand für Linux.** Die folgenden SHA-256-Werte beziehen sich auf LF. Den Starter nur als Referenz für den Windows-Abgleich verwenden.
+**Historischer Übergabebestand für Linux aus `1b0d4d4`.** Die folgenden SHA-256-Werte beziehen sich auf LF. Den Starter nur als Referenz für den Windows-Abgleich verwenden.
 
 | Prüfmittel | SHA-256 |
 |---|---|
@@ -73,6 +75,21 @@ Die Basis passt zu einem isolierten Monitor. Die Trennung der übrigen Rollen l�
 Zuerst die Liste gegen den festen Wert prüfen. Nur die 15 gelisteten Python-Quellen, sieben gelisteten Schemas, die Liste und die Testhilfe dürfen pro Datei einheitlich LF oder CRLF haben. Ausschließlich in der Laborkopie CRLF durch LF ersetzen. Gemischte Zeilenenden innerhalb einer Datei und einzelne CR ablehnen. Keine weitere Bereinigung. Alle 49 Assets unverändert übernehmen, ebenso später erzeugte Index- und Paketbytes. Abweichende Inhalte, zusätzliche, fehlende oder verknüpfte Eingaben sperren.
 
 Vor und nach der Ausführung die SHA-256 der Rohbytes von Quelle und verwendeter Kopie getrennt vergleichen. Die Kopie muss direkt die LF-Sollwerte erfüllen. Der [Korrekturlauf](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#wiederherstellung-aus-git) beschreibt die Bildung des Gesamtwerts der 73 Dateien. Der auf Windows bestätigte SHA-256-Gesamtwert der kanonischen Kopie lautet `786db0c6a686600aa0e99133b6bfd6044f430c1e2858ca6f03e0a7734a851fe2`. Den Windows-Starter separat kontrollieren.
+
+### Neuer Windows-Prüfstand
+
+**18.12.2026 · Nach Korrektur von Test 27, noch ohne neuen Commit.** Die folgenden SHA-256-Werte gelten für die [Windows-Wiederholung](TESTPLAN.md#kompatibilität-der-windows-signierungsprobe) mit LF. Schritt 12b bestätigt ausschließlich den Stand `1b0d4d44532529a0052aa88782ce5b6f9cf3d9b4` und die obigen historischen Werte.
+
+| Prüfmittel | SHA-256 |
+|---|---|
+| Prüfliste mit 71 unveränderten Eingaben | `88c6c46162e39b8de41b9aea57ca18c86341514ff739e9cf16ef8e62ff7db47f` |
+| Python-Testhilfe | `f494b7dcda81ecf020a66978e1c1bd50e5a605e0bcaa2839946267b6aec1c20d` |
+| Windows-Starter, separat | `437b43bb14b2a20618b49dfd45380bd2031942f05efd6675bff5fe19b05447c2` |
+| Kanonische 73 Dateien | `cdff7448f20d0b52b3634706676c8d8b6882702e178f05c3c31960e3db104da6` |
+
+**18.12.2026 · Windows-Labor gemeinsam technisch abgenommen.** Die unabhängige Kontrolle der Abschlussregression ist abgeschlossen. Der ARM64-Nachweis aus Schritt 12b gilt weiterhin ausschließlich für `1b0d4d44532529a0052aa88782ce5b6f9cf3d9b4`. Die neue Prüfhilfe wurde auf ARM64 noch nicht ausgeführt.
+
+Nach der GitHub-Sicherung, ihrer unabhängigen Kontrolle und der Wiederherstellung aus Git den neuen Commit, den daraus rekonstruierten Transportbestand und seine Prüfsumme getrennt verifizieren. Im Chat „Server einrichten“ eine eigene Fassung der äußeren Prüfung mit den bestätigten neuen Sollwerten vorbereiten. Originalprogramm und Messwerte von Schritt 12b erhalten. Vor einer ARM64-Bestätigung dieses Standes die isolierten Tests 32 und 33 auf dem Pi zweimal vollständig mit jeweils 2/2 nach den obigen Vorgaben wiederholen. Die unveränderte Linux-Ermittlung allein belegt keine Ausführung der neuen Hilfe.
 
 ## Sieben Zuständigkeiten auf einem Gerät
 
@@ -99,6 +116,12 @@ Je Rolle eigenes Konto ohne interaktive Anmeldung, schreibgeschützter Code, eig
 **Schlüsselvorfall.** Bei Verlust oder Verdacht über einen unabhängigen Verwaltungszugang Ausgabe stoppen, Schreibrechte und Sitzungen entziehen, betroffene Schlüssel sperren und den letzten extern bestätigten Stand ermitteln. Eine lokale Sperre allein erreicht installierte Apps nicht. Vertrauenswechsel und Ablehnung alter Schlüssel in der App vorab testen, bei Bedarf per freigegebenem App-Update. Vertraulich verwahrten Wiederherstellungsweg für Schlüssel außerhalb beider Kopien getrennt prüfen. Verdächtige Schlüssel ersetzen, nie wieder einsetzen. Auf sauberer Basis beide Kopien rekonstruieren, Manipulationsverdacht klären und nur mit neuer höherer Folge fortsetzen. Rückstufung und gleich nummerierte andere Inhalte ablehnen. [TUF zu Angriffen auf Aktualisierungen](https://theupdateframework.io/docs/security/) dient als Vergleich, keine Einführung eines neuen Verfahrens. Beide hier verlinkten technischen Quellen abgerufen am 17.12.2026.
 
 ## Leistungsprobe auf dem Pi
+
+**USV laut Betreiberangabe vom 18.12.2026.** Pi und Router sind an eine USV angeschlossen, die laut Projektinhaber mindestens 15 Minuten überbrücken kann. Die tatsächliche Laufzeit unter Betriebslast wurde noch nicht gemessen. Die praktische Prüfung erfolgt ausschließlich im Chat „Server einrichten“.
+
+- Bei kurzem Netzausfall den Weiterbetrieb von Pi und Router prüfen und die Erreichbarkeit der privaten Festivalzentrale von außerhalb getrennt messen. Die weitere Netztechnik und der Anschluss des Anbieters können ausfallen.
+- Bei längerem Ausfall die mögliche Meldung eines niedrigen Ladestands, die verbleibende Zeit für ein geordnetes Herunterfahren und den automatischen Wiederanlauf nach Rückkehr der Stromversorgung prüfen.
+- Unterbrochene Schreibvorgänge einschließlich des Zeitfensters zwischen Dateiersetzung und Datenbankabschluss gezielt erproben. Letzte gültige Ausgabe, gespeicherte Entscheidung, Paketbytes und Schutz vor doppelter Wirkung nach dem Neustart kontrollieren. Die USV ersetzt die Wiederherstellungsprüfung nach Prozess- und Datenbankabbrüchen nicht.
 
 **Nur ein späterer Prüfplan.** Vorher Umfang und Schwellen gemeinsam bestätigen. Tatsächlicher Pi mit SSD und Netzteil, festgehaltene Softwareversionen, fiktive Quellenantworten und Medien, getrennte temporäre Testschlüssel je Rolle, isolierte Testkanäle und Wegwerfbestände. Keine öffentlichen Ziele, produktiven Kennungen, echten Benachrichtigungen oder Änderungen an bestehenden Testpaketen. Eine nachgebildete zweite Ablage prüft die Logik. Der Nachweis der realen B-Rechte und des unabhängigen Rücklesens bleibt bis zum separat erlaubten Versuch im geschützten Sicherungsordner offen.
 

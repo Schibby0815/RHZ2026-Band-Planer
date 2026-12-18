@@ -3,7 +3,6 @@
 import hashlib
 import json
 import os
-import sysconfig
 import sys
 import tempfile
 import time
@@ -24,6 +23,24 @@ _IDS = {
 def _require(condition, label):
     if not condition:
         raise RuntimeError(label)
+
+
+def _windows_arch(version, maxsize):
+    # CPython's compiler tag describes the interpreter, including under emulation.
+    _require(isinstance(version, str) and type(maxsize) is int, "invalid Windows runtime data")
+    prefix, _, tag = version.partition("[MSC v.")
+    compiler, _, target = tag.partition(" ")
+    arches = {
+        ("32 bit (Intel)]", 2**31 - 1): "win32",
+        ("32 bit (ARM)]", 2**31 - 1): "win-arm32",
+        ("64 bit (AMD64)]", 2**63 - 1): "win-amd64",
+        ("64 bit (ARM64)]", 2**63 - 1): "win-arm64",
+    }
+    arch = arches.get((target, maxsize))
+    _require(prefix.strip() and "[" not in prefix and "]" not in prefix
+             and compiler.isascii() and compiler.isdecimal() and arch,
+             "unknown or inconsistent Windows interpreter architecture")
+    return arch
 
 
 class _Guard:
@@ -136,7 +153,7 @@ class _ProbeSuite(unittest.TestSuite):
         if sys.platform == "win32":
             system = "Windows"
             version = ".".join(map(str, sys.getwindowsversion().platform_version))
-            arch = sysconfig.get_platform()
+            arch = _windows_arch(sys.version, sys.maxsize)
         else:
             system, _, version, _, arch = os.uname()
         _require(not self.guard.blocked, "blocked operation")

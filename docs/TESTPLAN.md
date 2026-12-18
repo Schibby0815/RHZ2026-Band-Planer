@@ -1,5 +1,169 @@
 # Testplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
+## Abschlussregression im Windows-Labor
+
+**18.12.2026 · Phase 09G Teil 5B.** Arbeitsbestand mit 778 Pfaden auf `1b0d4d4`. Ausschließlich lokale Proben. Die unabhängige Kontrolle ist abgeschlossen. Der Windows-Laborumfang ist gemeinsam technisch abgenommen und zur Sicherung freigegeben.
+
+**Unabhängige Wiederholung durch Codex.** Alle 494 Python-Tests in 19 Gruppen bestanden in 979,188 s, einschließlich der 492 ursprünglichen Test-IDs und der Tests 32 und 33. Test 27 bestand mit der korrigierten Prüfhilfe. Der Konkurrenztest scheiterte mit Windows-1252 im Kindprozess erneut. Mit `PYTHONUTF8=1` bestanden die Gegenprobe und der Gesamtlauf. Diese Umgebungsbedingung bleibt verbindlich.
+
+Die separate Paketprobe bestand mit 6/6 Methoden und 467/467 Schritten. Codex bestätigte die beiden Signierungsdurchgänge und wiederholte die Tests 32 und 33 mit Windows- und LF-Arbeitsbytes. Bei beiden JVM-Wiederholungen stimmten alle 90 Testnamen und Ergebnisse überein. Die einzige Auslassung betrifft weiterhin symbolische Verzeichnislinks unter Windows. Der Abgleich bestätigte 81 lokale Abrufe der Transferprüfung und separat 51 der Updatekette, die Wiederverwendung aller 42 Bilder bei reinen Zeitänderungen, die Ersparnis von 8.240.574 Byte und den Offline-Neustart nach simulierter Übernahme.
+
+### Vollständige Python-Testsammlung
+
+Aus dem Projektstamm in einer eigenen PowerShell-Sitzung mit CPython 3.12.14 und `cryptography` 50.0.2. Die Variable `$Python` enthält den vollständigen Interpreterpfad. UTF-8 auch für die von den Tests gestarteten Python-Prozesse setzen.
+
+```powershell
+$env:PYTHONUTF8 = '1'
+& $Python -E -s -B -X utf8 -m unittest discover -s scripts/tests -v --durations 0
+```
+
+**494/494 in 1.022,680 s** (Gesamtaufruf 1.024,572 s). Alle 19 Gruppen mit identischen Test-IDs, sämtliche 492 ursprünglichen Tests und zusätzlich 32 und 33. Keine fehlenden, neuen, umbenannten, doppelten oder übersprungenen Tests. Gegenüber dem historischen Lauf unter `paketlabor-20261218` änderte sich nur das Ergebnis von Test 27. Test 27 bestand in 0,820 s, 32 in 2,388 s und 33 in 1,618 s.
+
+**Reproduzierbare Umgebungsabhängigkeit.** Im ersten aktuellen Durchgang ohne UTF-8-Vorgabe für Kindprozesse bestanden 493/494 in 738,710 s. Test 27 war bereits erfolgreich. Im Konkurrenztest `test_two_separate_runner_processes_race_one_authoritative_release` konnte der UTF-8-Hauptprozess die erwartete Ablehnung des zweiten Schreibers nicht lesen. Der Kindprozess gab das „ü“ in „Infrastrukturprüfung“ als Windows-1252-Byte `fc` aus. Dadurch fehlte der Text für die Prüfung auf „fortgeschrieben“. Die isolierte Reproduktion scheiterte in 30,919 s und bestand mit UTF-8 im Kindprozess in 31,548 s, jeweils einschließlich Klassenaufbau. Mit identischem Testaufruf und UTF-8 für die Kinder bestand anschließend der vollständige Lauf. Kein Eingriff in Tests oder Programmcode. Die Abhängigkeit von der Prozessumgebung besteht fort.
+
+### Getrennte Laborprüfungen
+
+Jeweils den unten dokumentierten Paketaufruf mit frischem Arbeitsbereich verwenden. Die Vergleichsbasis sind die zwei abgenommenen Durchgänge unter `zuordnung-20261218`. Pro Schritt Namen, Folge, Erwartung, Ergebnis, Code und alle gespeicherten Zustände vor und nach der Aktion abgleichen. Zufallswerte anhand ihrer Zuordnung und Wiederverwendung bewerten. Gleiche feste Prüfsummen beibehalten. Die Auswertung zählt Änderungen an Befehlen, Freigaben, Widerrufen, Paketregister, Uploads, Referenz und aktiver Ausgabe je Schritt.
+
+| Methode | Schritte je Lauf | Lauf 1 in s | Lauf 2 in s |
+|---|---:|---:|---:|
+| Zuordnung verspäteter Befehle | 49 | 58,550 | 47,121 |
+| Schreibgrenzen | 107 | 130,277 | 114,371 |
+| Unterbrechungen und Wiederanläufe | 51 | 59,594 | 43,771 |
+| Abschließende Freigabeprüfungen | 49 | 56,332 | 48,299 |
+| Zusätzliche Bedienprüfungen | 126 | 113,593 | 107,028 |
+| Freigabe und Gegenproben | 85 | 73,049 | 66,729 |
+| **6/6 Methoden** | **467** | **491,398** | **427,322** |
+
+Keine Abweichung zu den beiden Referenzen. 60 unterschiedliche öffentliche Rollenfingerabdrücke. [Zustände und Schutzwirkungen](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#ergebnis-der-abschlussregression).
+
+Die [isolierte Windows-Probe](#isolierte-signierungsprobe-32-und-33) lief zusätzlich zweimal mit Auswahl `both`. 32 und 33 bestanden in 2,675 und 1,880 s sowie 2,773 und 1,717 s. Die Starter liefen 6,773 und 6,923 s. Sechs unterschiedliche temporäre Testschlüssel. Die [vier LF-Prüfsummen](PHASE_09G_RASPBERRY_PI.md#neuer-windows-prüfstand) und alle Rohbytevergleiche stimmten. Je Test 32 drei gültige und sieben abgelehnte Prüfungen. Je Test 33 vollständiger Folgevergleich mit `NO_CHANGES`, null Änderungen, keinem Kandidaten und anschließend `ERROR_PATH_SAFETY` bei Überlappung. Alle Laborbereiche bereinigt.
+
+### Neun Host-JVM-Suiten
+
+Mit dem vorhandenen Interpreter in `RHZ_09G_TEST_PYTHON`, JBR 21.0.11 und Gradle 9.6.0 offline in einer frischen Projektkopie ausgeführt. `:app:testDebugUnitTest` mit den neun bisherigen Klassen aus dem lokalen Kotlinvergleich. Alle 90 Namen und Ergebnisse stimmen mit den früheren Protokollen überein. 89 bestanden, keine Fehler. Einzig `FestivalDataPackageValidatorTest/testDirectoryValidation_rejectsSymbolicDirectoryLinks` wurde wegen der Windows-Rechte für symbolische Links übersprungen. Gradle-Aufruf 88,233 s.
+
+- [Signierte lokale Updatekette](PHASE_09G_LOKALE_UPDATEKETTE.md) in 11,448 s. 51 erfolgreiche Loopback-Abrufe. Falsche Bestätigung abgewiesen, richtige Bestätigung akzeptiert. Offline Folge 2 ohne Rückfall wieder geöffnet, zusätzlich dreimal nach simuliertem Altern um 30 Tage. Folgeabgleich ohne Änderung oder Kandidaten.
+- [Transferprüfung](PHASE_09G_AUTOMATISCHE_ZEITREGELN.md) in 4,836 s. Separat 81 erfolgreiche Loopback-Abrufe mit denselben Pfaden und Bytezahlen wie zuvor. Kaltstart 51 Abrufe, eine und mehrere Verschiebungen je 9 mit 42 wiederverwendeten Bildern, Bildwechsel 10 mit 41 wiederverwendeten Bildern und unveränderter Index 2 Abrufe. Bei einer Verschiebung 8.240.574 Byte gegenüber dem Kaltstart eingespart.
+
+Einzelzeiten, Namenslisten, Zustandsvergleiche und Sollwerte liegen lokal unter `build/phase09g/abschluss-20261218-133343/`. Prüfzeiten einzelner Methoden sind in den Programmzeiten enthalten. Kein Gerätetest und keine echte Updateübernahme. Der vollständige Benutzerdatenablauf weiter unten bleibt verbindlich.
+
+## Reguläre synthetische Paketprobe
+
+**Windows, 18.12.2026 · Phase 09G Teil 5B.** Eigenständige unittest-Auswahl außerhalb der normalen Testsuche. Aus dem Projektstamm in PowerShell mit dem vorhandenen CPython 3.12.14 samt `cryptography` 50.0.2 und einem eigenen temporären Arbeitsbereich ausführen. `$Python` enthält den vollständigen Interpreterpfad.
+
+```powershell
+Push-Location scripts/tests
+try {
+    1..2 | ForEach-Object {
+        & $Python -E -s -B -X utf8 -m unittest -v --durations 0 package_lab
+        if ($LASTEXITCODE -ne 0) { throw "Paketprobe fehlgeschlagen" }
+    }
+} finally {
+    Pop-Location
+}
+```
+
+Der [Treiber](../scripts/tests/package_lab.py) verwendet [synthetische Daten und Freigabeprüfung](../scripts/tests/package_lab_fixture.py) sowie [kurzlebige Arbeitsprozesse](../scripts/tests/package_lab_roles.py). Zusätzlich braucht er die normalen Checker-Module, sieben lokale Schemas, die lokale Monitor-Workflowdatei zur Prüfsummenbildung sowie die Testhilfen `fixture_builder`, `time_observer_fixture` und `comparison_selection_fixture`. Keine Zugangsdaten, echten Festivalbestände oder externen Dienste bereitstellen. Die Liste der 73 Dateien für die frühere Signierungsprobe reicht hierfür nicht.
+
+Pro Methode entsteht ein privates JSON-Protokoll unter `build/phase09g/package-lab`. Optional bezeichnet `RHZ_LAB_NAME` einen eigenen Unterordner unter `build/phase09g` (ASCII-Buchstaben, Ziffern und Bindestriche). `scenarios` enthält Erwartung, Ergebnis, Code und Sekunden. Die Hashes `before` und `after` verweisen auf `states`. Code 4 bedeutet erwartete Ablehnung im Kindprozess, 73 einen absichtlichen Prozessabbruch und `null` eine direkt abgefangene Ausnahme ohne eigenen Prozess. Bei Konkurrenz stehen zwei Ergebnisse nebeneinander. Auch `completed`, `clean` und das abschließende unittest-Ergebnis prüfen. [Ablauf und Grenzen](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#windows-labor-am-18-dezember-2026).
+
+**Erstprobe vor der Korrektur.** Die Tabelle und die drei folgenden Punkte dokumentieren den damaligen Stand mit zwei Methoden.
+
+| Messung in Sekunden | Lauf 1 | Lauf 2 |
+|---|---:|---:|
+| Freigabe und Gegenproben | 71,017 | 69,143 |
+| Abbrüche und Wiederanläufe | 43,565 | 43,046 |
+| unittest gesamt, jeweils 2/2 | 114,583 | 112,190 |
+
+- Je Freigabeprobe 85 protokollierte Schritte einschließlich 45 Ablehnungen mit Zustandsvergleich. Darunter abweichender Ursprung, fehlende oder veränderte Zustimmung, widersprüchliche Quellen, veraltete Auswahl, manipulierte Dateien und Signaturen, Kanal, Schlüsselrollen, Sequenz und Vorgänger, fehlerhafte Sicherungen und Referenzen, unvollständiges oder privates Angebot. Vier Prozesspaare konkurrieren um Zustimmung, Paket, Referenz und Aktivierung. Je Folge genau ein gespeicherter Beleg, ein Paket und je ein wirksames Schreiben der Referenz und der Aktivierung.
+- Je Wiederanlaufprobe 51 Schritte. Elf harte Unterbrechungen nach Entscheidung, nach dem signierten Register-Commit, im Export, nach A, nach B, nach dem Rücklesen, unmittelbar vor und nach der Referenzbestätigung, im Upload sowie unmittelbar vor und nach der Aktivierung. Beide Kopien wieder getrennt prüfen. Kein erneutes Signieren beim Export. Die vorherige Ausgabe muss bis zur vollständigen Umschaltung lesbar bleiben.
+- Vier frische Arbeitsbereiche, 20 verschiedene öffentliche Rollenfingerabdrücke und vollständige Bereinigung. Die Schritte sind Teilprüfungen in zwei Methoden. Die Android-Prüfung mit dem [verbindlichen Benutzerdatenablauf](#4-verbindlicher-testablauf-zum-schutz-der-benutzerdaten--trennung-der-testumgebungen) bleibt ein eigener Auftrag.
+
+**Historischer Regressionsbefund vor der Kompatibilitätskorrektur.** Die frühere Referenz von 492/492 schloss 32 und 33 aus. Die vollständige lokale Testsuche ergab 493/494 in 696,091 s ohne Auslassungen. Davon 491/492 aus der Referenz und zusätzlich 32 und 33 bestanden. [Test 27](../scripts/tests/test_rockharz_checker.py#L1284-L1301) verbietet `sysconfig` in sämtlichen Python-Quellen unter `scripts`. Die später hinzugekommene Signierhilfe importierte in Zeile 6 von `1b0d4d4` das Modul. Auch isoliert scheiterte die Regel. Beide Dateien blieben unverändert. Die vier damaligen Methodenausführungen im Labor sind separat gezählt. Die unabhängige Prüfung bestätigte, dass Test 27 auf `f193d4e` besteht und auf `1b0d4d4` am Import scheitert. `sysconfig.get_platform()` funktioniert unter Python 3.12.14. Test und Signierhilfe blieben im Korrekturlauf zur Aktivierung unverändert.
+
+### Späte Freigabeprüfungen
+
+Nach der ersten [Korrektur der Aktivierung](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#freigabe-bis-zur-aktivierung) führte der obige Befehl vier Methoden je Durchgang aus. Die früheren Messungen für zwei Methoden bleiben separat erhalten. Die unabhängige Kontrolle hatte zusätzlich 14 Gegenproben bestanden. In zwölf weiteren Fällen auf Windows und in der LF-Kopie ergaben sich sieben Abweichungen. Die lokale Vorprobe mit der alten Logik reproduzierte genau diese sieben in 45,800 s.
+
+| Jeweils vor einer neuen wirksamen Änderung | Referenz vorher | Aktivierung vorher | Referenz korrigiert | Aktivierung korrigiert |
+|---|---|---|---|---|
+| Unverändert | 3/2 | 3/3 | 3/2 | 3/3 |
+| Abgelaufen | 3/2 | 3/3 | 2/2 | 3/2 |
+| Neuer Vergleich läuft | 2/2 | 3/3 | 2/2 | 3/2 |
+| Entscheidung zurückgezogen | 2/2 | 3/3 | 2/2 | 3/2 |
+| Nachrichtenbeleg fehlt | 2/2 | 3/3 | 2/2 | 3/2 |
+| Auftragssignatur beschädigt | 3/2 | 3/3 | 2/2 | 3/2 |
+
+Die Angaben nennen bestätigte und sichtbare Folge **nach** dem jeweiligen Versuch. Ausgang jeweils 2/2 vor dem Referenzwechsel und 3/2 vor der Aktivierung. [Zwölf Fälle und zusätzliche Prüfungen](../scripts/tests/package_lab.py#L604-L737). Pro Störung die gespeicherten Zustände und das aktive Inventar vor und nach dem Aufruf vergleichen. Die positiven Kontrollversuche und Fehlerfälle laufen mit separat wiederhergestelltem Laborzustand.
+
+- Die älteste Antwort ist um 12:00 UTC eingegangen. Um 12:29:59,999999 UTC darf der Auftrag noch wirken. Um 12:30:00 und 12:30:00,000001 UTC muss er sperren. Ein Neustart verlängert keine Frist.
+- Alle sieben Rollen einzeln verändern. Fehlende, alte und widersprüchliche Belege, ungültige Auftragssignatur, abweichende gültige Zustimmung, geänderte Nutzbytes und Sicherungen sowie überholte Auswahl müssen sperren.
+- Je Übergang in zwei getrennten Versuchen die bereits ausgeführte, noch unbestätigte SQL-Änderung anhalten. Der zweite Prozess versucht ohne Wartezeit einen weiteren Lauf einzutragen und den Auftrag zu ändern. Beide Versuche müssen an der SQLite-Sperre scheitern. Ablauf oder ein direkt eingebrachter Widerruf vor dem Commit müssen die Änderung einschließlich Zähler zurücknehmen.
+- Bei 3/2 den unveränderten Auftrag nach vorübergehendem Belegverlust mit beiden wiederhergestellten Sicherungen erneut prüfen. Eine alte Entscheidungsdatei darf einen gespeicherten Widerruf nicht aufheben. Verlorene Antworten nach erfolgreichem Commit auch bei inzwischen abgelaufener Gültigkeit ohne neuen Schreibzugriff bestätigen.
+
+**Korrekturlauf am 18.12.2026.** In einem Zwischenlauf bestanden alle zwölf Fälle. Bei einem absichtlich entfernten Auftrag erwartete die neue Zustandsprüfung nach der korrekten Sperre noch zwei Einträge. Sie prüft nun die jeweils exakt erwarteten Folgen. Die folgenden beiden vollständigen Durchgänge erfolgten danach.
+
+| Messung in Sekunden | Korrekturlauf 1 | Korrekturlauf 2 |
+|---|---:|---:|
+| Zwölf späte Fälle, jeweils 12/12 | 54,453 | 51,237 |
+| Zusätzliche Prüfungen an der Schreibgrenze | 132,258 | 115,343 |
+| Freigabe und Gegenproben | 77,707 | 72,967 |
+| Abbrüche und Wiederanläufe | 51,904 | 46,917 |
+| unittest gesamt, jeweils 4/4 | 316,325 | 286,465 |
+| Programm einschließlich Start und Ende | 317,344 | 287,354 |
+
+Je Lauf 292 protokollierte Schritte einschließlich 49 für die zwölf späten Fälle und deren Aufbau sowie 107 für die zusätzlichen Prüfungen. Die bisherigen 85 und 51 Schritte blieben erhalten. Alle acht Arbeitsbereiche wurden bereinigt, die 40 öffentlichen Rollenfingerabdrücke waren verschieden. Bei allen zehn Sperren der zwölf Fälle pro Durchgang blieben die Vergleichswerte des gespeicherten Zustands und das aktive Angebot unverändert.
+
+Die gezielte Regression bestand mit 246/246 in 421,617 s ohne Auslassungen. Sie umfasste 20 Freigabe-, 17 Infrastruktur-, 71 Zeitbeobachtungs-, 53 Laufauswahl-, 39 Migrations- und 46 Herkunftsprüfungen. Die vollständige Abschlussregression war für die Zeit nach der gesonderten Korrektur von Test 27 vorgesehen.
+
+### Zuordnung von Bedienbefehlen
+
+**Zweite Korrektur am 18.12.2026.** Der [Laboraufruf](#reguläre-synthetische-paketprobe) führt nun sechs Methoden je Durchgang aus. Die [Bedienbefehle](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#verspätete-bedienbefehle) gelten genau für den angezeigten Auftrag. Die unabhängige Prüfung mit Windows-Arbeitsbytes und einer LF-Kopie ergab jeweils 2/6. Die eigene Vorprobe unter Windows reproduzierte in 43,428 s alle vier Abweichungen. Bei jeder wich sowohl die Befehlswirkung als auch die anschließende Verarbeitung ab. Die acht fehlgeschlagenen Einzelprüfungen gehören zu vier Fällen.
+
+**[Sechs Zuordnungsfälle](../scripts/tests/package_lab.py#L739-L783).** Die ursprüngliche Konfiguration der ersten Änderung für denselben Auftritt aufbewahren. Die zweite Änderung mit eigener ID signieren, in A und B sichern und getrennt zurücklesen. Anschließend in unabhängigen Testvarianten die alten Befehle und den aktuellen Widerruf zustellen. Die Zahlen nennen Referenz und sichtbare Folge **nach der Folgeaktion**.
+
+| Zeitpunkt | Befehl | Erwartete Antwort | Anschließende Verarbeitung |
+|---|---|---|---|
+| 2/2 vor Referenzwechsel | Widerruf 2 | STALE_ORDER | ADVANCED auf 3/2 |
+| 2/2 vor Referenzwechsel | Zustimmung 2 | STALE_ORDER | ADVANCED auf 3/2 |
+| 2/2 vor Referenzwechsel | Widerruf 3 | WITHDRAWN | REVOKED, bleibt 2/2 |
+| 3/2 vor Aktivierung | Widerruf 2 | STALE_ORDER | ACTIVATED auf 3/3 |
+| 3/2 vor Aktivierung | Zustimmung 2 | STALE_ORDER | ACTIVATED auf 3/3 |
+| 3/2 vor Aktivierung | Widerruf 3 | WITHDRAWN | REVOKED, bleibt 3/2 |
+
+**[Wiederholung und Konkurrenz](../scripts/tests/package_lab.py#L785-L919).** Für jede Variante den gespeicherten Zustand vor und nach dem Versuch vergleichen. Dazu gehören die konkrete Entscheidung und ihre Prüfsumme, Befehle, Freigaben, Widerrufe, Paketregister und Exporte, Referenzen, aktive Dateien und Schreibzähler. Ein alter Befehl muss den Zustand unverändert lassen. Ein aktueller Befehl darf genau einen passenden Eintrag und die zugehörige Entscheidung bewirken.
+
+- Bei erstmaliger Zustimmung sowie vor Referenzwechsel und Aktivierung jeweils einen alten Widerruf und eine alte Zustimmung mit dem aktuellen Befehl konkurrieren lassen. Beide Reihenfolgen mit einer echten SQLite-Sperre erzwingen. Den aktuellen Auftrag anschließend regulär fortsetzen oder bei wirksamem Widerruf sperren.
+- Veraltete Ansichten, fehlende Auftragskennung, abweichende Fassung, falschen Kanal, andere Änderungs-ID, geänderten Bericht, ausgetauschten Kandidaten und widersprüchliche Freigaben prüfen. Eine erneute Zustellung darf keinen Widerruf aufheben.
+- Nach dem Speichern der Zustimmung, des Widerrufs oder der Aktivierung den Arbeitsprozess vor der Antwort beenden. Im frischen Prozess die vorhandene Wirkung ohne weiteren Eintrag bestätigen. Bei 3/3 darf ein Widerrufsversuch nur den aktiven Stand melden. Eine zusätzlich simulierte spätere Ablehnung und ein Fristablauf dürfen eine reine Aktivierungsbestätigung nicht verhindern.
+- Bei der späteren mobilen Abnahme auch eine alte geöffnete Ansicht, Doppelbedienung und Wiederholung nach einem Funkloch praktisch prüfen. Ein Empfangshinweis darf weder die dauerhafte Entscheidung noch die erfolgreiche Veröffentlichung vorwegnehmen. Bei ungewissem Ausgang die ursprüngliche Kennung abfragen. Keine automatische Anwendung auf eine neuere Fassung.
+
+| Methode in Sekunden | Lauf 1 | Lauf 2 |
+|---|---:|---:|
+| Sechs Zuordnungsfälle mit Aufbau | 52,496 | 49,096 |
+| Weitere Bedienprüfungen | 120,022 | 107,849 |
+| Zwölf späte Freigabefälle mit Aufbau | 56,488 | 49,049 |
+| Schreibgrenzen | 128,734 | 116,682 |
+| Freigabe und Gegenproben | 74,396 | 72,490 |
+| Abbrüche und Wiederanläufe | 50,679 | 46,303 |
+| unittest gesamt, jeweils 6/6 Methoden | 482,819 | 441,470 |
+| Programm einschließlich Start und Ende | 484,515 | 442,465 |
+
+Je Durchgang 467 Schritte. Die bisherigen 292 stimmen bei Namen, Folge, Erwartung, Ergebnis und Rückgabewert mit beiden vorherigen Läufen überein. Bei einem Widerrufsversuch nach bereits abgeschlossener Aktivierung lautet die Antwort jetzt ausdrücklich `ACTIVE`. Die Entscheidung bleibt erhalten. Die 175 zusätzlichen Schritte verteilen sich auf die sechs Zuordnungsfälle samt Vorbereitung und Folgeaktionen (49) und weitere Bedienprüfungen (126). Beide Male 6/6 Zuordnungsfälle und 12/12 späte Freigabefälle bestanden. Je zwölf geordnete Konkurrenzversuche und drei Doppelzustellungen mit genau einer wirksamen Entscheidung. Alle zwölf Arbeitsbereiche bereinigt, 60 verschiedene öffentliche Rollenfingerabdrücke.
+
+Die erneute gezielte Regression bestand mit denselben 246 Test-IDs in 412,184 s ohne Auslassungen. Die unabhängige Nachprüfung bestätigte die 246 Ergebnisse per Protokollabgleich. Die vollständige Abschlussregression ist oben gesondert dokumentiert.
+
+## Kompatibilität der Windows-Signierungsprobe
+
+**18.12.2026 · Lokaler Prüfstand nach der Bedienprobe.** Aus `scripts/tests` mit CPython 3.12.14 und `-E -s -B -X utf8 -m unittest -v test_rockharz_checker.RockharzDataCheckerTest.test_27_python_312_compatibility_audit` prüfen. Vorher scheiterte die Importregel nach 0,571 s ausschließlich an `sysconfig`. Anschließend bestand dieselbe Methode in 0,658 s. Alle 65 Python-Dateien unter `scripts` einschließlich der drei Labormodule erfüllten die 3.12-Grammatik und die unveränderte Importregel. SHA-256 der Testdatei mit LF `1642d1ee8bc0a28a46e616244dcfdc68f3c69189f14540daecc1c87670db72ea`. Das frühere Gesamtergebnis 493/494 bleibt historisch.
+
+**Architektur.** Den realen Windows-Befund `win-amd64` vor und nach der Änderung vergleichen. Zusätzlich vier gültige Kombinationen und 18 Ablehnungen mit synthetischen Eingaben prüfen. Dazu gehören fehlende, unbekannte, doppelte und abgeschnittene Angaben sowie widersprüchliche Wortbreiten. Alle 23 Prüfungen bestanden. Nur der AMD64-Interpreter lief tatsächlich.
+
+**Wiederholung mit den [neuen Referenzwerten](PHASE_09G_RASPBERRY_PI.md#neuer-windows-prüfstand).** 32 und 33 einzeln in 2,989 und 2,186 s. Beide gemeinsamen Durchgänge dauerten im Starter 7,323 und 7,235 s. Weitere zehn Durchgänge mit je 2/2 bestanden. Geprüft wurden Windows-Arbeitsbytes, Git-Windows-Filter, LF, LF mit allen Windows-Prüfmitteln sowie einzeln mit Windows-Liste, -Hilfe oder -Starter, dateiweise gemischte Fassungen und Windows-Eingaben mit allen LF-Prüfmitteln oder nur LF-Hilfe. 26 erfolgreiche Methoden ohne Auslassungen, 39 verschiedene öffentliche Fingerabdrücke, alle temporären Bereiche bereinigt.
+
+**34/34 Ablehnungen.** Die bisherigen Fälle unten einschließlich der unabhängigen Gegenproben wiederholt. Zusätzlich unter anderem falscher Festwert, gleich langer Austausch der Architekturangabe, fehlendes Modul und ungültige Zeilenenden der Prüfmittel. 32 Sperren beim Eingabeabgleich, zwei bei Änderungen der Quellbytes während Test 32. Bei verändertem Pfad oder gemeinsam manipulierter Eingabe und Liste greift bereits der feste Listenwert. Einzelzeiten, Rohwerte und Ablehnungsgründe lokal unter `build/phase09g/audit27-20261218-124438/`.
+
 ## Isolierte Signierungsprobe 32 und 33
 
 Aus dem Projektstamm in **PowerShell 7** (ab 7.2, hier 7.6.9) den geprüften Interpreter über die lokale Variable `$Python` übergeben. Erforderlich sind CPython mit `cryptography` und ein privater temporärer Bereich. Windows PowerShell 5.1 blockierte den Start in der unabhängigen Prüfung. Keine Ausführungsrichtlinie ändern oder umgehen. Vorher Starter, Testhilfe und [Inventar](../scripts/tests/signing_probe.sha256) gegen die [festgelegten LF-Prüfsummen](PHASE_09G_RASPBERRY_PI.md#übergabe-für-die-signierungsprobe) abgleichen.
@@ -26,7 +190,7 @@ Bei der Wiederherstellungsprüfung ausschließlich in frischen Kopien arbeiten. 
 
 **Abnahme vom 18.12.2026.** Die unabhängige Kontrolle bestätigte alle 16 erfolgreichen Methodenausführungen, 24 verschiedene öffentliche Fingerabdrücke und 15/15 Sperren im Korrekturlauf. Die eigene Gegenprüfung von Codex ergab fünfmal 2/2, 17/17 gesperrte Varianten sowie eine weitere Pfadsperre und zwei erkannte Änderungen während der Ausführung. Die sieben Negativfälle in Test 32 sowie `NO_CHANGES` und `ERROR_PATH_SAFETY` in Test 33 sind bestätigt.
 
-Vor dem Push alle 71 Eingaben und die drei Prüfmittel aus dem tatsächlichen Commit in einen frischen temporären Baum übernehmen. Die drei LF-Prüfsummen und den Gesamtwert der 73 Labordateien prüfen. Nur bei 2/2 ohne Auslassungen, unveränderten Eingaben und vollständiger Bereinigung fortfahren.
+**Git-Sicherung vom 18.12.2026 bestätigt.** Alle 71 Eingaben und drei Prüfmittel ließen sich aus `1b0d4d4` wiederherstellen. Der unabhängige Abgleich bestätigte die drei LF-Prüfsummen und den Gesamtwert der 73 Labordateien. [Schritt 12b auf ARM64](PHASE_09G_RASPBERRY_PI.md#übergabe-für-die-signierungsprobe) ist separat bestanden. Bei künftigen Wiederholungen nur mit 2/2 ohne Auslassungen, unveränderten Eingaben und vollständiger Bereinigung fortfahren.
 
 ## Lesende Herkunftsprüfung in Phase 09G Teil 4
 
