@@ -1,5 +1,33 @@
 # Testplan: RHZ Band Planer (Multi-Year & Dynamic Data)
 
+## Isolierte Signierungsprobe 32 und 33
+
+Aus dem Projektstamm in **PowerShell 7** (ab 7.2, hier 7.6.9) den geprüften Interpreter über die lokale Variable `$Python` übergeben. Erforderlich sind CPython mit `cryptography` und ein privater temporärer Bereich. Windows PowerShell 5.1 blockierte den Start in der unabhängigen Prüfung. Keine Ausführungsrichtlinie ändern oder umgehen. Vorher Starter, Testhilfe und [Inventar](../scripts/tests/signing_probe.sha256) gegen die [festgelegten LF-Prüfsummen](PHASE_09G_RASPBERRY_PI.md#übergabe-für-die-signierungsprobe) abgleichen.
+
+```powershell
+./scripts/tests/signing_probe.ps1 -Python $Python -Selection 32
+./scripts/tests/signing_probe.ps1 -Python $Python -Selection 33
+./scripts/tests/signing_probe.ps1 -Python $Python -Selection both
+./scripts/tests/signing_probe.ps1 -Python $Python -Selection both
+```
+
+Ausschließlich diese unveränderten Methoden ausführen.
+
+- `test_rockharz_checker.RockharzDataCheckerTest.test_32_ed25519_package_index_signing_verification_and_security_guards`
+- `test_rockharz_checker.RockharzDataCheckerTest.test_33_checker_diffs_against_last_published_baseline_not_bundled_assets`
+
+Pro Methode eine neue Kopie, nur `archive_test` mit Folge 2. Die JSON-Protokolle auf vollständige IDs, Anbieteraufrufe, verschiedene öffentliche Fingerabdrücke über alle Läufe, Code 0, keine Skips, unveränderte Rohwerte je Baum und Bereinigung prüfen. [Ergebnisse und Aussagegrenzen](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#windows-probe-am-18-dezember-2026). Die Kopie muss dem [kanonischen Git-Bestand](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#wiederherstellung-aus-git) entsprechen. Original und Kopie dürfen sich ausschließlich in den dort festgelegten Zeilenenden unterscheiden. Die früheren 492/492 bleiben die Referenz. Der neue Prüfaufbau ergänzt ausschließlich diese zwei damals ausgeschlossenen Methoden außerhalb der allgemeinen Testsuche. Bestehende Test- und Produktivpfade wurden nicht geändert. Deshalb beschränkte sich die erneute Ausführung auf diese beiden Methoden.
+
+Bei der Wiederherstellungsprüfung ausschließlich in frischen Kopien arbeiten. Jeweils beide Tests für Arbeitsbytes, Git-Filterausgabe, Git-Objekte mit LF, dateiweise unterschiedliche zulässige Fassungen und Git-Objekte mit Windows-Liste ausführen. Folgende 15 Gegenproben müssen vor Testbeginn scheitern.
+
+- Zusätzliches Leerzeichen in Paket-JSON, geändertes Schema, geänderte Python-Quelle, fehlende Eingabe, verändertes Bild, geänderte Testhilfe und CRLF statt LF in Paket-JSON.
+- Veränderte Prüfsumme, doppelte Liste, zusätzliches Leerzeichen in der Liste und zusätzlicher Eintrag mit übergeordnetem Pfad.
+- BOM, zusätzliche Leerzeile, einzelnes CR und gemischte Zeilenenden innerhalb einer Datei.
+
+**Abnahme vom 18.12.2026.** Die unabhängige Kontrolle bestätigte alle 16 erfolgreichen Methodenausführungen, 24 verschiedene öffentliche Fingerabdrücke und 15/15 Sperren im Korrekturlauf. Die eigene Gegenprüfung von Codex ergab fünfmal 2/2, 17/17 gesperrte Varianten sowie eine weitere Pfadsperre und zwei erkannte Änderungen während der Ausführung. Die sieben Negativfälle in Test 32 sowie `NO_CHANGES` und `ERROR_PATH_SAFETY` in Test 33 sind bestätigt.
+
+Vor dem Push alle 71 Eingaben und die drei Prüfmittel aus dem tatsächlichen Commit in einen frischen temporären Baum übernehmen. Die drei LF-Prüfsummen und den Gesamtwert der 73 Labordateien prüfen. Nur bei 2/2 ohne Auslassungen, unveränderten Eingaben und vollständiger Bereinigung fortfahren.
+
 ## Lesende Herkunftsprüfung in Phase 09G Teil 4
 
 Den ausgewählten Lauf anhand seiner numerischen Repository-, Workflow-, Run-, Versuchs- und Artefaktidentität prüfen. Serverdigest, unabhängig vorgegebene Prüfsumme, heruntergeladene Bytes, exaktes ZIP-Inventar, Job und Schritte abgleichen. Die gespeicherten Testantworten offline mit falschen Identitäten, fehlenden Schritten, abgelaufenem oder veränderten Artefakt und Transportfehlern prüfen. Den Abbruch beim letzten Umbenennen der statischen Site und den Wiederanlauf mit identischem akzeptiertem Kopf testen. [Anleitung und Grenzen](PHASE_09G_GITHUB_HERKUNFT.md)

@@ -41,7 +41,7 @@ Stand vom 17.12.2026 laut separater Einrichtung und dortigem Abgleich. Hier kein
 
 **Aussagekraft.** Codex ermittelte die Auswahl unabhängig aus dem Quellcode. 157 fest definierte Methoden und zehn dynamische Titeltests ergeben nach Ausschluss von [Test 32 und 33](../scripts/tests/test_rockharz_checker.py#L1638-L1839) genau 165 Namen. Die sortierten vollständigen IDs in UTF-8 mit je einem abschließenden LF stimmen mit dem Bericht samt Prüfsumme überein. Das Bildschirmfoto belegt die Gesamtzahl, enthält aber weder die vollständige Namensliste noch einen separaten numerischen Prozessrückgabewert. Der zusätzliche Namensvergleich auf dem Gerät ist mit Schritt 9 separat belegt.
 
-Alle 96 Dateien des vollständigen Monitorinventars sind laut Nachprüfung zwischen `caa94be` und `5349758` identisch. Nur vier Dokumente änderten sich. Der gemessene Lauf bleibt dem früheren Commit zugeordnet. Die beiden vorab ausgeschlossenen Tests betreffen Signierung und Vergleich mit der letzten Ausgabe. Ihre [technische Vorbereitung](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#arbeitsplan-für-die-signierungsprobe) erfolgt unabhängig vom separaten Geräteabgleich. Keine Freigabe für Betrieb oder Signierung.
+Alle 96 Dateien des vollständigen Monitorinventars blieben laut unabhängiger Nachprüfung bis `f193d4e` identisch. Der gemessene Lauf bleibt dem früheren Commit zugeordnet. Die beiden ausgeschlossenen Tests liefen am 18.12.2026 separat auf Windows. Keine Betriebsfreigabe.
 
 ## Ergebnisse der Schritte 9 und 10
 
@@ -52,6 +52,27 @@ Die Systemzeit war per NTP synchronisiert. Die abgefragten Programm- und Python-
 **Schritt 10 am 17.12.2026.** SanDisk SSD mit 120 GB (111,8 GiB), USB 3, Treiber `uas`, ausgehandelt 5 Gbit/s. Die abweichende Anzeige `ROTA=1` bleibt ungeklärt. Die Verbindungsgeschwindigkeit belegt keine tatsächliche Lese- oder Schreibrate, Datenträgergesundheit oder Langzeitstabilität. Betriebssystem, Programm und Daten teilen dieselbe ext4-Partition. Zwei Verzeichnisse darauf ergeben keine physisch unabhängige Sicherung. Ein getrennt geschütztes und erfolgreich rückgelesenes zweites Ziel bleibt nachzuweisen.
 
 Die Basis passt zu einem isolierten Monitor. Die Trennung der übrigen Rollen lässt sich aus dieser Installation noch nicht ableiten.
+
+## Übergabe für die Signierungsprobe
+
+**ARM64-Probe noch offen.** Die korrigierte Windows-Probe wurde am 18.12.2026 unabhängig geprüft und gemeinsam abgenommen. Nach bestätigter GitHub-Sicherung den gesicherten Commit als Quelle verwenden. Die Ausführung auf dem Pi benötigt eine eigene Freigabe im Server-Chat. Den Offlinecheck 1.1 und sein Konto unverändert lassen. [Windows-Ergebnisse und Grenzen](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#wiederherstellung-aus-git).
+
+1. Separates Testkonto ohne Netz, Zugangsdaten oder Bestandsarchive. Je Methode unter einem frischen privaten Verzeichnis die Unterordner `input` und `work` anlegen. Nur `work` ist für die Testausgaben bestimmt. Die [71 Eingaben](../scripts/tests/signing_probe.sha256), die Liste selbst und die [Testhilfe](../scripts/tests/signing_probe.py) unter `input` mit relativen Projektpfaden bereitstellen. Vor dem Start gegen die unabhängig bestätigten Sollwerte prüfen.
+2. Python 3.13.5 auf ARM64 ist aus Schritt 8 bekannt. Verfügbarkeit und Funktion von `cryptography` mit Ed25519, PKCS#8, PEM und rohen öffentlichen Schlüsseln bleiben offen. Bei fehlender Unterstützung stoppen. Kein automatischer OpenSSL-Prozess.
+3. Der Windows-Starter bleibt auf Windows. Im Serverauftrag die äußeren Kontrollen unter Linux nachbilden. Nur die geprüften Dateien zulassen, vor und nach jedem Test Original und Kopie mit SHA-256 abgleichen. Jeweils aus `input/scripts/tests` mit bereinigter Umgebung und `TMPDIR` auf dem leeren `work` genau `python3 -E -s -B -m unittest -v signing_probe.case32` bzw. `signing_probe.case33` starten. Importliste, Auditverhalten, Pfadschutz, Einzelzeiten, Rückgabewerte und Speicher einschließlich Kindern prüfen. Eigene temporäre Bäume auch bei Fehlern entfernen.
+4. Zweimal 2/2 ohne Auslassungen, Code 0, verschiedene Schlüssel, unveränderte Eingaben und vollständige Bereinigung erwarten. Die tatsächliche Erprobung auf ARM64, ein unabhängiger Leser und die reguläre Freigabekette stehen aus.
+
+**Reproduzierbarer Übergabebestand für Linux.** Die folgenden SHA-256-Werte beziehen sich auf LF. Den Starter nur als Referenz für den Windows-Abgleich verwenden.
+
+| Prüfmittel | SHA-256 |
+|---|---|
+| Prüfliste | `88c6c46162e39b8de41b9aea57ca18c86341514ff739e9cf16ef8e62ff7db47f` |
+| Python-Testhilfe | `14416d9d1fa783c77a7f3c8f69680270af87a51ac45341fe7dde02c00aa83767` |
+| Windows-Starter | `a0f3f8254003c5401f85273c48a84d6cc1d970674628806811272a5bd3366fa7` |
+
+Zuerst die Liste gegen den festen Wert prüfen. Nur die 15 gelisteten Python-Quellen, sieben gelisteten Schemas, die Liste und die Testhilfe dürfen pro Datei einheitlich LF oder CRLF haben. Ausschließlich in der Laborkopie CRLF durch LF ersetzen. Gemischte Zeilenenden innerhalb einer Datei und einzelne CR ablehnen. Keine weitere Bereinigung. Alle 49 Assets unverändert übernehmen, ebenso später erzeugte Index- und Paketbytes. Abweichende Inhalte, zusätzliche, fehlende oder verknüpfte Eingaben sperren.
+
+Vor und nach der Ausführung die SHA-256 der Rohbytes von Quelle und verwendeter Kopie getrennt vergleichen. Die Kopie muss direkt die LF-Sollwerte erfüllen. Der [Korrekturlauf](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md#wiederherstellung-aus-git) beschreibt die Bildung des Gesamtwerts der 73 Dateien. Der auf Windows bestätigte SHA-256-Gesamtwert der kanonischen Kopie lautet `786db0c6a686600aa0e99133b6bfd6044f430c1e2858ca6f03e0a7734a851fe2`. Den Windows-Starter separat kontrollieren.
 
 ## Sieben Zuständigkeiten auf einem Gerät
 
