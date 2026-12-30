@@ -197,11 +197,25 @@ Betriebssystem, Datensicherung, Dienste, freier Platz, Kühlung und reale Stroma
 
 **Stand bei Übergabe.** Die RHZ-Testseite ist abgeschaltet, die Eingangssperre wieder aktiv. Auf dem Pi ist für RHZ weder Serve noch Funnel aktiv. Der separate Home-Assistant-Funnel bleibt unverändert. Eine automatische Rückstellung ohne manuellen Eingriff wurde nicht beobachtet.
 
+### Heim-PC-Probe 9H.5
+
+**30.12.2026 · Gemeinsame Prüfung im Server-Chat bestanden.** Geprüft wurde nur eine zeitlich begrenzte private HTTPS-Testseite mit synthetischem Inhalt.
+
+| Schritt | Ergebnis |
+|---|---|
+| A · Ausgangslage | Eingangssperre aktiv. Zwei SSH-Sitzungen über LAN bestätigten den vom VPN unabhängigen Rückweg. Auf dem Pi war weder Serve noch Funnel eingerichtet. |
+| B · Teststart | Die Testseite war mit Tailscale erreichbar. Für die Rückstellung war ein separater Timer eingerichtet. |
+| C · Ohne Tailscale | Nur der Heim-PC wurde vom VPN getrennt. Der Testdienst lief unverändert weiter. Der PC konnte die Seite nicht mehr abrufen. |
+| D · Nach Wiederverbindung | Der PC rief denselben frischen Testinhalt ohne Zertifikatswarnung ab. Beide LAN-Sitzungen blieben verfügbar. |
+| E · Kontrollierte Rückstellung | Eingangssperre aktiv, Testdienst und Timer beendet, keine Serve- oder Funnel-Konfiguration auf dem Pi. Tailscale blieb online. Die Abschlusskontrolle zeigte keine fehlerhaften Dienste. |
+
+Die kontrollierte Rückstellung belegt noch keine automatische Rückstellung bei ausbleibendem manuellen Eingriff. Der separate Home-Assistant-Funnel blieb unverändert. Persönliche App-Anmeldung, produktive Festivalzentrale, Signierung und automatische Veröffentlichung waren nicht Teil der Probe. Phase 09G/5B bleibt offen.
+
 **Offene Nachweise**
 
-- Am Heim-PC bei einer neuen, befristeten Probe im privaten Browserfenster ohne Tailscale die Unerreichbarkeit prüfen. Nach Wiederverbindung dieselbe frische Kennung abrufen. Gespeicherte Browserinhalte zählen nicht. Den Windows-Neustart separat prüfen.
+- Den Wiederanlauf am Heim-PC nach einem Windows-Neustart gesondert prüfen.
 - IPv6 gezielt prüfen und die Funnel-Berechtigung auf den benötigten Umfang für Home Assistant begrenzen. Geräte unabhängig widerrufen und erneut zulassen, ohne den einzigen Rückweg zu gefährden. Die [App-Anmeldung](PHASE_09G_MOBILER_BETRIEB.md#privater-abruf) bleibt eine eigene Prüfung.
-- Automatische Rückstellung, Zertifikatserneuerung, Zeitabgleich vor zeitabhängigen Aktionen und Pflege der Pi- und Tailscale-Pakete nachweisen.
+- Die automatische Rückstellung ohne manuellen Eingriff, Zertifikatserneuerung, Zeitabgleich vor zeitabhängigen Aktionen und Pflege der Pi- und Tailscale-Pakete nachweisen.
 - USV und Wiederanlauf unter Last sowie die [getrennte Synology-Sicherung mit Rücklesen](#getrennter-sicherungsspeicher-und-wiederherstellung) prüfen. Geschützte Signierschlüssel und ein vom Pi unabhängiger Referenzstand bleiben Voraussetzungen. Die durchgängige signierte Veröffentlichung ist offen. Der bestehende 09F-Betrieb bleibt unverändert.
 
 ### Früherer Variantenvergleich
