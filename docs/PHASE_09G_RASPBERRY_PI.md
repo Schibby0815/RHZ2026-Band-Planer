@@ -7,13 +7,13 @@
 
 Der vorhandene **Pi 4 mit 4 GB RAM und SSD, bevorzugt per LAN**, ist die zentrale Plattform. Er soll nach bestandener Leistungs- und Sicherheitsprüfung zulässige Festival-Datenpakete selbst signieren. Die private Festivalzentrale bleibt am Smartphone bedienbar. Der Windows-PC bleibt aus, ohne Wake-on-LAN oder Desktop-Fernsteuerung. Kein verpflichtender zweiter Signaturserver, keine Anschaffungen, keine Bezahlangebote oder Zusatzkontingente. Für den Pi einschließlich SSD und Netzteil sind etwa 1–2 € Strom im Monat akzeptabel. Der Verbrauch ist zu messen.
 
-**Was heute gilt.** Die Grundinstallation wurde separat gemeldet. Keine Freigabe für ROCKHARZ-Betriebsdienste, produktive Schlüssel, Versand, Automatik oder Veröffentlichung. Die letzte bestätigte Ausgabe gilt, solange ein Nachweis fehlt. Warten und fehlender Handyempfang ersetzen keine Entscheidung. Die Besucher entscheiden einzeln über die Übernahme.
+**Stand 30.12.2026.** Die [technische Grundkonfiguration und der private HTTPS-Test](#serverabschluss-9h4) sind im geprüften Umfang abgenommen. Keine Freigabe für ROCKHARZ-Betriebsdienste, produktive Schlüssel, Versand, Automatik oder Veröffentlichung. Die letzte bestätigte Ausgabe gilt, solange ein Nachweis fehlt. Warten und fehlender Handyempfang ersetzen keine Entscheidung. Die Besucher entscheiden einzeln über die Übernahme.
 
 [Signierung und Alternativen](PHASE_09G_AUTOMATISCHE_SIGNIERUNG.md) · [Private Hinweise und Funkloch](PHASE_09G_BETREIBERBENACHRICHTIGUNGEN.md) · [Abstimmung](#abgleich-mit-der-servereinrichtung) · [Abnahme auf dem echten Pi](#leistungsprobe-auf-dem-pi)
 
 ## Abgleich mit der Servereinrichtung
 
-Stand vom 17.12.2026 laut separater Einrichtung und dortigem Abgleich. Hier kein Gerätezugriff und kein Lauf des Hilfsprogramms.
+Historischer Stand vom 17.12.2026 laut separater Einrichtung. Für Start und Zugang gilt der [Abgleich vom 30.12.2026](#serverabschluss-9h4). Hier kein Gerätezugriff und kein Lauf des Hilfsprogramms.
 
 | Kategorie | Abstimmung und Nachweis |
 |---|---|
@@ -183,6 +183,31 @@ Betriebssystem, Datensicherung, Dienste, freier Platz, Kühlung und reale Stroma
 
 ## Privater Zugang mit dem Smartphone
 
+### Serverabschluss 9H.4
+
+**30.12.2026 · Im geprüften Umfang abgenommen.** Laut Serverbericht gilt für den privaten Betreiberzugang des kostenlosen, werbefreien Fanprojekts Tailscale Personal. Die Planung vom 29.12. mit eigenem WireGuard und IPv64.net bleibt als Ausweichlösung erhalten. Bisher sind keine Zusatzkosten gemeldet. Für RHZ wurde keine zusätzliche Routerfreigabe eingerichtet. Für Besucher bleibt GitHub Pages vorgesehen.
+
+| Prüfung | Beleg und Grenze |
+|---|---|
+| Start ohne Anmeldung | Der Pi startet ohne Desktop und automatische Anmeldung. Die synthetische Bootprobe endete nach 8,49 s vor der ersten Anmeldung nach 11,24 s. Der erledigte Auftrag lief kein zweites Mal. Der wartende blieb offen. Die Testinstallation ist entfernt. |
+| SSH und Firewall | SSH nur per Schlüssel, zweite Anmeldung erfolgreich. Die TCP-Weiterleitung über SSH blieb erlaubt. Eingehende und weitergeleitete Verbindungen werden standardmäßig verworfen. Die gezielte IPv6-Prüfung steht aus. |
+| Privates HTTPS | Die vorgelegte Zugriffsregel erlaubt Pixel und Heim-PC den Zugriff auf den HTTPS-Dienst des Pi. Serve stellte vorübergehend einen Testtext bereit. Das Pixel erreichte ihn über 5G mit Tailscale. Nach Trennung des VPN war er unerreichbar. Der erneute Abruf nach Wiederverbindung gelang. Der Heim-PC erreichte ihn bei ausgeschaltetem Pixel. |
+| Kontrollierter Pi-Neustart | Tailscale meldete nach 15,03 s „Running“. Die erste lokale Anmeldung folgte nach 56,01 s. Beide Geräte erreichten den Testtext danach wieder. Dies war ein eigener Lauf, keine USV-Lastprobe. |
+| Geräteverwaltung | Die Anmeldung zur Tailscale-Verwaltung gelang ohne Pixel. Auf allen vier Geräten war der Schlüsselablauf deaktiviert. Nach Aktivierung der manuellen Gerätefreigabe blieben alle vier verbunden und Home Assistant funktionierte weiterhin. Die Aufnahme eines neuen Geräts wurde nicht erprobt. |
+
+**Stand bei Übergabe.** Die RHZ-Testseite ist abgeschaltet, die Eingangssperre wieder aktiv. Auf dem Pi ist für RHZ weder Serve noch Funnel aktiv. Der separate Home-Assistant-Funnel bleibt unverändert. Eine automatische Rückstellung ohne manuellen Eingriff wurde nicht beobachtet.
+
+**Offene Nachweise**
+
+- Am Heim-PC bei einer neuen, befristeten Probe im privaten Browserfenster ohne Tailscale die Unerreichbarkeit prüfen. Nach Wiederverbindung dieselbe frische Kennung abrufen. Gespeicherte Browserinhalte zählen nicht. Den Windows-Neustart separat prüfen.
+- IPv6 gezielt prüfen und die Funnel-Berechtigung auf den benötigten Umfang für Home Assistant begrenzen. Geräte unabhängig widerrufen und erneut zulassen, ohne den einzigen Rückweg zu gefährden. Die [App-Anmeldung](PHASE_09G_MOBILER_BETRIEB.md#privater-abruf) bleibt eine eigene Prüfung.
+- Automatische Rückstellung, Zertifikatserneuerung, Zeitabgleich vor zeitabhängigen Aktionen und Pflege der Pi- und Tailscale-Pakete nachweisen.
+- USV und Wiederanlauf unter Last sowie die [getrennte Synology-Sicherung mit Rücklesen](#getrennter-sicherungsspeicher-und-wiederherstellung) prüfen. Geschützte Signierschlüssel und ein vom Pi unabhängiger Referenzstand bleiben Voraussetzungen. Die durchgängige signierte Veröffentlichung ist offen. Der bestehende 09F-Betrieb bleibt unverändert.
+
+### Früherer Variantenvergleich
+
+Die folgende Gegenüberstellung dokumentiert den Stand vor der Entscheidung für Tailscale Personal.
+
 | Kriterium | Tailscale | WireGuard in Eigenbetrieb |
 |---|---|---|
 | Kosten und Nutzungszweck | [Personal](https://tailscale.com/pricing) derzeit 0 USD, bis sechs Nutzer, unbegrenzte Nutzergeräte, für nichtkommerzielle Privatnutzung. Eignung des öffentlich angebotenen Planers anhand der [Bedingungen](https://tailscale.com/terms) offen. Keine Testphase, kein Upgrade oder Zusatzprodukt. | [Freie Implementierungen](https://www.wireguard.com/), Kernel GPLv2, andere Komponenten je nach Projekt. Kein Abo für den eigenen Tunnel. Nur geeignet, wenn Anschluss, Adresse, Namensauflösung und Gegenstelle ohne Mehrpreis vorhanden sind. |
@@ -193,7 +218,7 @@ Betriebssystem, Datensicherung, Dienste, freier Platz, Kühlung und reale Stroma
 | Telefon verloren | Über getrennten vertrauenswürdigen Zugang [Gerät entfernen](https://tailscale.com/docs/features/access-control/device-management/how-to/remove), Wiederanmeldung verhindern und Gerätefreigabe prüfen. | Vom getrennten Wartungszugang Peer entfernen, altes Profil sperren und neues Schlüsselpaar nur dem Ersatzgerät zuordnen. |
 | Wartung und Dritte | Weniger NAT-Aufwand, Abhängigkeit von Identitätsanbieter, Steuerdienst, ggf. Relays und fortbestehender Tarifeignung. | Höherer eigener Aufwand für Netz, Schlüsselwechsel, Erreichbarkeit, Sperrung und Notfallzugang. Keine zusätzliche zentrale Vermittlung eingeplant. |
 
-**Entscheidungshilfe.** Ist ein sicherer, ohne Aufpreis erreichbarer UDP-Endpunkt vorhanden, zuerst WireGuard bewerten. Fehlt er, Tailscale nur bei bestätigter Personal-Eignung und nach Rechteprobe in Betracht ziehen. Falls beides scheitert, keine öffentliche Ersatzöffnung. Der Rechner kann intern weiter beobachten, mobile Entscheidungen warten. Weder Mobilfunkqualität noch Anschlussart sind bekannt.
+**Bei Ausfall des privaten Zugangs** bleibt die Betreiberseite geschlossen. Mobile Entscheidungen warten, bis der private Zugang wieder möglich ist.
 
 **Für beide Wege.** Browser nur an den privaten HTTPS-Endpunkt. App-Dienst auf Loopback hinter privatem Zugang, eingehend standardmäßig sperren. Negative Tests gegen SSH, DSM, SMB, Router, andere LAN-/VPN-Geräte, IPv6 und fremde Konten. Persönlicher Passkey mit Benutzerprüfung oder zweiter Faktor, getrennt hinterlegte Wiederherstellung, kurze widerrufbare Sitzungen, sichere Cookies, CSRF-Schutz und erneute Bestätigung des konkreten Auftrags. Bei Geräteverlust zusätzlich Websitzungen und Anmeldemittel entziehen, ausstehende Aktionen anhalten und Protokoll prüfen. Siehe [OWASP MFA](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html), [Sitzungen](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) und [Transaktionsbindung](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html).
 
@@ -279,6 +304,6 @@ Die frühere unabhängige Wiederholung vom 17.12.2026 mit 126 Schritten je Breit
 
 1. Zunächst A und B direkt vergleichen, dann D mit geänderter Fassung und E durchspielen. Sind Rückblick, Alter, Sperre und nächste Handlung sofort verständlich?
 2. Sind Warten, fehlender Empfang und eine unbekannte Serverstörung bei der gewählten Pi-Plattform klar unterscheidbar?
-3. Vor einer Umsetzung sind die Eignung des privaten Zugangs, ein unabhängiger Referenzplatz, die wirksame Trennung der Sicherung und der Schutz bei Geräteverlust zu entscheiden. Ohne diese Nachweise bleibt B gesperrt.
+3. Der private Netzweg ist für die befristete Testseite belegt. Vor Betrieb bleiben App-Anmeldung, unabhängiger Referenzstand, getrennte Sicherung und Schutz bei Geräteverlust nachzuweisen. Ohne diese Nachweise bleibt B gesperrt.
 
 Die Plattform steht fest. Für die weiteren Schritte gilt der [Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md). Keine Betriebsfreigabe und keine Änderung an App oder 09F-Automatisierung.

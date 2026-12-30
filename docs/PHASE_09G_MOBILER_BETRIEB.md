@@ -1,6 +1,8 @@
 # ROCKHARZ mobil betreiben · Phase 09G Teil 5B
 
-> **Ergänzung vom 17.12.2026** · Der folgende Vergleich dokumentiert den bisherigen Windows-Entwurf. Für einen Raspberry Pi 4 als Referenzplattform sind rund 1–2 € zusätzliche Stromkosten pro Monat vorgesehen. Alle anderen Zusatzkosten bleiben bei 0 €. Die Pi-Alternative, die getrennten Ausfälle von Smartphone und Hintergrundprüfung und die aktuelle Messplanung stehen im [Raspberry-Pi-Konzept](PHASE_09G_RASPBERRY_PI.md). [Gemeinsame Prüfliste](PHASE_09G_PI_PRUEFLISTE.html). Die Gestaltungsvorlage ist bestätigt. Die Umsetzung und die Plattform sind noch nicht abgenommen.
+> **Stand 30.12.2026** · Für den Betreiberzugang gilt [Tailscale Personal](#privater-abruf). Die technische Grundkonfiguration ist abgenommen. Phase 09G bleibt offen.
+
+> **Historischer Stand vom 17.12.2026** · Der folgende Vergleich dokumentiert den bisherigen Windows-Entwurf. Für einen Raspberry Pi 4 als Referenzplattform sind rund 1–2 € zusätzliche Stromkosten pro Monat vorgesehen. Alle anderen Zusatzkosten bleiben bei 0 €. Die Pi-Alternative, die getrennten Ausfälle von Smartphone und Hintergrundprüfung und die aktuelle Messplanung stehen im [Raspberry-Pi-Konzept](PHASE_09G_RASPBERRY_PI.md). [Gemeinsame Prüfliste](PHASE_09G_PI_PRUEFLISTE.html). Die Gestaltungsvorlage ist bestätigt. Die Umsetzung und die Plattform sind noch nicht abgenommen.
 
 <a id="festivalzentrale"></a>
 ## Festivalzentrale
@@ -195,7 +197,22 @@ Der unabhängige Bericht „Phase-09G-Teil5B-Betriebsvergleich-2026-12-16“, Na
 
 Das öffentliche 09F-Status-Issue filtert nicht automatisch zuvor hochgeladene Berichte und Rechercheartefakte. Private Monitorinformationen, Rohprofile, Rechtebelege, Fehlerdetails und Wiederherstellung bleiben in abgetrennten Prozessen. Vor Umstellung alle Ausgabepfade einschließlich Protokollen, Kommentaren, Zusammenfassungen und Abbruchfällen erneut prüfen. Die vier öffentlichen Meldungen bleiben unverändert und redaktionell offen. [Datentrennung](PHASE_09G_MONITOR_DATENTRENNUNG.md)
 
-## 3. Private Verbindung · keine Produktauswahl
+## 3. Private Verbindung über Tailscale
+
+**30.12.2026 · [Serverabschluss 9H.4](PHASE_09G_RASPBERRY_PI.md#serverabschluss-9h4).** Für den privaten Betreiberzugang gilt Tailscale Personal. Der Plan vom 29.12. mit eigenem WireGuard und IPv64.net bleibt als Ausweichlösung erhalten. Für die öffentliche Website, die Besucher-PWA und freigegebene Datenpakete bleibt GitHub Pages vorgesehen. Besucher erhalten keinen Zugang zum privaten Netz.
+
+### Privater Abruf
+
+| Nachweis | Stand am 30.12.2026 |
+|---|---|
+| Privater Netzweg | Der befristete HTTPS-Testtext war am Pixel über 5G nur mit Tailscale erreichbar. Der Heim-PC hatte auch bei ausgeschaltetem Pixel Zugriff. Nach dem Pi-Neustart gelangen beide Abrufe. Die Testseite ist abgeschaltet. |
+| Persönliche Anmeldung | Die Anmeldung zur Tailscale-Verwaltung ohne Pixel gelang. Für RHZ sind eigene Passkeys und getrennt widerrufbare Sitzungen auf Pixel und Heim-PC vorgesehen. Die echte Anmeldung an der Festivalzentrale und der unabhängige Entzug bleiben offen. |
+| Offline-Hinweise | Die separate Pixel-Probe ist abgeschlossen. Die stille Meldung zeigte „1 offene Aufgabe“ ohne Ton und Vibration. Die dringende Probe wurde insgesamt bestätigt. Ihr Kanal war später am Gerät nicht mehr separat auslesbar. |
+| Betreiber-App | Die Offline-Probe hatte keinen Serverkontakt. Der echte Abruf bei Netzverlust und Rückkehr und die durchgängige signierte Veröffentlichung sind nicht abgenommen. |
+
+**Nach bestätigter Sicherung** nur lokal eine synthetische Aufgabe mit gültiger Sitzung abrufen, die Verbindung unterbrechen und wiederherstellen. Mit weiterhin gültiger Sitzung den aktuellen Stand ohne Doppelmeldung anzeigen. Läuft die Sitzung während der Unterbrechung ab, bleiben private Details bis zur erneuten Anmeldung gesperrt. Kein echter Endpunkt.
+
+### Früherer Variantenvergleich
 
 | Kandidat | Nutzen und Voraussetzungen | Lizenz, Grenzen und offene Kosten |
 |---|---|---|
@@ -290,4 +307,4 @@ Die 451 bisherigen Python-Tests bestanden in einer eigenen isolierten Kopie des 
 
 - Findet der Inhaber auch bei wenig Zeit und nach einem Funkloch den letzten bestätigten Stand, die dringenden Fälle und den Unterschied zwischen Quittung und Veröffentlichung?
 - Sind die Schritte für neue Bands, Bildrechte, Ersatz, erneute Prüfung und Sperren verständlich und mit einer Hand bedienbar? Die vier öffentlichen Texte und der [bisherige Entwurf](PHASE_09G_FREIGABEVORSCHAU.html) bleiben redaktionell offen.
-- Erst nach visueller und funktionaler Abnahme mit Codex entscheiden, welcher Zugang und welcher Betriebsmodus geprüft werden sollen. Fernstart über Mobilfunk, unabhängige Referenz, Strommehrverbrauch, Zugriffsgrenzen und Sicherungen bleiben ungeprüft. Kein Pilot ohne gesonderte Freigabe. Phase 09G bleibt offen.
+- Für den Pi ist der private Netzweg gewählt. App-Anmeldung, Betriebsmodus, unabhängige Referenz, Strommehrverbrauch, Zugriffsgrenzen und Sicherungen bleiben gesondert nachzuweisen. Kein Pilot ohne gesonderte Freigabe. Phase 09G bleibt offen.
