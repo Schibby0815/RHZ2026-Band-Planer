@@ -211,6 +211,16 @@ Betriebssystem, Datensicherung, Dienste, freier Platz, Kühlung und reale Stroma
 
 Die kontrollierte Rückstellung belegt noch keine automatische Rückstellung bei ausbleibendem manuellen Eingriff. Der separate Home-Assistant-Funnel blieb unverändert. Persönliche App-Anmeldung, produktive Festivalzentrale, Signierung und automatische Veröffentlichung waren nicht Teil der Probe. Phase 09G/5B bleibt offen.
 
+### Erster privater Pixel-Abruf
+
+**01.01.2027 · Gemeinsame Leseprobe nach 9H.5 bestanden.** Zwei SSH-Verbindungen über LAN sicherten den Rückweg. Der Pi war zeitsynchron, Tailscale online und die Eingangssperre zunächst aktiv.
+
+- Ein lokaler Testdienst lieferte ausschließlich eine befristete synthetische JSON-Antwort mit fünf Feldern und 110 Byte. Tailscale Serve stellte sie vorübergehend über privates HTTPS bereit. Ein separater Timer sicherte die Rückstellung ab.
+- Der Server bestätigte den Antwortversand. Die [Abrufprobe auf dem Pixel](PHASE_09G_MOBILER_BETRIEB.md#privater-abruf) zeigte das erwartete Ergebnis. Eine vollständige Aufzeichnung der HTTP-Header auf dem Übertragungsweg und eine Messung der Netzantwortzeit liegen nicht vor.
+- Nach kontrollierter Rückstellung war die Eingangssperre aktiv. Testdienst und Timer waren beendet, der Testport frei. Auf dem Pi blieb keine Serve- oder Funnel-Konfiguration. Der LAN-Rückweg funktionierte, Tailscale meldete keine Warnungen und die Systemkontrolle keine fehlerhaften Dienste.
+
+Die automatische Rückstellung ohne manuellen Eingriff bleibt offen. Der bestehende Home-Assistant-Funnel und 09F blieben unverändert. Keine öffentliche Freigabe, keine Zusatzkosten und kein produktiver Betrieb.
+
 **Offene Nachweise**
 
 - Den Wiederanlauf am Heim-PC nach einem Windows-Neustart gesondert prüfen.
@@ -318,6 +328,6 @@ Die frühere unabhängige Wiederholung vom 17.12.2026 mit 126 Schritten je Breit
 
 1. Zunächst A und B direkt vergleichen, dann D mit geänderter Fassung und E durchspielen. Sind Rückblick, Alter, Sperre und nächste Handlung sofort verständlich?
 2. Sind Warten, fehlender Empfang und eine unbekannte Serverstörung bei der gewählten Pi-Plattform klar unterscheidbar?
-3. Der private Netzweg ist für die befristete Testseite belegt. Vor Betrieb bleiben App-Anmeldung, unabhängiger Referenzstand, getrennte Sicherung und Schutz bei Geräteverlust nachzuweisen. Ohne diese Nachweise bleibt B gesperrt.
+3. Der private Netzweg ist für die befristete Testseite und einen manuellen Abruf der separaten Test-App belegt. Vor Betrieb bleiben App-Anmeldung, unabhängiger Referenzstand, getrennte Sicherung und Schutz bei Geräteverlust nachzuweisen. Ohne diese Nachweise bleibt B gesperrt.
 
 Die Plattform steht fest. Für die weiteren Schritte gilt der [Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md). Keine Betriebsfreigabe und keine Änderung an App oder 09F-Automatisierung.

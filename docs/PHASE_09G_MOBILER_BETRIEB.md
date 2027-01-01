@@ -203,15 +203,18 @@ Das öffentliche 09F-Status-Issue filtert nicht automatisch zuvor hochgeladene B
 
 ### Privater Abruf
 
-| Nachweis | Stand am 30.12.2026 |
+| Nachweis | Stand am 01.01.2027 |
 |---|---|
 | Privater Netzweg | Der befristete HTTPS-Testtext war am Pixel über 5G nur mit Tailscale erreichbar. Der Heim-PC hatte auch bei ausgeschaltetem Pixel Zugriff. Nach dem Pi-Neustart gelangen beide Abrufe. Die Testseite ist abgeschaltet. |
 | [Heim-PC-Probe 9H.5](PHASE_09G_RASPBERRY_PI.md#heim-pc-probe-9h5) | Ohne Tailscale kein Zugriff. Nach Wiederverbindung war dieselbe temporäre Testseite wieder erreichbar. Anschließend wurde die Eingangssperre kontrolliert wiederhergestellt. Die persönliche App-Anmeldung bleibt offen. |
 | Persönliche Anmeldung | Die Anmeldung zur Tailscale-Verwaltung ohne Pixel gelang. Für RHZ sind eigene Passkeys und getrennt widerrufbare Sitzungen auf Pixel und Heim-PC vorgesehen. Die echte Anmeldung an der Festivalzentrale und der unabhängige Entzug bleiben offen. |
 | Offline-Hinweise | Die separate Pixel-Probe ist abgeschlossen. Die stille Meldung zeigte „1 offene Aufgabe“ ohne Ton und Vibration. Die dringende Probe wurde insgesamt bestätigt. Ihr Kanal war später am Gerät nicht mehr separat auslesbar. |
-| Betreiber-App | Die Offline-Probe hatte keinen Serverkontakt. Der echte Abruf bei Netzverlust und Rückkehr und die durchgängige signierte Veröffentlichung sind nicht abgenommen. |
+| [Erster privater Pixel-Abruf](PHASE_09G_RASPBERRY_PI.md#erster-privater-pixel-abruf) | „RHZ Abrufprobe“ 1.0-probe auf dem Pixel 10 Pro zeigte über Mobilfunk mit Tailscale nach genau einem manuellen Abruf „Abruf bestätigt · 1 offene Testaufgabe (Bildfrage)“. Danach wurden die Eingaben gelöscht und die App geschlossen. |
+| Betreiber-App | Die getrennte Leseprobe verwendete nur synthetische Daten. Persönliche Anmeldung, schreibende Entscheidungen, echte Aufgaben, Dauerbetrieb und die durchgängige signierte Veröffentlichung bleiben offen. |
 
-**Nach bestätigter Sicherung** nur lokal eine synthetische Aufgabe mit gültiger Sitzung abrufen, die Verbindung unterbrechen und wiederherstellen. Mit weiterhin gültiger Sitzung den aktuellen Stand ohne Doppelmeldung anzeigen. Läuft die Sitzung während der Unterbrechung ab, bleiben private Details bis zur erneuten Anmeldung gesperrt. Kein echter Endpunkt.
+**Lokale Rückkehrprobe vom 30.12.2026 bestanden.** Die Prüfung mit gültiger und abgelaufener Sitzung fand im Emulator statt.
+
+**Nächste gemeinsame Probe nach gesonderter Freigabe.** Den privaten Netzweg am Pixel unterbrechen und in derselben App wiederherstellen. Ohne Verbindung darf kein erfolgreicher Abruf erscheinen. Nach Rückkehr darf erst eine frische, gültige Antwort die Bildfrage bestätigen. Fehler und Ablauf am echten Netzweg sind noch zu prüfen.
 
 ### Früherer Variantenvergleich
 
