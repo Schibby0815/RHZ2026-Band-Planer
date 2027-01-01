@@ -221,6 +221,20 @@ Die kontrollierte Rückstellung belegt noch keine automatische Rückstellung bei
 
 Die automatische Rückstellung ohne manuellen Eingriff bleibt offen. Der bestehende Home-Assistant-Funnel und 09F blieben unverändert. Keine öffentliche Freigabe, keine Zusatzkosten und kein produktiver Betrieb.
 
+### Abschluss der Netzprobe
+
+**01.01.2027 · [Gemeinsame Leseprobe am Pixel](PHASE_09G_MOBILER_BETRIEB.md#netzprobe-und-mehrfachabrufe).** Ein befristeter lokaler Python-Dienst lieferte synthetische Bildfragen über privates HTTPS mit Tailscale Serve. Zwei unabhängige SSH-Verbindungen über LAN und separate Sicherheitszeitgeber standen bereit. Die Rückmeldungen am Gerät und die serverseitigen Zähler wurden getrennt ausgewertet.
+
+| Durchgang | Beobachtung auf dem Server |
+|---|---|
+| Erste allgemeine Runde | Sechs Antworten mit HTTP 200 bei fünf erwarteten erfolgreichen Abrufen. Ursache offen. |
+| Zweite allgemeine Runde | Elf Abrufe. Acht Schreibvorgänge mit HTTP 200, einer mit HTTP 503 und zwei unterbrochene Verbindungen bei Test 17. Für Test 17 wurden zwei manuelle Tastendrücke bestätigt. |
+| Test 08 | Der Dienst konnte nach zwölf Sekunden HTTP 200 schreiben. Der Empfang auf dem Pixel ist damit nicht belegt. Am Gerät wurde das erwartete Fehlerverhalten bestätigt. |
+| Test 19 | Genau ein Abruf, anschließend 6 Minuten und 1 Sekunde ohne weiteren Abruf. |
+| Gezielte Zählung | In A bis M keine Abrufe außerhalb der Testfenster. In der kontrollierten Wiederholung von B und C kam ausschließlich der abschließende manuelle Kontrollabruf an. |
+
+**Kontrollierte Rückstellung bestätigt.** Eingangssperre aktiv, lokaler Dienst beendet, Testport frei, HTTPS-Testdienst und Sicherheitstimer inaktiv. Auf dem Pi blieb keine Serve- oder Funnel-Konfiguration. Der Systemzustand war „running“. Das automatische Auslaufen ohne manuellen Eingriff wurde nicht geprüft. Der Zugang blieb befristet. Keine produktiven Daten oder Zusatzkosten. 09F und der Home-Assistant-Funnel blieben unverändert.
+
 **Offene Nachweise**
 
 - Den Wiederanlauf am Heim-PC nach einem Windows-Neustart gesondert prüfen.
@@ -328,6 +342,6 @@ Die frühere unabhängige Wiederholung vom 17.12.2026 mit 126 Schritten je Breit
 
 1. Zunächst A und B direkt vergleichen, dann D mit geänderter Fassung und E durchspielen. Sind Rückblick, Alter, Sperre und nächste Handlung sofort verständlich?
 2. Sind Warten, fehlender Empfang und eine unbekannte Serverstörung bei der gewählten Pi-Plattform klar unterscheidbar?
-3. Der private Netzweg ist für die befristete Testseite und einen manuellen Abruf der separaten Test-App belegt. Vor Betrieb bleiben App-Anmeldung, unabhängiger Referenzstand, getrennte Sicherung und Schutz bei Geräteverlust nachzuweisen. Ohne diese Nachweise bleibt B gesperrt.
+3. Der private Netzweg ist für die befristete Testseite und die funktionale Leseprobe der separaten Test-App belegt. Vor Betrieb bleiben App-Anmeldung, unabhängiger Referenzstand, getrennte Sicherung und Schutz bei Geräteverlust nachzuweisen. Ohne diese Nachweise bleibt B gesperrt.
 
 Die Plattform steht fest. Für die weiteren Schritte gilt der [Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md). Keine Betriebsfreigabe und keine Änderung an App oder 09F-Automatisierung.

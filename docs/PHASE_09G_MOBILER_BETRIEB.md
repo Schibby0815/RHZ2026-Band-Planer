@@ -210,11 +210,56 @@ Das öffentliche 09F-Status-Issue filtert nicht automatisch zuvor hochgeladene B
 | Persönliche Anmeldung | Die Anmeldung zur Tailscale-Verwaltung ohne Pixel gelang. Für RHZ sind eigene Passkeys und getrennt widerrufbare Sitzungen auf Pixel und Heim-PC vorgesehen. Die echte Anmeldung an der Festivalzentrale und der unabhängige Entzug bleiben offen. |
 | Offline-Hinweise | Die separate Pixel-Probe ist abgeschlossen. Die stille Meldung zeigte „1 offene Aufgabe“ ohne Ton und Vibration. Die dringende Probe wurde insgesamt bestätigt. Ihr Kanal war später am Gerät nicht mehr separat auslesbar. |
 | [Erster privater Pixel-Abruf](PHASE_09G_RASPBERRY_PI.md#erster-privater-pixel-abruf) | „RHZ Abrufprobe“ 1.0-probe auf dem Pixel 10 Pro zeigte über Mobilfunk mit Tailscale nach genau einem manuellen Abruf „Abruf bestätigt · 1 offene Testaufgabe (Bildfrage)“. Danach wurden die Eingaben gelöscht und die App geschlossen. |
+| [Netzprobe und Mehrfachabrufe](#netzprobe-und-mehrfachabrufe) | Die funktionale Leseprobe ist bestanden. Ein zusätzlicher Abruf in Test C bleibt ungeklärt. |
 | Betreiber-App | Die getrennte Leseprobe verwendete nur synthetische Daten. Persönliche Anmeldung, schreibende Entscheidungen, echte Aufgaben, Dauerbetrieb und die durchgängige signierte Veröffentlichung bleiben offen. |
 
 **Lokale Rückkehrprobe vom 30.12.2026 bestanden.** Die Prüfung mit gültiger und abgelaufener Sitzung fand im Emulator statt.
 
-**Nächste gemeinsame Probe nach gesonderter Freigabe.** Den privaten Netzweg am Pixel unterbrechen und in derselben App wiederherstellen. Ohne Verbindung darf kein erfolgreicher Abruf erscheinen. Nach Rückkehr darf erst eine frische, gültige Antwort die Bildfrage bestätigen. Fehler und Ablauf am echten Netzweg sind noch zu prüfen.
+### Netzprobe und Mehrfachabrufe
+
+**01.01.2027 · 19 von 19 Funktionsprüfungen und ein zusätzlicher normaler Kontrollabruf bestanden.** Geprüft wurde die unveränderte „RHZ Abrufprobe“ 1.0-probe auf dem Pixel 10 Pro mit synthetischen Bildfragen. Die App-Reaktionen wurden am Gerät bestätigt. Die [Serverzählung und Rückstellung](PHASE_09G_RASPBERRY_PI.md#abschluss-der-netzprobe) sind getrennt dokumentiert.
+
+| Prüfungen | Bestätigtes Verhalten |
+|---|---|
+| 01–03 | 01 Abruf über Mobilfunk, 02 Flugmodus vor dem Abruf, 03 Mobilfunk wieder verfügbar |
+| 04–07 | 04 fehlender Tailscale-Zugang, 05 erneute Verbindung, 06 Wechsel von Mobilfunk zu WLAN, 07 zurück zu Mobilfunk |
+| 08–09 | 08 Verbindungsverlust während eines Abrufs mit erwarteter Fehlermeldung, 09 Wiederverbindung nach Abbruch |
+| 10–12 | 10 falsche Vergleichszahl abgewiesen, 11 korrigierte akzeptiert, 12 abgelaufene Antwort abgewiesen |
+| 13–15 | 13 unerreichbarer Server kontrolliert behandelt, 14 Eingaben gelöscht und App geschlossen, 15 ungültige Eingaben lokal abgewiesen |
+| 16–19 | 16 simulierter HTTP-503-Fehler, 17 Zeitüberschreitung, 18 Erholung nach Serverfehler, 19 Kontrolle auf unbeabsichtigte Mehrfachabrufe |
+
+Verbindungs- und Lesezeitlimit betragen je fünf Sekunden. Für die Zeitüberschreitung wurde die Serverantwort um zwölf Sekunden verzögert. Die Zeiten sind keine Messung der Netzwerklatenz. Der Bildschirminhalt blieb bei der Spiegelung durch `FLAG_SECURE` geschützt. Beim Verlassen löscht `onStop` die Eingaben, fordert den Abbruch einer laufenden Aufgabe an und verwirft verspätete Ergebnisse. Das Löschen wurde am Gerät bestätigt.
+
+**Gezielte Gegenprobe mit Serverzähler.** 12 von 13 Prüfungen entsprachen dem Soll. Die Spalten zählen Serverabrufe, unabhängig vom Ergebnis in der App.
+
+| Fall | Situation | Ist | Soll |
+|---|---|---:|---:|
+| A | Normaler Einzelabruf | 1 | 1 |
+| B | Offline-Abruf | 0 | 0 |
+| C | Netzrückkehr ohne vorgesehenen Tastendruck | 1 | 0 |
+| D | Manueller Abruf nach Netzrückkehr | 1 | 1 |
+| E | Tailscale getrennt | 0 | 0 |
+| F | Tailscale wieder verbunden | 0 | 0 |
+| G | Manueller Abruf nach VPN-Rückkehr | 1 | 1 |
+| H | WLAN eingeschaltet | 0 | 0 |
+| I | WLAN ausgeschaltet | 0 | 0 |
+| J | Schneller Doppeltipp | 1 | 1 |
+| K | Zeitüberschreitung | 1 | 1 |
+| L | Hintergrund und Rückkehr | 0 | 0 |
+| M | Leerlauf | 0 | 0 |
+
+**Kontrollierte Wiederholung nach bestätigter Offline-Fehlermeldung.** Beide Offline-Abrufe B1 und B2 führten zu je null Serverabrufen. C1 begann 19 Sekunden nach der dokumentierten Fehlermeldung ohne zusätzliche vorgegebene Wartezeit. Nach B2 blieben auch 60 Sekunden zusätzlicher Offline-Wartezeit ohne Abruf. In C1 und C2 waren Mobilfunk und Tailscale wieder verbunden. Die Fehlermeldung blieb jeweils stehen, der Zähler blieb bei null. Nur der bewusste Kontrollabruf erreichte den Server genau einmal und bestätigte die Bildfrage.
+
+**Bewertung.** In C sind der vorherige App-Zustand und eine mögliche Bedienung ungeklärt. Ein Zusammenhang mit der ersten allgemeinen Runde ist nicht belegt. In der geprüften App startet der Abruf per Tipp. Währenddessen ist die Taste gesperrt. Die Anwendungslogik enthält weder eine automatische Wiederholung noch einen Start bei Netzrückkehr. Wiederholungen in tieferen Schichten sind damit nicht ausgeschlossen. Ein reproduzierbarer App-Fehler ist nicht nachgewiesen. Die Ursache bleibt offen.
+
+**Nächster lokaler Schritt nach bestätigter Sicherung.** Die Verbindung gezielt wiederherstellen, solange die erste Anfrage noch läuft. Je synthetischem Versuch Tastendruck, Start in der App, Ankunft am Testdienst und Abschluss zeitlich zuordnen. Mit der bereits bestätigten Rückkehr nach einer Fehlermeldung vergleichen. Eine noch laufende Anfrage ist eine Hypothese.
+
+### Vor schreibenden Entscheidungen
+
+- Eine eindeutige Vorgangskennung je bewusster Entscheidung an die exakt geprüfte Fassung binden. Abweichenden Inhalt unter derselben Kennung sperren.
+- Serverseitig idempotent verarbeiten. Auch bei paralleler Zustellung oder einem Abbruch nach Speicherung darf dieselbe Entscheidung nur einmal wirken. Ergebnis und Empfangsbestätigung gemeinsam dauerhaft speichern.
+- Nach Verbindungsabbruch zuerst den Status der ursprünglichen Kennung mit erneuter Berechtigungsprüfung abfragen. Die vorhandene Bestätigung zurückgeben und keine neue Entscheidung auslösen. Solange der Status unklar ist, bleibt der Vorgang offen.
+- Die Änderungshistorie muss Fassung, Entscheidung und Ergebnis nachvollziehbar zuordnen. Die Wirkung bei Netzrückkehr vor Abschluss einer Anfrage gesondert prüfen. Diese Anforderungen sind für den realen Schreibweg noch offen.
 
 ### Früherer Variantenvergleich
 
